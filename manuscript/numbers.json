@@ -1,0 +1,18 @@
+{
+  "NoiseNuBest": "0,0555",
+  "NoiseNuMedian": "0,309",
+  "NoiseHalfLife": "0,48",
+  "NoiseReps": "5",
+  "NoiseBestByChance": "4,9",
+  "PremiseSpearman": "0,050",
+  "PremisePctTop": "48",
+  "PremisePctRandom": "51",
+  "PremiseCondRatio": "1,1",
+  "PremiseWindows": "8",
+  "PremiseSubsets": "142.506",
+  "PremiseBestByChance": "4,9",
+  "NAssets": "30",
+  "Cardinality": "5",
+  "TIn": "250",
+  "TOut": "125"
+}
