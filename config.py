@@ -61,5 +61,8 @@ PLANTED_HALF_LIVES = [0.5, 1, 1.5, 2, 3, 5, 10, 20]   # days, half-life of the p
 PLANTED_REPS       = 20
 PLANTED_SEED       = SEED + 5   # own stream
 
+# ---------------------------------------------------------------- graph stability (exp06)
+GRAPH_SEED = SEED + 6     # own stream for the random-walk reference
+
 # formatting
 DECIMAL_COMMA = False      
