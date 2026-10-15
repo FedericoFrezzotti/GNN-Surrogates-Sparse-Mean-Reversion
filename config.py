@@ -95,5 +95,11 @@ LGBM_PARAMS = dict(               # fixed in advance, no tuning
 )
 LGBM_ROUNDS = 300
 
+# ---------------------------------------------------------------- target reliability (exp11)
+REL_SEED     = SEED + 10          # own stream
+REL_N        = 300                # random candidates per step
+REL_HORIZONS = (125, 250, 500)    # days after t; split in two halves
+REL_VR_LAG   = 10                 # variance ratio lag
+
 # formatting
 DECIMAL_COMMA = False      
