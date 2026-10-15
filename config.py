@@ -80,5 +80,20 @@ DATASET_RANDOM  = 5000    # otherwise: this many random supports ...
 DATASET_TOP     = 500     # ... plus the best by in-sample nu, without duplicates
 DATASET_SEED    = SEED + 8   # own stream
 
+# ---------------------------------------------------------------- dataset diagnostics, baselines (exp09, exp10)
+DIAG_SEED            = SEED + 9   # own stream: null draws, reliability sample, noise family, exp10 models
+DIAG_NULL_REPS       = 200        # asset-level noise draws for the univariate null
+DIAG_RELIABILITY_N   = 300        # random candidates per step for the split-half reliability
+DIAG_NOISE_UNIVERSES = 2          # universes of independent random walks in the noise family
+
+BASE_FIRST_TEST_STEP = 11         # first test step; training on every step before it
+BASE_TOP_K           = 100        # precision@K
+LGBM_PARAMS = dict(               # fixed in advance, no tuning
+    objective="lambdarank", num_leaves=31, learning_rate=0.05, min_child_samples=500,
+    feature_fraction=0.8, bagging_fraction=0.8, bagging_freq=1, seed=DIAG_SEED,
+    deterministic=True, force_col_wise=True, verbose=-1,
+)
+LGBM_ROUNDS = 300
+
 # formatting
 DECIMAL_COMMA = False      
