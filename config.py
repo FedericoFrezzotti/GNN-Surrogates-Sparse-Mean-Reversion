@@ -23,6 +23,8 @@ T_IN       = 250          # estimation window (trading days)
 T_OUT      = 125          # evaluation window (trading days)
 N_WINDOWS  = 8
 
+STALE_RUN  = 10           # consecutive zero returns that mark a stretch of stale prices
+
 USE_LOG_PRICES = True     # see exp01: raw prices distort Gamma_0 badly
 INCLUDE_CONSTANT = True   # VAR(1) intercept
 
@@ -63,6 +65,14 @@ PLANTED_SEED       = SEED + 5   # own stream
 
 # ---------------------------------------------------------------- graph stability (exp06)
 GRAPH_SEED = SEED + 6     # own stream for the random-walk reference
+
+# ---------------------------------------------------------------- sector universes (exp07)
+SECTOR_SHEETS = {          # sheet -> short name (letters only: it goes into macro names)
+    "SX6E_last": "utilities", "SX7E_last": "banks", "SX8E_last": "technology",
+    "SXEE_last": "energy", "SXNE_last": "industrials", "SX5E_last": "eurostoxx",
+}
+SECTOR_NOISE_PANELS = 5   # random-walk panels per sheet, same size as the data
+SECTOR_SEED = SEED + 7    # own stream
 
 # formatting
 DECIMAL_COMMA = False      

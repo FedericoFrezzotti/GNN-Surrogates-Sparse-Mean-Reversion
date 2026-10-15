@@ -46,3 +46,21 @@ def draw_window(prices, rng, n_assets=None, t_in=None, t_out=None):
     start = int(rng.integers(0, len(prices) - t_in - t_out))
     block = prices[cols].iloc[start:start + t_in + t_out].values
     return block[:t_in], block[t_in:], list(cols), prices.index[start]
+
+
+def flat_runs(px):
+    """Longest stretch of unchanged prices in each column of a price or
+    log-price panel (DataFrame). Returns a DataFrame indexed by column:
+    run = consecutive zero returns, start / end = first and last day at that
+    price (NaT when run is 0). NaN returns are not zero returns."""
+    z = (np.diff(px.values, axis=0) == 0)
+    rows = []
+    for j in range(z.shape[1]):
+        edges = np.diff(np.concatenate([[0], z[:, j].astype(int), [0]]))
+        a, b = np.flatnonzero(edges == 1), np.flatnonzero(edges == -1)
+        if len(a) == 0:
+            rows.append((0, pd.NaT, pd.NaT))
+            continue
+        k = int(np.argmax(b - a))
+        rows.append((int(b[k] - a[k]), px.index[a[k]], px.index[b[k]]))
+    return pd.DataFrame(rows, index=px.columns, columns=["run", "start", "end"])
