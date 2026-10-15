@@ -21,7 +21,7 @@ N_ASSETS   = 30           # assets drawn per window
 K          = 5            # basket cardinality
 T_IN       = 250          # estimation window (trading days)
 T_OUT      = 125          # evaluation window (trading days)
-N_WINDOWS  = 8
+N_WINDOWS  = 40
 
 STALE_RUN  = 10           # consecutive zero returns that mark a stretch of stale prices
 

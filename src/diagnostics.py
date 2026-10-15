@@ -40,3 +40,13 @@ def expected_best_by_chance(n_trials):
     """sqrt(2 ln n): how many standard deviations the best of n noisy draws
     looks better than average, with zero real signal."""
     return float(np.sqrt(2 * np.log(n_trials)))
+
+
+def sign_test(x):
+    """Share of positive values and the two-sided sign test p-value against
+    1/2. Zeros and NaN are dropped, as in the textbook sign test."""
+    from scipy.stats import binomtest
+    x = np.asarray(x, float)
+    x = x[np.isfinite(x) & (x != 0)]
+    k = int((x > 0).sum())
+    return k / len(x), float(binomtest(k, len(x), 0.5).pvalue)

@@ -10,14 +10,15 @@ sys.path.insert(0, str(pathlib.Path(__file__).resolve().parents[1]))
 import numpy as np
 import pandas as pd
 import matplotlib.pyplot as plt
+from scipy.stats import wilcoxon
 
 import config as cfg
 from src.data_io import load_prices, draw_window
 from src.estimation import fit_var1, covariance, test_convention
 from src.selection import all_subsets, enumerate_subsets
-from src.diagnostics import phi2, basket_series, percentile_of
+from src.diagnostics import phi2, basket_series, percentile_of, sign_test
 from src.backtest import run, self_test, round_trip_cost
-from src.reporting import Numbers, use_thesis_style, save_figure, ACCENT, CLOUD, INK, MUTED
+from src.reporting import Numbers, use_thesis_style, save_figure, p_value, ACCENT, CLOUD, INK, MUTED
 
 N_TOP = 100
 KEEP = ["net_return", "gross_pnl", "costs", "n_trades", "n_stops",
@@ -89,9 +90,23 @@ def main():
         c: ("{:+.2f}" if c.startswith("net") else "{:.1f}").format
         for c in table.columns if c != "start"}))
 
+    diff = 100 * (per_window["net_return"]["top"] - per_window["net_return"]["random"])
+    beat_share, beat_p = sign_test(diff)
+    diff_wilcoxon_p = wilcoxon(diff).pvalue
+    d1, d2, d3 = np.percentile(diff, [25, 50, 75])
+    print(f"\nnet return, top - random per window (% points): median {d2:+.2f} "
+          f"[{d1:+.2f}, {d3:+.2f}]; top ahead in {100 * beat_share:.0f}% of windows, "
+          f"sign test p = {beat_p:.4f}; Wilcoxon p = {diff_wilcoxon_p:.4f}")
+
     ntr = across["n_trades"]["top"]
     (Numbers()
      .set("trade_net_top", 100 * across["net_return"]["top"], 2)
+     .set("trade_top_beats_random", 100 * beat_share, 0)
+     .set("trade_top_beats_random_sign_p", p_value(beat_p))
+     .set("trade_diff_wilcoxon_p", p_value(diff_wilcoxon_p))
+     .set("trade_diff_median", d2, 2)
+     .set("trade_diff_low_quartile", d1, 2)
+     .set("trade_diff_high_quartile", d3, 2)
      .set("trade_net_random", 100 * across["net_return"]["random"], 2)
      .set("trade_gross_top", 100 * across["gross_return"]["top"], 2)
      .set("trade_gross_random", 100 * across["gross_return"]["random"], 2)

@@ -10,7 +10,7 @@ sys.path.insert(0, str(pathlib.Path(__file__).resolve().parents[1]))
 
 import numpy as np
 import pandas as pd
-from scipy.stats import spearmanr
+from scipy.stats import spearmanr, wilcoxon
 import matplotlib.pyplot as plt
 
 import config as cfg
@@ -18,8 +18,8 @@ from src.data_io import load_prices, draw_window
 from src.estimation import fit_var1, covariance, test_convention
 from src.selection import all_subsets, enumerate_subsets
 from src.diagnostics import (phi2, half_life, basket_series, condition_numbers,
-                             percentile_of, expected_best_by_chance)
-from src.reporting import Numbers, use_thesis_style, save_figure, ACCENT, CLOUD, MUTED
+                             percentile_of, expected_best_by_chance, sign_test)
+from src.reporting import Numbers, use_thesis_style, save_figure, p_value, ACCENT, CLOUD, MUTED
 
 N_TOP = 100
 
@@ -65,8 +65,25 @@ def main():
     print("\n" + df.to_string(index=False))
 
     med = df.median(numeric_only=True)
+    q1, q3 = np.percentile(df.spearman, [25, 75])
+    pos_share, pos_p = sign_test(df.spearman)
+    gap = df.pct_random - df.pct_top            # > 0: the top-100 sit below random (better)
+    below_share, below_sign_p = sign_test(gap)
+    gap_wilcoxon_p = wilcoxon(gap).pvalue
+    print(f"\nSpearman across windows: median {med.spearman:+.3f} [{q1:+.3f}, {q3:+.3f}]; "
+          f"positive in {100 * pos_share:.0f}% of windows, sign test p = {pos_p:.4f}")
+    print(f"top-100 percentile below random in {100 * below_share:.0f}% of windows "
+          f"(sign test p = {below_sign_p:.4f}); Wilcoxon on random - top, "
+          f"median {gap.median():+.1f} points: p = {gap_wilcoxon_p:.4f}")
+
     (Numbers()
      .set("premise_spearman", med.spearman)
+     .set("premise_spearman_low_quartile", q1)
+     .set("premise_spearman_high_quartile", q3)
+     .set("premise_spearman_positive", 100 * pos_share, 0)
+     .set("premise_spearman_sign_p", p_value(pos_p))
+     .set("premise_top_below_random", 100 * below_share, 0)
+     .set("premise_top_below_random_wilcoxon_p", p_value(gap_wilcoxon_p))
      .set("premise_pct_top", med.pct_top, 0)
      .set("premise_pct_random", med.pct_random, 0)
      .set("premise_cond_ratio", med.cond_ratio, 1)

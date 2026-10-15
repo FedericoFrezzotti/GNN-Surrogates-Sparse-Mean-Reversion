@@ -98,3 +98,11 @@ class Numbers:
             lines.append(f"\\newcommand{{\\num{k}}}{{{self.values[k]}}}")
         self.tex.write_text("\n".join(lines) + "\n")
         return self.tex
+
+
+def p_value(p):
+    """A p-value as the manuscript prints it: three decimals, or "<0.001"
+    (wrapped in ensuremath, so the sign is right in text and in math mode)."""
+    s = f"{max(p, 0.001):.3f}"
+    s = s.replace(".", ",") if cfg.DECIMAL_COMMA else s
+    return s if p >= 0.001 else r"\ensuremath{<}" + s
