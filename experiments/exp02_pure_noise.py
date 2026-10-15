@@ -12,11 +12,11 @@ import pandas as pd
 import config as cfg
 from src.estimation import fit_var1, covariance
 from src.selection import all_subsets, enumerate_subsets
+from src.simulate import random_walks
 from src.diagnostics import half_life, expected_best_by_chance
 from src.reporting import Numbers
 
 N_REPS = 5
-DAILY_VOL = 0.015
 
 
 def main():
@@ -24,7 +24,7 @@ def main():
     subsets = all_subsets()
     rows = []
     for rep in range(N_REPS):
-        S = np.cumsum(rng.normal(0, DAILY_VOL, (cfg.T_IN, cfg.N_ASSETS)), 0) + np.log(100)
+        S = random_walks(cfg.T_IN, cfg.N_ASSETS, rng)
         A, G = fit_var1(S), covariance(S)
         nu, _, _ = enumerate_subsets(A, G, subsets)
         ok = np.isfinite(nu)

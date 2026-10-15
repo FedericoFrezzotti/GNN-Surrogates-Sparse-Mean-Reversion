@@ -1,0 +1,89 @@
+"""Simulated price panels with a known answer.
+
+random_walks       independent random walks in log prices: the pure-noise null
+                   of exp02, with nothing to find.
+planted_universe   the same walks, except that k of them hide one mean-reverting
+                   basket: w's_S is an AR(1) with a chosen half-life, every
+                   other direction inside S is still a random walk.
+
+Increments are N(SIM_DRIFT, SIM_VOL^2) and every series starts from
+log(SIM_PRICE0), as in config.
+"""
+import numpy as np
+from scipy.signal import lfilter
+import config as cfg
+
+
+def random_walks(t, n, rng, vol=None, drift=None, level=None):
+    """t x n log prices: n independent random walks, daily increments
+    N(drift, vol^2), shifted by `level` (default log(SIM_PRICE0))."""
+    vol = cfg.SIM_VOL if vol is None else vol
+    drift = cfg.SIM_DRIFT if drift is None else drift
+    level = np.log(cfg.SIM_PRICE0) if level is None else level
+    return np.cumsum(rng.normal(drift, vol, (t, n)), axis=0) + level
+
+
+def ar1(t, phi, rng, vol=None):
+    """AR(1) z_t = phi z_{t-1} + e_t, e_t ~ N(0, vol^2), started from its
+    stationary distribution N(0, vol^2 / (1 - phi^2))."""
+    vol = cfg.SIM_VOL if vol is None else vol
+    z0 = rng.normal(0.0, vol / np.sqrt(1 - phi ** 2))
+    e = np.concatenate([[z0], rng.normal(0.0, vol, t - 1)])
+    return lfilter([1.0], [1.0, -phi], e)
+
+
+def planted_universe(n, k, t, half_life, rng):
+    """n log-price series over t days, k of which hide a mean-reverting basket.
+
+    S: k assets drawn at random (sorted). w: on S, random signs times moduli
+    uniform in [0.5, 1], then unit norm; zero elsewhere. The moduli are kept
+    away from zero on purpose: with Gaussian weights one of the k is often
+    near zero, the planted basket is then really k - 1 assets, and its
+    neighbours (S without that asset, plus any other) are almost the same
+    basket, so "ranked first" would stop measuring recovery. The assets in S are
+
+        s_S = w z_t + (I - w w') u_t + level
+
+    with z an AR(1), phi = 2^(-1/half_life), and u k random walks (drift
+    included, level not). So w's_S = z + constant exactly, and the k - 1
+    directions of S orthogonal to w are random walks. The n - k assets outside
+    S are random walks with the same parameters.
+
+    Draw order: S, signs of w, moduli of w, the walks outside S, z, u.
+    Returns (log prices t x n, S, w).
+    """
+    S = np.sort(rng.choice(n, k, replace=False))
+    g = rng.choice([-1.0, 1.0], k) * rng.uniform(0.5, 1.0, k)
+    wS = g / np.linalg.norm(g)
+    others = np.setdiff1d(np.arange(n), S)
+
+    X = np.empty((t, n))
+    X[:, others] = random_walks(t, n - k, rng)
+    z = ar1(t, 2.0 ** (-1.0 / half_life), rng)
+    u = random_walks(t, k, rng, level=0.0)
+    X[:, S] = np.outer(z, wS) + u @ (np.eye(k) - np.outer(wS, wS)) + np.log(cfg.SIM_PRICE0)
+
+    w = np.zeros(n)
+    w[S] = wS
+    return X, S, w
+
+
+def self_test(seed=None, t=200_000, half_lives=(1, 5, 20), tol=0.01):
+    """On long series: the lag-1 autocorrelation of w's_S is phi within `tol`
+    for each half-life, and the increments of the assets outside S have std
+    SIM_VOL (within 1%). Returns the numbers and a pass flag per check."""
+    rng = np.random.default_rng(cfg.SEED if seed is None else seed)
+    out, vol_err = {}, 0.0
+    for h in half_lives:
+        X, S, w = planted_universe(cfg.N_ASSETS, cfg.K, t, h, rng)
+        p = X @ w
+        a, b = p[:-1] - p.mean(), p[1:] - p.mean()
+        acf, phi = float(a @ b / (a @ a)), 2.0 ** (-1.0 / h)
+        out[f"acf_h{h}"], out[f"phi_h{h}"] = acf, phi
+        out[f"acf_h{h}_ok"] = bool(abs(acf - phi) < tol)
+        others = np.setdiff1d(np.arange(cfg.N_ASSETS), S)
+        vol = np.diff(X[:, others], axis=0).std(axis=0)
+        vol_err = max(vol_err, float(np.max(np.abs(vol / cfg.SIM_VOL - 1))))
+    out["vol_max_rel_error"] = vol_err
+    out["vol_ok"] = bool(vol_err < 0.01)
+    return out

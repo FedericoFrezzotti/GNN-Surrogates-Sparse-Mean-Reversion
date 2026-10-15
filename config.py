@@ -52,5 +52,14 @@ WF_UNIVERSES = 5          # random universes of N_ASSETS series, complete over t
 WF_RANDOM    = 100        # random supports per step, traded alongside the best
 WF_SEED      = SEED + 4   # own stream, so the sequences of exp01-exp03 do not change
 
+# ---------------------------------------------------------------- simulated panels (exp02, exp05)
+SIM_VOL    = 0.015        # daily std of the log-price increments
+SIM_DRIFT  = 0.0          # daily mean of the log-price increments
+SIM_PRICE0 = 100.0        # every series starts from log(SIM_PRICE0)
+
+PLANTED_HALF_LIVES = [0.5, 1, 1.5, 2, 3, 5, 10, 20]   # days, half-life of the planted basket
+PLANTED_REPS       = 20
+PLANTED_SEED       = SEED + 5   # own stream
+
 # formatting
 DECIMAL_COMMA = False      
