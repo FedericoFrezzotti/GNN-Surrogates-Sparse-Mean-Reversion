@@ -83,17 +83,16 @@ def main():
     ax.scatter(nu0[~is_top], f20[~is_top], s=1, c=CLOUD, lw=0, rasterized=True)
     ax.scatter(nu0[is_top], f20[is_top], s=11, c=ACCENT, lw=0, marker="D")
     ax.axhline(np.median(f20), color=MUTED, lw=0.8, ls="--")
-    ax.text(0.985, np.median(f20), "mediana fuori campione", fontsize=7.5,
+    ax.text(0.985, np.median(f20), "out-of-sample median", fontsize=7.5,
             color=MUTED, va="center", ha="right",
             transform=ax.get_yaxis_transform(),
             bbox=dict(fc="white", ec="none", pad=1.5))
-    ax.set_xlabel(r"$\nu$ in campione  (basso = mean-reverting)")
-    ax.set_ylabel(r"$\varphi^2$ fuori campione")
-    ax.set_title("Nessuna relazione: Spearman = "
-                 + f"{med.spearman:.3f}".replace(".", ","))
+    ax.set_xlabel(r"in-sample $\nu$  (lower = more mean-reverting)")
+    ax.set_ylabel(r"out-of-sample $\varphi^2$")
+    ax.set_title(f"No relationship: Spearman = {med.spearman:.3f}")
     handles = [plt.Line2D([], [], ls="", marker="o", ms=4, mfc=CLOUD, mec="none"),
                plt.Line2D([], [], ls="", marker="D", ms=4, mfc=ACCENT, mec="none")]
-    ax.legend(handles, ["tutti i panieri", f"i {N_TOP} migliori in campione"],
+    ax.legend(handles, ["all baskets", f"best {N_TOP} in sample"],
               loc="lower right")
     print("\nfigure:", save_figure(fig, "premise_scatter"))
     print("numbers:", cfg.NUMBERS_TEX)

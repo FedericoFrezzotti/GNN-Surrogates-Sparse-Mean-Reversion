@@ -15,5 +15,16 @@ if __name__ == "__main__":
         print(f"  {name:<12} {df.shape[0]:>5} rows  {df.shape[1]:>4} cols  "
               f"{df.dropna(axis=1).shape[1]:>4} complete")
     px = load_prices()
+    raw = panel[cfg.UNIVERSE]
     print(f"\n{cfg.UNIVERSE}: {px.shape[1]} complete series, "
           f"{px.index[0].date()} to {px.index[-1].date()}")
+
+    from src.reporting import Numbers
+    (Numbers()
+     .set("data_series_total", raw.shape[1], 0)
+     .set("data_series_complete", px.shape[1], 0)
+     .set("data_days", raw.shape[0], 0)
+     .set("data_start", str(px.index[0].date()))
+     .set("data_end", str(px.index[-1].date()))
+     .set("data_sheets", len(panel), 0)
+     .write())

@@ -35,5 +35,5 @@ COST_BPS_PER_LEG = 5.0    # one-way, per leg; a round trip on K assets pays 2*K
 ALPHA_BAND       = 0.05   # Racz & Fogarasi (2025), eq. 20-21
 BAND_REFRESH     = 5      # days
 
-# ---------------------------------------------------------------- formatting
-DECIMAL_COMMA = True      # thesis is written in Italian
+# formatting
+DECIMAL_COMMA = False      
