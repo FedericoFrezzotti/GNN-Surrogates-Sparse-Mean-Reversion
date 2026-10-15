@@ -35,7 +35,7 @@ NU_FLOOR = 0.0
 
 # ---------------------------------------------------------------- trading layer (M1: z-score rule)
 Z_LOOKBACK     = 20        # days in the rolling mean and std of the basket value (Bollinger)
-Z_ENTRY        = 2.0       # open a position when |z| > Z_ENTRY
+Z_ENTRY        = 2.0       # open a position when Z_ENTRY < |z| <= Z_STOP
 Z_EXIT         = 0.0       # close when z comes back to Z_EXIT (0 = the rolling mean)
 Z_STOP         = 4.0       # stop loss: close when z moves against the position beyond Z_STOP
 EXEC_DELAY     = 1         # execute at the close of the day after the signal (Gatev et al. 2006)
@@ -46,6 +46,11 @@ COST_FIXED_LEG = 1.0       # fixed cost per leg per execution, dollars
 # Racz & Fogarasi (2025) band rule: kept only for the M4 comparison
 ALPHA_BAND     = 0.05
 BAND_REFRESH   = 5
+
+# ---------------------------------------------------------------- walk-forward (exp04)
+WF_UNIVERSES = 5          # random universes of N_ASSETS series, complete over the whole sample
+WF_RANDOM    = 100        # random supports per step, traded alongside the best
+WF_SEED      = SEED + 4   # own stream, so the sequences of exp01-exp03 do not change
 
 # formatting
 DECIMAL_COMMA = False      

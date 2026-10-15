@@ -37,5 +37,20 @@
   "ExecDelay": "1",
   "Capital": "10{,}000",
   "CostBps": "5.0",
-  "CostFixedLeg": "1.00"
+  "CostFixedLeg": "1.00",
+  "WfUniverses": "5",
+  "WfSteps": "41",
+  "WfRandom": "100",
+  "WfFirstOos": "2005-12-19",
+  "WfSharpeIsBest": "1.74",
+  "WfSharpeOosBest": "-0.21",
+  "WfSharpeIsRandom": "1.33",
+  "WfSharpeOosRandom": "-0.15",
+  "WfHalfLifeIsBest": "1.6",
+  "WfHalfLifeOosBest": "17.9",
+  "WfCommonAssets": "1",
+  "WfSharpeFullBest": "-0.19",
+  "WfSharpeFullPct": "42",
+  "WfAnnReturnBest": "-1.63",
+  "WfAnnReturnRandom": "-1.40"
 }

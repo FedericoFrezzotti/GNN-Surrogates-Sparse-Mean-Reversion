@@ -1,0 +1,195 @@
+"""Walk-forward backtest of the classical benchmark.
+
+Does the minimum-nu basket keep out of sample the trading performance it shows
+in sample? On WF_UNIVERSES random universes of N_ASSETS series, consecutive
+steps cover the whole sample: estimate on the T_IN days before t, trade the
+T_OUT days from t, move t forward by T_OUT, so the out-of-sample periods are
+contiguous and do not overlap. At each step the best basket by nu and
+WF_RANDOM random supports are traded with the frozen z-score rule twice: in
+sample (after a Z_LOOKBACK warm-up) and out of sample, as in exp03.
+"""
+import sys, pathlib, time
+sys.path.insert(0, str(pathlib.Path(__file__).resolve().parents[1]))
+
+import numpy as np
+import pandas as pd
+import matplotlib.pyplot as plt
+
+import config as cfg
+from src.data_io import load_prices
+from src.estimation import fit_var1, covariance, test_convention
+from src.selection import all_subsets, enumerate_subsets
+from src.diagnostics import phi2, half_life, basket_series, percentile_of
+from src.backtest import run, self_test
+from src.reporting import Numbers, use_thesis_style, save_figure, ACCENT, CLOUD, INK, MUTED
+
+DAYS_PER_YEAR = 252
+
+
+def sharpe(daily):
+    """Annualised Sharpe of a daily net P&L, flat days included. NaN if flat."""
+    sd = np.std(daily, ddof=1)
+    return float(np.mean(daily) / sd * np.sqrt(DAYS_PER_YEAR)) if sd > 0 else np.nan
+
+
+def trade(prefix, S_warm, S_trade, idx, w):
+    """Backtest one basket on S_trade (S_warm only warms up z) and describe the
+    basket series over the same days. Returns (metrics, daily net P&L)."""
+    r = run(S_warm, S_trade, idx, w)
+    f2 = phi2(basket_series(S_trade, idx, w))
+    return {
+        f"{prefix}_net_return": r["net_return"],
+        f"{prefix}_sharpe": sharpe(r["daily_net_pnl"]),
+        f"{prefix}_n_trades": r["n_trades"],
+        f"{prefix}_stop_share": r["n_stops"] / r["n_trades"] if r["n_trades"] else np.nan,
+        f"{prefix}_phi2": f2,
+        f"{prefix}_half_life": half_life(f2) if np.isfinite(f2) else np.nan,
+    }, r["daily_net_pnl"]
+
+
+def main():
+    t_start = time.perf_counter()
+    assert test_convention(), "VAR convention check failed"
+    st = self_test(cfg.SEED)
+    assert all(v for k, v in st.items() if k.endswith("_ok")), st
+
+    prices = load_prices()
+    subsets = all_subsets()
+    rng = np.random.default_rng(cfg.WF_SEED)
+    universes = [rng.choice(prices.columns, cfg.N_ASSETS, replace=False)
+                 for _ in range(cfg.WF_UNIVERSES)]
+    starts = list(range(cfg.T_IN, len(prices) - cfg.T_OUT + 1, cfg.T_OUT))
+    n_steps, L, U, R = len(starts), cfg.Z_LOOKBACK, cfg.WF_UNIVERSES, cfg.WF_RANDOM
+    oos_best = np.zeros((U, n_steps * cfg.T_OUT))
+    oos_rand = np.zeros((U, R, n_steps * cfg.T_OUT))
+    labels = ["best"] + [f"random_{j}" for j in range(1, R + 1)]
+    rows = []
+
+    for u, cols in enumerate(universes):
+        X = prices[cols].values
+        prev = None
+        for s, t in enumerate(starts):
+            S_in, S_out = X[t - cfg.T_IN:t], X[t:t + cfg.T_OUT]
+            A, G = fit_var1(S_in), covariance(S_in)
+            nu, W, _ = enumerate_subsets(A, G, subsets)
+            valid = np.isfinite(nu)
+            best = int(np.argmin(np.where(valid, nu, np.inf)))
+            picks = [best] + list(rng.choice(np.flatnonzero(valid), R, replace=False))
+            days = slice(s * cfg.T_OUT, (s + 1) * cfg.T_OUT)
+
+            for j, (name, i) in enumerate(zip(labels, picks)):
+                idx, w = subsets[i], W[i]
+                m_is, _ = trade("is", S_in[:L], S_in[L:], idx, w)
+                m_oos, daily = trade("oos", S_in, S_out, idx, w)
+                if j == 0:
+                    oos_best[u, days] = daily
+                else:
+                    oos_rand[u, j - 1, days] = daily
+                common = len(set(idx) & set(prev)) if j == 0 and prev is not None else np.nan
+                rows.append(dict(universe=u + 1, step=s + 1,
+                                 oos_start=str(prices.index[t].date()), basket=name,
+                                 assets=" ".join(map(str, idx)), nu=nu[i],
+                                 common_prev=common, **m_is, **m_oos))
+            prev = subsets[best]
+            b = rows[-(R + 1)]
+            print(f"  universe {u+1}/{U}  step {s+1:2d}/{n_steps}  {b['oos_start']}  "
+                  f"Sharpe best in={b['is_sharpe']:+.2f} out={b['oos_sharpe']:+.2f}",
+                  flush=True)
+
+    df = pd.DataFrame(rows)
+    cfg.RESULTS.mkdir(parents=True, exist_ok=True)
+    df.to_csv(cfg.RESULTS / "exp04_walkforward.csv", index=False)
+
+    best, rnd = df[df.basket == "best"], df[df.basket != "best"]
+    cols = ["is_sharpe", "oos_sharpe", "is_half_life", "oos_half_life", "is_net_return",
+            "oos_net_return", "is_n_trades", "oos_n_trades"]
+    medians = pd.DataFrame({"best": best[cols].median(), "random": rnd[cols].median()})
+    print("\nmedians over universes x steps (random: every random basket)")
+    print(medians.to_string(float_format=lambda x: f"{x:.3f}"))
+
+    rnd_med = rnd.groupby(["universe", "step"]).oos_sharpe.median()
+    beats = best.set_index(["universe", "step"]).oos_sharpe > rnd_med
+    print(f"\nsteps where the best beats the median random out of sample: "
+          f"{100 * beats.mean():.1f}%  ({beats.sum()} of {len(beats)}; "
+          f"best Sharpe NaN in {best.oos_sharpe.isna().sum()})")
+
+    sh_best = np.array([sharpe(oos_best[u]) for u in range(U)])
+    sh_rand = np.array([[sharpe(oos_rand[u, j]) for j in range(R)] for u in range(U)])
+    pct = np.array([percentile_of(sh_best[u:u + 1], sh_rand[u]) for u in range(U)])
+    ann_best = 100 * oos_best.mean(axis=1) * DAYS_PER_YEAR / cfg.CAPITAL
+    ann_rand = 100 * oos_rand.mean(axis=2) * DAYS_PER_YEAR / cfg.CAPITAL
+    per_u = pd.DataFrame({"sharpe_best": sh_best, "pct_among_random": pct,
+                          "sharpe_random_median": np.nanmedian(sh_rand, axis=1),
+                          "ann_return_best_%": ann_best,
+                          "ann_return_random_median_%": np.median(ann_rand, axis=1)},
+                         index=pd.Index(range(1, U + 1), name="universe"))
+    print(f"\nwhole out-of-sample period, {prices.index[starts[0]].date()} to "
+          f"{prices.index[starts[-1] + cfg.T_OUT - 1].date()}")
+    print(per_u.to_string(float_format=lambda x: f"{x:+.2f}"))
+
+    common = best.common_prev.median()
+    print(f"\nassets in common with the previous step (best): median {common:g} of {cfg.K}")
+
+    (Numbers()
+     .set("wf_universes", U, 0)
+     .set("wf_steps", n_steps, 0)
+     .set("wf_random", R, 0)
+     .set("wf_first_oos", str(prices.index[starts[0]].date()))
+     .set("wf_sharpe_is_best", medians.loc["is_sharpe", "best"], 2)
+     .set("wf_sharpe_oos_best", medians.loc["oos_sharpe", "best"], 2)
+     .set("wf_sharpe_is_random", medians.loc["is_sharpe", "random"], 2)
+     .set("wf_sharpe_oos_random", medians.loc["oos_sharpe", "random"], 2)
+     .set("wf_half_life_is_best", medians.loc["is_half_life", "best"], 1)
+     .set("wf_half_life_oos_best", medians.loc["oos_half_life", "best"], 1)
+     .set("wf_common_assets", common, 0 if float(common).is_integer() else 1)
+     .set("wf_sharpe_full_best", np.median(sh_best), 2)
+     .set("wf_sharpe_full_pct", np.median(pct), 0)
+     .set("wf_ann_return_best", np.median(ann_best), 2)
+     .set("wf_ann_return_random", np.median(ann_rand), 2)
+     .write())
+
+    use_thesis_style()
+    fig, ax = plt.subplots()
+    ax.scatter(rnd.is_sharpe, rnd.oos_sharpe, s=1, c=CLOUD, lw=0, rasterized=True)
+    ax.scatter(best.is_sharpe, best.oos_sharpe, s=11, c=ACCENT, lw=0, marker="D")
+    ax.axline((0, 0), slope=1, color=MUTED, lw=0.8, ls="--")
+    ax.axhline(0, color=INK, lw=0.5)
+    ax.set_xlabel("in-sample Sharpe (annualised)")
+    ax.set_ylabel("out-of-sample Sharpe (annualised)")
+    ax.set_title(f"{U} universes x {n_steps} steps; dashed: out = in")
+    handles = [plt.Line2D([], [], ls="", marker="o", ms=4, mfc=CLOUD, mec="none"),
+               plt.Line2D([], [], ls="", marker="D", ms=4, mfc=ACCENT, mec="none")]
+    ax.legend(handles, [f"{R} random supports per step", r"best by in-sample $\nu$"],
+              loc="upper left")
+    print("\nfigure:", save_figure(fig, "walkforward_is_vs_oos"))
+
+    dates = prices.index[starts[0]:starts[0] + n_steps * cfg.T_OUT]
+    cum_rand = np.cumsum(oos_rand.reshape(U * R, -1), axis=1)
+    lo, mid, hi = np.percentile(cum_rand, [5, 50, 95], axis=0)
+    fig, ax = plt.subplots()
+    ax.fill_between(dates, lo, hi, color=CLOUD, lw=0,
+                    label="random baskets, 5th-95th percentile")
+    ax.plot(dates, mid, color=MUTED, lw=0.8, ls="--", label="random baskets, median")
+    cum_best = np.cumsum(oos_best, axis=1)
+    for u in range(U):
+        ax.plot(dates, cum_best[u], color=ACCENT, lw=0.9,
+                label=r"best by in-sample $\nu$, one line per universe" if u == 0 else None)
+    ax.axhline(0, color=INK, lw=0.5)
+    ends = cum_best[:, -1].copy()                  # end labels, pushed apart if too close
+    gap = 0.045 * np.ptp(ax.get_ylim())
+    order = np.argsort(ends)
+    for lo_u, hi_u in zip(order[:-1], order[1:]):
+        ends[hi_u] = max(ends[hi_u], ends[lo_u] + gap)
+    for u in range(U):
+        ax.annotate(f"U{u + 1}", (dates[-1], ends[u]), xytext=(3, 0),
+                    textcoords="offset points", fontsize=7, color=INK, va="center")
+    ax.set_ylabel("cumulative net P&L out of sample ($)")
+    ax.set_title(f"Walk-forward, {U} universes, {n_steps} steps of {cfg.T_OUT} days")
+    ax.legend(loc="lower left")
+    print("figure:", save_figure(fig, "walkforward_equity"))
+    print("numbers:", cfg.NUMBERS_TEX)
+    print(f"total time: {(time.perf_counter() - t_start) / 60:.1f} min")
+
+
+if __name__ == "__main__":
+    main()
