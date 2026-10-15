@@ -23,7 +23,10 @@ def xlsx_to_pickle(xlsx_path=None, out_path=None):
 
 
 def load_prices(universe=None, log=None, complete_only=True):
-    """Return the price panel as a DataFrame, log-transformed by default."""
+    """Return the price panel as a DataFrame, log-transformed by default.
+    complete_only keeps the series with no missing value over the whole period
+    and no stretch of STALE_RUN or more consecutive zero returns (stale prices,
+    e.g. a suspension or a dead ticker): see flat_runs."""
     universe = universe or cfg.UNIVERSE
     log = cfg.USE_LOG_PRICES if log is None else log
     with open(cfg.PRICES_PKL, "rb") as fh:
@@ -31,6 +34,7 @@ def load_prices(universe=None, log=None, complete_only=True):
     px = panel[universe]
     if complete_only:
         px = px.dropna(axis=1)
+        px = px.loc[:, flat_runs(px).run < cfg.STALE_RUN]
     if log:
         px = px.loc[:, (px > 0).all(axis=0)]   # keep only strictly positive series
     return np.log(px) if log else px

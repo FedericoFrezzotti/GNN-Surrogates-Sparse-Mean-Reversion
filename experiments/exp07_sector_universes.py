@@ -2,8 +2,10 @@
 window to the next, unlike in the S&P 500 universes drawn at random (exp06)?
 
 One universe per Euro Stoxx sector sheet, plus the Euro Stoxx 50 (several
-sectors, same market) as a comparison: every series complete over the whole
-sample and with no stretch of STALE_RUN or more unchanged prices, in log prices.
+sectors, same market) as a comparison: the series load_prices keeps (complete
+over the whole sample, no stretch of STALE_RUN or more unchanged prices), in
+log prices. Every pair with the share of windows in which it is cointegrated
+goes to a second file, exp07_top_pairs.csv.
 Steps as in exp04 (T_IN days in sample, forward by T_OUT). At each step the
 graph of src/graph.py on the in-sample days; between consecutive steps the same
 Spearman and top-edge Jaccard as exp06, for coint and corr. Reference:
@@ -21,7 +23,7 @@ from matplotlib.patches import Patch
 from scipy.stats import spearmanr
 
 import config as cfg
-from src.data_io import load_prices, flat_runs
+from src.data_io import load_prices
 from src.graph import edges, eg_critical, upper
 from src.simulate import random_walks
 from src.reporting import Numbers, use_thesis_style, save_figure, ACCENT, CLOUD, INK, MUTED
@@ -82,11 +84,10 @@ def main():
     t_start = time.perf_counter()
     crit = eg_critical(cfg.T_IN)
     rng = np.random.default_rng(cfg.SECTOR_SEED)
-    rows, groups, tops = [], [], []
+    rows, groups, tops, pair_rows = [], [], [], []
 
     for sheet, key in cfg.SECTOR_SHEETS.items():
-        px = load_prices(universe=sheet)
-        px = px.loc[:, flat_runs(px).run < cfg.STALE_RUN]
+        px = load_prices(universe=sheet)        # complete, no stale stretch
         X, n = px.values, px.shape[1]
         starts = list(range(cfg.T_IN, len(X) - cfg.T_OUT + 1, cfg.T_OUT))
         tag = dict(sheet=sheet, n_assets=n)
@@ -94,12 +95,6 @@ def main():
         real, share, counts = walk(X, crit)
         rows += [dict(source="real", panel=0, **tag, oos_start=str(px.index[starts[r["step"] - 1]].date()),
                       **r) for r in real]
-        iu = np.triu_indices(n, k=1)
-        top = np.argsort(-counts, kind="stable")[:5]
-        names = list(px.columns)
-        tops.append((sheet, [(names[iu[0][i]], names[iu[1][i]], 100 * counts[i] / len(share))
-                             for i in top]))
-
         noise_share, noise_max = [], []
         for panel in range(1, cfg.SECTOR_NOISE_PANELS + 1):
             noise, sh, cnt = walk(random_walks(len(X), n, rng), crit)
@@ -109,11 +104,20 @@ def main():
             noise_max.append(100 * cnt.max() / len(sh))
         groups.append(dict(key=key, label=LABELS[key], n=n, share_real=share,
                            share_noise=np.array(noise_share), noise_max=np.median(noise_max)))
+
+        iu, names = np.triu_indices(n, k=1), list(px.columns)
+        order = np.argsort(-counts, kind="stable")
+        pair_rows += [dict(sheet=sheet, asset_a=names[iu[0][i]], asset_b=names[iu[1][i]],
+                           windows=int(counts[i]), pct_windows=100 * counts[i] / len(share),
+                           noise_max_pct=groups[-1]["noise_max"]) for i in order]
+        tops.append((sheet, [(names[iu[0][i]], names[iu[1][i]], 100 * counts[i] / len(share))
+                             for i in order[:5]]))
         print(f"  {sheet:<10} {n:2d} series, {len(starts)} steps", flush=True)
 
     df = pd.DataFrame(rows)
     cfg.RESULTS.mkdir(parents=True, exist_ok=True)
     df.to_csv(cfg.RESULTS / "exp07_sector_universes.csv", index=False)
+    pd.DataFrame(pair_rows).to_csv(cfg.RESULTS / "exp07_top_pairs.csv", index=False)
 
     # S&P 500 random universes, as exp06 computed them (every window once)
     e6 = pd.read_csv(cfg.RESULTS / "exp06_graph_stability.csv")
