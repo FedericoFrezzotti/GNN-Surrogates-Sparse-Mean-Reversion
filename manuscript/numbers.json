@@ -20,5 +20,22 @@
   "DataDays": "5.449",
   "DataStart": "2005-01-03",
   "DataEnd": "2025-11-20",
-  "DataSheets": "8"
+  "DataSheets": "8",
+  "TradeNetTop": "-1.90",
+  "TradeNetRandom": "0.09",
+  "TradeGrossTop": "-0.85",
+  "TradeGrossRandom": "0.95",
+  "TradeNtradesTop": "4.5",
+  "TradeStopShareTop": "0",
+  "TradeCostRoundtripBps": "20",
+  "TradePosTop": "41",
+  "TradePosRandom": "49",
+  "ZLookback": "20",
+  "ZEntry": "2.0",
+  "ZExit": "0.0",
+  "ZStop": "4.0",
+  "ExecDelay": "1",
+  "Capital": "10.000",
+  "CostBps": "5.0",
+  "CostFixedLeg": "1.00"
 }

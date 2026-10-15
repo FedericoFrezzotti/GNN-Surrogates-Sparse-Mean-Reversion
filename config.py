@@ -30,10 +30,19 @@ INCLUDE_CONSTANT = True   # VAR(1) intercept
 # Floor is NU_FLOOR * median(diag(Gamma_0)) on the subset. 0.0 disables it.
 NU_FLOOR = 0.0
 
-# ---------------------------------------------------------------- trading layer
-COST_BPS_PER_LEG = 5.0    # one-way, per leg; a round trip on K assets pays 2*K
-ALPHA_BAND       = 0.05   # Racz & Fogarasi (2025), eq. 20-21
-BAND_REFRESH     = 5      # days
+# ---------------------------------------------------------------- trading layer (M1: z-score rule)
+Z_LOOKBACK     = 20        # days in the rolling mean and std of the basket value (Bollinger)
+Z_ENTRY        = 2.0       # open a position when |z| > Z_ENTRY
+Z_EXIT         = 0.0       # close when z comes back to Z_EXIT (0 = the rolling mean)
+Z_STOP         = 4.0       # stop loss: close when z moves against the position beyond Z_STOP
+EXEC_DELAY     = 1         # execute at the close of the day after the signal (Gatev et al. 2006)
+CAPITAL        = 10_000.0  # gross notional per trade, dollars (as in Racz & Fogarasi 2025)
+COST_BPS       = 5.0       # proportional cost, one-way, bps of the notional traded on each leg
+COST_FIXED_LEG = 1.0       # fixed cost per leg per execution, dollars
+
+# Racz & Fogarasi (2025) band rule: kept only for the M4 comparison
+ALPHA_BAND     = 0.05
+BAND_REFRESH   = 5
 
 # formatting
 DECIMAL_COMMA = False      

@@ -1,27 +1,39 @@
-"""Trading layer. THIS IS THE PIECE STILL TO BUILD (M1).
+"""Trading layer.
 
-Follow Racz & Fogarasi (2025), Computational Economics 66(3), section 4:
+M1 trades every basket with a z-score rule (Bollinger bands on the basket
+value). The rule makes no forecast, so a good or bad backtest is about the
+basket and nothing else:
 
-    R     = alpha * (p_max - p_min)          alpha = 0.05, set by eye in the paper
-    b_max = p_max - R                        (eq. 20)
-    b_min = p_min + R                        (eq. 21)
+    z_t = (p_t - m_t) / sigma_t        m_t, sigma_t over the last Z_LOOKBACK days
 
-Two states, Cash and Portfolio. Enter when the value falls below b_min and the
-one-step forecast confirms the turn; exit when it rises above b_max and the
-forecast confirms. Band refreshed every 5 days. No stop loss in the paper.
+Long the basket when z < -Z_ENTRY, short when z > Z_ENTRY; close when z comes
+back to Z_EXIT, or when it runs past Z_STOP against the position (stop loss).
+Execution at the close EXEC_DELAY days after the signal.
 
-What they do NOT do, and what you must: charge transaction costs. A round trip
-on a K-asset basket is 2*K legs, so at COST_BPS_PER_LEG basis points one-way
-the cost of a complete round trip is 2 * K * COST_BPS_PER_LEG basis points of
-gross notional. Their reported edge is ~288 bps per 100-day test; with K=10
-that is ~100 bps of cost against it.
+The band rule of Racz & Fogarasi (2025), Computational Economics 66(3),
+section 4, is kept (thresholds) only for the comparison in M4: its bands come
+from an LSTM forecast, so a poor result there cannot be pinned on the basket.
+
+Costs. Each execution pays a proportional cost on the notional traded on every
+leg plus a fixed cost per leg:
+
+    cost = (COST_BPS / 1e4) * sum_i |n_i P_i|  +  (legs) * COST_FIXED_LEG
+
+so a round trip on k legs with gross notional G costs about
+C = 2 (COST_BPS / 1e4) G + 2 k COST_FIXED_LEG (manuscript, eq:cost). The
+proportional part does not grow with k; only the fixed part does. This replaces
+the old "2K x bp" rule, which made the whole cost scale with the number of legs.
 
 Keep the trading rule IDENTICAL across selection methods - it is the controlled
 variable. The only thing that changes between benchmark and surrogate is which
 basket goes in.
 """
 import numpy as np
+from numpy.lib.stride_tricks import sliding_window_view
 import config as cfg
+
+_PARAMS = ("Z_LOOKBACK", "Z_ENTRY", "Z_EXIT", "Z_STOP", "EXEC_DELAY",
+           "CAPITAL", "COST_BPS", "COST_FIXED_LEG", "USE_LOG_PRICES")
 
 
 def thresholds(forecast_path, alpha=None):
@@ -32,19 +44,221 @@ def thresholds(forecast_path, alpha=None):
     return p_min + R, p_max - R          # (b_min, b_max)
 
 
-def round_trip_cost_bps(k=None, bps_per_leg=None):
-    """Cost of one full round trip on a k-asset basket, in basis points."""
-    k = k or cfg.K
-    bps_per_leg = cfg.COST_BPS_PER_LEG if bps_per_leg is None else bps_per_leg
-    return 2 * k * bps_per_leg
+def round_trip_cost(k=None, capital=None):
+    """Dollar cost of one full round trip (open + close) on k legs with gross
+    notional `capital`: 2 (COST_BPS/1e4) capital + 2 k COST_FIXED_LEG.
+    Exact at the entry notional; at the exit the notional has drifted with prices."""
+    k = cfg.K if k is None else k
+    capital = cfg.CAPITAL if capital is None else capital
+    return 2 * (cfg.COST_BPS / 1e4) * capital + 2 * k * cfg.COST_FIXED_LEG
 
 
-def run(prices_block, idx, weights, forecast_path=None, **kw):
-    """Walk-forward execution of one basket over one evaluation window.
+def zscore(values, lookback=None):
+    """Rolling z-score. Mean and (population) std over the `lookback`
+    observations ending at t, t included: no future information.
+    NaN until the window is full, and where the std is zero."""
+    lookback = cfg.Z_LOOKBACK if lookback is None else lookback
+    x = np.asarray(values, float)
+    z = np.full(len(x), np.nan)
+    if len(x) < lookback:
+        return z
+    win = sliding_window_view(x, lookback)
+    m, s = win.mean(axis=1), win.std(axis=1)
+    ok = s > 1e-12 * np.maximum(1.0, np.abs(m))
+    tail = z[lookback - 1:]
+    tail[ok] = (x[lookback - 1:][ok] - m[ok]) / s[ok]
+    return z
 
-    Returns a dict with: net_pnl, gross_pnl, n_trades, turnover, max_drawdown.
+
+def _params(overrides):
+    names = {n.lower() for n in _PARAMS}
+    unknown = set(overrides) - names
+    if unknown:
+        raise TypeError(f"unknown override(s): {sorted(unknown)}")
+    return {n.lower(): overrides.get(n.lower(), getattr(cfg, n)) for n in _PARAMS}
+
+
+def _signal_states(z, z_entry, z_exit, z_stop):
+    """Desired state (+1 long, -1 short, 0 flat) at the close of each day, and
+    whether the change on that day was a stop. At most one change per day; after
+    a stop the same side stays blocked until |z| < z_entry."""
+    state, blocked = 0, 0
+    out = np.zeros(len(z), int)
+    stop = np.zeros(len(z), bool)
+    for t, zt in enumerate(z.tolist()):
+        if zt != zt:                      # NaN: no information, keep the state
+            out[t] = state
+            continue
+        if blocked and abs(zt) < z_entry:
+            blocked = 0
+        if state == 0:
+            if zt < -z_entry and blocked != 1:
+                state = 1
+            elif zt > z_entry and blocked != -1:
+                state = -1
+        elif state == 1:
+            if zt >= -z_exit:
+                state = 0
+            elif zt < -z_stop:
+                state, blocked, stop[t] = 0, 1, True
+        else:
+            if zt <= z_exit:
+                state = 0
+            elif zt > z_stop:
+                state, blocked, stop[t] = 0, -1, True
+        out[t] = state
+    return out, stop
+
+
+def run(S_in, S_out, idx, weights, **overrides):
+    """Trade one basket over one evaluation window with the z-score rule.
+
+    S_in, S_out: (days, assets) blocks as returned by draw_window (log prices if
+    cfg.USE_LOG_PRICES). The last Z_LOOKBACK days of S_in only warm up the
+    rolling mean and std; trading happens on S_out alone. Overrides take the
+    lower-case name of a config parameter, e.g. run(..., z_entry=1.5).
+
+    Returns gross_pnl, costs, net_pnl (dollars), net_return (net_pnl / CAPITAL),
+    n_trades (round trips), n_stops, days_in_market, max_drawdown (dollars, on
+    the daily marked-to-market cumulative net P&L), daily_net_pnl (len(S_out)),
+    and trades: one dict per round trip (entry, exit, side, stop), days counted
+    from the start of S_out.
     """
-    raise NotImplementedError(
-        "M1: implement the two-state rule above, then verify that a basket with "
-        "zero mean reversion loses exactly the cost of its trades."
+    p = _params(overrides)
+    L, D = int(p["z_lookback"]), int(p["exec_delay"])
+    if not p["z_exit"] < p["z_entry"] < p["z_stop"]:
+        raise ValueError("need z_exit < z_entry < z_stop")
+    if D < 0:
+        raise ValueError("exec_delay must be >= 0")
+    S_in, S_out = np.asarray(S_in, float), np.asarray(S_out, float)
+    if len(S_in) < L:
+        raise ValueError(f"S_in has {len(S_in)} rows, z_lookback needs {L}")
+    idx = list(idx)
+    w = np.asarray(weights, float)
+    n = len(S_out)
+
+    block = np.vstack([S_in[-L:], S_out])[:, idx]
+    z = zscore(block @ w, L)[L:]
+    P = np.exp(block[L:]) if p["use_log_prices"] else block[L:]
+
+    signal, stopped = _signal_states(z, p["z_entry"], p["z_exit"], p["z_stop"])
+    held = np.zeros(n, int)                       # state executed at each close
+    stop_exec = np.zeros(n, bool)
+    if D < n:
+        held[D:] = signal[:n - D]
+        stop_exec[D:] = stopped[:n - D]
+    if n:
+        held[-1] = 0                              # liquidate at the last close
+
+    unit = p["capital"] * w / np.abs(w).sum()     # dollars per asset, long side
+    rate, fixed = p["cost_bps"] / 1e4, p["cost_fixed_leg"]
+    legs = np.count_nonzero(w)
+
+    daily = np.zeros(n)
+    cost_t = np.zeros(n)
+    shares = np.zeros(len(w))
+    trades, gross, prev = [], 0.0, 0
+    for t in range(n):
+        if t > 0:
+            daily[t] = shares @ (P[t] - P[t - 1])
+        if held[t] == prev:
+            continue
+        if prev != 0:                             # close
+            tr = trades[-1]
+            gross += shares @ (P[t] - P[tr["entry"]])
+            cost_t[t] += rate * np.abs(shares * P[t]).sum() + legs * fixed
+            tr.update(exit=t, stop=bool(stop_exec[t]))
+            shares = np.zeros(len(w))
+        if held[t] != 0:                          # open
+            shares = held[t] * unit / P[t]
+            cost_t[t] += rate * np.abs(shares * P[t]).sum() + legs * fixed
+            trades.append(dict(entry=t, side=int(held[t])))
+        prev = held[t]
+
+    daily_net = daily - cost_t
+    cum = np.cumsum(daily_net)
+    peak = np.maximum.accumulate(np.concatenate([[0.0], cum]))[1:]
+    costs = float(cost_t.sum())
+    net = gross - costs
+    return dict(
+        gross_pnl=float(gross),
+        costs=costs,
+        net_pnl=float(net),
+        net_return=float(net / p["capital"]),
+        n_trades=len(trades),
+        n_stops=sum(tr["stop"] for tr in trades),
+        days_in_market=sum(tr["exit"] - tr["entry"] for tr in trades),
+        max_drawdown=float((peak - cum).max()) if n else 0.0,
+        daily_net_pnl=daily_net,
+        trades=trades,
     )
+
+
+def _accounting_error(S_out, w, res):
+    """Recompute every execution from the trade log, independently of run().
+    Returns the largest discrepancy in dollars."""
+    P = np.exp(S_out)
+    unit = cfg.CAPITAL * w / np.abs(w).sum()
+    rate, legs = cfg.COST_BPS / 1e4, np.count_nonzero(w)
+    cost = gross = 0.0
+    for tr in res["trades"]:
+        sh = tr["side"] * unit / P[tr["entry"]]
+        gross += sh @ (P[tr["exit"]] - P[tr["entry"]])
+        for day in (tr["entry"], tr["exit"]):
+            cost += rate * np.abs(sh * P[day]).sum() + legs * cfg.COST_FIXED_LEG
+    return max(abs((res["gross_pnl"] - res["net_pnl"]) - cost),
+               abs(res["gross_pnl"] - gross),
+               abs(res["daily_net_pnl"].sum() - res["net_pnl"]))
+
+
+def self_test(seed=73, n_sims=2000, k=5, vol=0.015, phi=0.8):
+    """Three checks on simulated log prices (L = Z_LOOKBACK warm-up days,
+    then T_OUT trading days). Returns the numbers and a pass flag per check:
+
+    accounting_ok  gross - net equals the cost of the executions, recomputed
+                   from the trade log, on every simulated basket (within 1e-9)
+    noise_ok       k independent random walks, random weights: the mean gross
+                   P&L is within 3 standard errors of zero
+    signal_ok      w's_t is an AR(1) with coefficient phi (k-1 random walks,
+                   the k-th asset built to make it so): the mean gross P&L is
+                   positive and more than 3 standard errors from zero
+    """
+    rng = np.random.default_rng(seed)
+    L, T = cfg.Z_LOOKBACK, cfg.T_OUT
+    idx = list(range(k))
+    base = np.log(100.0)
+    err = 0.0
+    out = {}
+
+    def simulate(kind):
+        S = base + np.cumsum(rng.normal(0, vol, (L + T, k)), axis=0)
+        if kind == "noise":
+            w = rng.normal(size=k)
+        else:
+            w = np.append(rng.normal(0, 0.5, k - 1), 1.0)
+            u = np.empty(L + T)
+            u[0] = rng.normal(0, vol / np.sqrt(1 - phi ** 2))
+            for t in range(1, L + T):
+                u[t] = phi * u[t - 1] + rng.normal(0, vol)
+            target = base * w.sum() + u          # w's_t, mean-reverting
+            S[:, -1] = (target - S[:, :-1] @ w[:-1]) / w[-1]
+        w = w / np.linalg.norm(w)
+        return S, w
+
+    for kind in ("noise", "signal"):
+        gross, net, costs, trades = (np.empty(n_sims) for _ in range(4))
+        for i in range(n_sims):
+            S, w = simulate(kind)
+            res = run(S[:L], S[L:], idx, w, use_log_prices=True)
+            err = max(err, _accounting_error(S[L:], w, res))
+            gross[i], net[i], costs[i] = res["gross_pnl"], res["net_pnl"], res["costs"]
+            trades[i] = res["n_trades"]
+        se = gross.std(ddof=1) / np.sqrt(n_sims)
+        out.update({f"{kind}_mean_gross": gross.mean(), f"{kind}_se_gross": se,
+                    f"{kind}_mean_net": net.mean(), f"{kind}_mean_costs": costs.mean(),
+                    f"{kind}_mean_trades": trades.mean()})
+    out["noise_ok"] = bool(abs(out["noise_mean_gross"]) <= 3 * out["noise_se_gross"])
+    out["signal_ok"] = bool(out["signal_mean_gross"] > 3 * out["signal_se_gross"])
+    out["accounting_max_error"] = err
+    out["accounting_ok"] = bool(err < 1e-9)
+    return out
