@@ -6,27 +6,51 @@ import config as cfg
 from src.estimation import predictability_matrix
 
 
-def nu_weights(A, G, idx):
+def _numerator_mode():
+    mode = cfg.NU_NUMERATOR
+    if mode not in ("full", "block"):
+        raise ValueError(f"NU_NUMERATOR must be 'full' or 'block', got {mode!r}")
+    return mode
+
+
+def _numerator(A, G, idx, M=None):
+    """Numerator of nu on the support idx (K x K).
+
+    "full":  (A G A')[S,S], the block of the N x N matrix of the whole universe,
+             as in d'Aspremont (2011) and Racz & Fogarasi (2025, eq. 16). Pass M
+             to reuse it across supports; it is computed here if None.
+    "block": A_SS G_SS A_SS', the old behaviour. The two coincide only when
+             A[S, outside S] = 0.
+    """
+    ix = np.ix_(idx, idx)
+    if _numerator_mode() == "full":
+        M = predictability_matrix(A, G) if M is None else M
+        return M[ix]
+    return predictability_matrix(A[ix], G[ix])
+
+
+def nu_weights(A, G, idx, M=None):
     """Plain Box-Tiao: minimise the Rayleigh quotient on the given support.
-    Returns (nu, weights) with ||weights||_2 = 1. One generalised eigenproblem."""
-    As, Gs = A[np.ix_(idx, idx)], G[np.ix_(idx, idx)]
-    M = predictability_matrix(As, Gs)
+    Returns (nu, weights) with ||weights||_2 = 1. One generalised eigenproblem.
+    M: optional N x N matrix A G A', see _numerator."""
+    Gs = G[np.ix_(idx, idx)]
+    M = _numerator(A, G, idx, M)
     Gs = (Gs + Gs.T) / 2
     w, V = eigh(M, Gs, subset_by_index=[0, 0])
     x = V[:, 0]
     return float(w[0]), x / np.linalg.norm(x)
 
 
-def nu_weights_floored(A, G, idx, floor, n_bisect=30):
+def nu_weights_floored(A, G, idx, floor, n_bisect=30, M=None):
     """Cuturi & d'Aspremont (P1): minimise x'Mx with ||x||_2 = 1 and
     x'Gamma_0 x >= floor. Falls back to the cheap path when the floor is slack.
 
     Returns (objective, weights, binding) - 'binding' says whether the floor
     was active, which is itself a useful diagnostic of how degenerate the
-    problem is on these data.
+    problem is on these data. M: optional N x N matrix A G A', see _numerator.
     """
-    As, Gs = A[np.ix_(idx, idx)], G[np.ix_(idx, idx)]
-    M = predictability_matrix(As, Gs)
+    Gs = G[np.ix_(idx, idx)]
+    M = _numerator(A, G, idx, M)
     Gs = (Gs + Gs.T) / 2
 
     w, V = eigh(M, subset_by_index=[0, 0])          # ordinary: ||x||_2 = 1
@@ -64,8 +88,12 @@ def enumerate_subsets(A, G, subsets=None, floor=None):
     floor=None or 0 uses the plain Rayleigh quotient; a positive floor uses the
     (P1) formulation and the objective is then x'Mx, NOT a ratio - the two are
     not comparable across formulations, only within one.
+
+    The numerator follows cfg.NU_NUMERATOR; with "full", A G A' is computed
+    once here and shared by every support.
     """
     subsets = subsets if subsets is not None else all_subsets()
+    M = predictability_matrix(A, G) if _numerator_mode() == "full" else None
     floor = cfg.NU_FLOOR if floor is None else floor
     if floor > 0:
         floor = floor * np.median(np.diag(G))
@@ -77,9 +105,9 @@ def enumerate_subsets(A, G, subsets=None, floor=None):
     for i, idx in enumerate(subsets):
         try:
             if floor > 0:
-                obj[i], W[i], binding[i] = nu_weights_floored(A, G, idx, floor)
+                obj[i], W[i], binding[i] = nu_weights_floored(A, G, idx, floor, M=M)
             else:
-                obj[i], W[i] = nu_weights(A, G, idx)
+                obj[i], W[i] = nu_weights(A, G, idx, M=M)
         except Exception:
             continue
     return obj, W, binding

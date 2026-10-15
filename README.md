@@ -10,6 +10,7 @@ pip install -r requirements.txt
 python experiments/exp00_prepare_data.py     # builds data/prices.pkl, run once
 python experiments/exp02_pure_noise.py       # ~1 min
 python experiments/exp01_premise.py          # ~4 min
+python experiments/exp03_trading.py          # ~5 min, after exp01 (checks its windows)
 cd manuscript && pdflatex main.tex
 ```
 
@@ -52,10 +53,11 @@ it updates everywhere, including the places you forgot about.
 
 ## State of play
 
-Done: data pipeline, VAR(1) with intercept, Rayleigh solver, variance-floor
-solver, exhaustive enumeration, the premise experiment, the pure-noise check.
+Done: data pipeline, VAR(1) with intercept, Rayleigh solver (numerator
+`(A Gamma_0 A')[S,S]` as in the literature, `NU_NUMERATOR` in `config.py`),
+variance-floor solver, exhaustive enumeration, the premise experiment, the
+pure-noise check, and the M1 trading layer `src/backtest.py`: a z-score rule on
+the basket value, with costs proportional to the notional traded plus a fixed
+cost per leg. `exp03` trades the best baskets by nu against random ones.
 
-Next (M1): `src/backtest.py` — the trading layer with costs on 2K legs. It is the
-only stub in the codebase and the only substantial piece M1 still needs.
-
-Then (M2): `src/graph.py` and the cointegrated simulator.
+Next (M2): `src/graph.py` and the cointegrated simulator.

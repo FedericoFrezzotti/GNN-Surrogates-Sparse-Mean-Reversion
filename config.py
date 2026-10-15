@@ -26,6 +26,9 @@ N_WINDOWS  = 8
 USE_LOG_PRICES = True     # see exp01: raw prices distort Gamma_0 badly
 INCLUDE_CONSTANT = True   # VAR(1) intercept
 
+# ---------------------------------------------------------------- numerator of nu
+NU_NUMERATOR = "full"   # "full" = (A G A')[S,S] as in the literature; "block" = A_SS G_SS A_SS' (old behaviour)
+
 # ---------------------------------------------------------------- variance floor (Cuturi & d'Aspremont)
 # Floor is NU_FLOOR * median(diag(Gamma_0)) on the subset. 0.0 disables it.
 NU_FLOOR = 0.0

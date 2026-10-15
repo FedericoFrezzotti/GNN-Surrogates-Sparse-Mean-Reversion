@@ -4,7 +4,11 @@ M1 trades every basket with a z-score rule (Bollinger bands on the basket
 value). The rule makes no forecast, so a good or bad backtest is about the
 basket and nothing else:
 
-    z_t = (p_t - m_t) / sigma_t        m_t, sigma_t over the last Z_LOOKBACK days
+    z_t = (p_t - m_t) / sigma_t        m_t, sigma_t over p_{t-L}, ..., p_{t-1}
+
+with L = Z_LOOKBACK and day t itself left out of the window. With t inside it,
+|z_t| could never exceed sqrt(L - 1) (4.36 for L = 20) and a stop at Z_STOP = 4
+would almost never fire; with t outside, z is unbounded.
 
 Long the basket when z < -Z_ENTRY, short when z > Z_ENTRY; close when z comes
 back to Z_EXIT, or when it runs past Z_STOP against the position (stop loss).
@@ -54,19 +58,20 @@ def round_trip_cost(k=None, capital=None):
 
 
 def zscore(values, lookback=None):
-    """Rolling z-score. Mean and (population) std over the `lookback`
-    observations ending at t, t included: no future information.
-    NaN until the window is full, and where the std is zero."""
+    """Rolling z-score of x_t against the mean and (population) std of the
+    `lookback` observations x_{t-lookback}, ..., x_{t-1}: day t is excluded,
+    and nothing after it is used. NaN for the first `lookback` days (window not
+    yet full) and where the std is zero."""
     lookback = cfg.Z_LOOKBACK if lookback is None else lookback
     x = np.asarray(values, float)
     z = np.full(len(x), np.nan)
-    if len(x) < lookback:
+    if len(x) <= lookback:
         return z
-    win = sliding_window_view(x, lookback)
+    win = sliding_window_view(x[:-1], lookback)    # row j: x[j], ..., x[j+lookback-1]
     m, s = win.mean(axis=1), win.std(axis=1)
     ok = s > 1e-12 * np.maximum(1.0, np.abs(m))
-    tail = z[lookback - 1:]
-    tail[ok] = (x[lookback - 1:][ok] - m[ok]) / s[ok]
+    tail = z[lookback:]
+    tail[ok] = (x[lookback:][ok] - m[ok]) / s[ok]
     return z
 
 
@@ -114,8 +119,9 @@ def run(S_in, S_out, idx, weights, **overrides):
     """Trade one basket over one evaluation window with the z-score rule.
 
     S_in, S_out: (days, assets) blocks as returned by draw_window (log prices if
-    cfg.USE_LOG_PRICES). The last Z_LOOKBACK days of S_in only warm up the
-    rolling mean and std; trading happens on S_out alone. Overrides take the
+    cfg.USE_LOG_PRICES). The last Z_LOOKBACK days of S_in are exactly the
+    window behind the first day of S_out, so z is defined from the first
+    trading day; they are not traded themselves. Overrides take the
     lower-case name of a config parameter, e.g. run(..., z_entry=1.5).
 
     Returns gross_pnl, costs, net_pnl (dollars), net_return (net_pnl / CAPITAL),

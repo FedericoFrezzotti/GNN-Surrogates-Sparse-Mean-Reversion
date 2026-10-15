@@ -69,8 +69,8 @@ def _fmt(value, decimals):
         return value
     if isinstance(value, int) or (isinstance(value, float) and value.is_integer()
                                   and abs(value) >= 1000):
-        s = f"{int(value):,}".replace(",", ".")
-        return s
+        # English: a protected comma, 142{,}506, safe in text and in math mode
+        return f"{int(value):,}".replace(",", "." if cfg.DECIMAL_COMMA else "{,}")
     s = f"{value:.{decimals}f}"
     return s.replace(".", ",") if cfg.DECIMAL_COMMA else s
 
