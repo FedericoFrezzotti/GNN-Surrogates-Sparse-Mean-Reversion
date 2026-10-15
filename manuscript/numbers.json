@@ -52,5 +52,11 @@
   "WfSharpeFullBest": "-0.19",
   "WfSharpeFullPct": "42",
   "WfAnnReturnBest": "-1.63",
-  "WfAnnReturnRandom": "-1.40"
+  "WfAnnReturnRandom": "-1.40",
+  "PlantedReps": "20",
+  "PlantedRecoveryOne": "100",
+  "PlantedRecoveryTwo": "40",
+  "PlantedRecoveryFive": "0",
+  "PlantedRecoveryTen": "0",
+  "PlantedHalfLifeThreshold": "1.8"
 }
