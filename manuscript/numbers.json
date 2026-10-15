@@ -122,5 +122,17 @@
   "TradeDiffWilcoxonP": "0.795",
   "TradeDiffMedian": "0.15",
   "TradeDiffLowQuartile": "-1.50",
-  "TradeDiffHighQuartile": "1.52"
+  "TradeDiffHighQuartile": "1.52",
+  "DatasetNuPhiSpx": "0.011",
+  "DatasetBestPhiSpxName": "basket\\_vol",
+  "DatasetBestPhiSpxSpearman": "-0.035",
+  "DatasetNuPhiSector": "0.037",
+  "DatasetBestPhiSectorName": "coint\\_max",
+  "DatasetBestPhiSectorSpearman": "-0.070",
+  "DatasetNuSharpeSpx": "0.016",
+  "DatasetBestSharpeSpxName": "basket\\_vol",
+  "DatasetBestSharpeSpxSpearman": "0.040",
+  "DatasetNuSharpeSector": "-0.010",
+  "DatasetBestSharpeSectorName": "basket\\_vol",
+  "DatasetBestSharpeSectorSpearman": "0.036"
 }

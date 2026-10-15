@@ -74,5 +74,11 @@ SECTOR_SHEETS = {          # sheet -> short name (letters only: it goes into mac
 SECTOR_NOISE_PANELS = 5   # random-walk panels per sheet, same size as the data
 SECTOR_SEED = SEED + 7    # own stream
 
+# ---------------------------------------------------------------- surrogate dataset (exp08)
+DATASET_MAX_ALL = 6000    # take every support when a universe has at most this many
+DATASET_RANDOM  = 5000    # otherwise: this many random supports ...
+DATASET_TOP     = 500     # ... plus the best by in-sample nu, without duplicates
+DATASET_SEED    = SEED + 8   # own stream
+
 # formatting
 DECIMAL_COMMA = False      
