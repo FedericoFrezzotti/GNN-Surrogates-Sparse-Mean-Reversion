@@ -10,9 +10,11 @@ with L = Z_LOOKBACK and day t itself left out of the window. With t inside it,
 |z_t| could never exceed sqrt(L - 1) (4.36 for L = 20) and a stop at Z_STOP = 4
 would almost never fire; with t outside, z is unbounded.
 
-Long the basket when z < -Z_ENTRY, short when z > Z_ENTRY; close when z comes
-back to Z_EXIT, or when it runs past Z_STOP against the position (stop loss).
-Execution at the close EXEC_DELAY days after the signal.
+From flat, long the basket when -Z_STOP <= z < -Z_ENTRY, short when
+Z_ENTRY < z <= Z_STOP: no position is opened with |z| already beyond the stop,
+where the stop would close it the next day. Close when z comes back to Z_EXIT,
+or when it runs past Z_STOP against the position (stop loss). Execution at the
+close EXEC_DELAY days after the signal.
 
 The band rule of Racz & Fogarasi (2025), Computational Economics 66(3),
 section 4, is kept (thresholds) only for the comparison in M4: its bands come
@@ -85,8 +87,9 @@ def _params(overrides):
 
 def _signal_states(z, z_entry, z_exit, z_stop):
     """Desired state (+1 long, -1 short, 0 flat) at the close of each day, and
-    whether the change on that day was a stop. At most one change per day; after
-    a stop the same side stays blocked until |z| < z_entry."""
+    whether the change on that day was a stop. Opens only if
+    z_entry < |z| <= z_stop. At most one change per day; after a stop the same
+    side stays blocked until |z| < z_entry."""
     state, blocked = 0, 0
     out = np.zeros(len(z), int)
     stop = np.zeros(len(z), bool)
@@ -97,9 +100,9 @@ def _signal_states(z, z_entry, z_exit, z_stop):
         if blocked and abs(zt) < z_entry:
             blocked = 0
         if state == 0:
-            if zt < -z_entry and blocked != 1:
+            if -z_stop <= zt < -z_entry and blocked != 1:
                 state = 1
-            elif zt > z_entry and blocked != -1:
+            elif z_entry < zt <= z_stop and blocked != -1:
                 state = -1
         elif state == 1:
             if zt >= -z_exit:
@@ -218,7 +221,7 @@ def _accounting_error(S_out, w, res):
 
 
 def self_test(seed=73, n_sims=2000, k=5, vol=0.015, phi=0.8):
-    """Three checks on simulated log prices (L = Z_LOOKBACK warm-up days,
+    """Four checks on simulated log prices (L = Z_LOOKBACK warm-up days,
     then T_OUT trading days). Returns the numbers and a pass flag per check:
 
     accounting_ok  gross - net equals the cost of the executions, recomputed
@@ -228,6 +231,9 @@ def self_test(seed=73, n_sims=2000, k=5, vol=0.015, phi=0.8):
     signal_ok      w's_t is an AR(1) with coefficient phi (k-1 random walks,
                    the k-th asset built to make it so): the mean gross P&L is
                    positive and more than 3 standard errors from zero
+    jump_ok        a basket whose z jumps from 0 to 5 in one day opens no
+                   position, while the same series with no cap (z_stop = inf)
+                   does: the test would catch an entry rule without the cap
     """
     rng = np.random.default_rng(seed)
     L, T = cfg.Z_LOOKBACK, cfg.T_OUT
@@ -267,4 +273,19 @@ def self_test(seed=73, n_sims=2000, k=5, vol=0.015, phi=0.8):
     out["signal_ok"] = bool(out["signal_mean_gross"] > 3 * out["signal_se_gross"])
     out["accounting_max_error"] = err
     out["accounting_ok"] = bool(err < 1e-9)
+
+    # jump: a quiet periodic basket (0, a, 0, -a, ...), |z| <= 1.5, with one day
+    # set to mean + 5 std of its window. z goes from 0 to 5 and back.
+    a = 0.01
+    p = a * np.tile([0.0, 1.0, 0.0, -1.0], (L + T) // 4 + 1)[:L + T]
+    t0 = 4 * ((L + 30) // 4) + 1                 # out of sample; p[t0 - 1] = 0
+    p[t0] = p[t0 - L:t0].mean() + 5 * p[t0 - L:t0].std()
+    w = np.ones(k) / np.sqrt(k)
+    S = base + np.outer(p, w)                    # w's_t = constant + p_t
+    z = zscore(S @ w, L)
+    capped = run(S[:L], S[L:], idx, w, use_log_prices=True)
+    uncapped = run(S[:L], S[L:], idx, w, use_log_prices=True, z_stop=np.inf)
+    out.update(jump_z_before=z[t0 - 1], jump_z=z[t0],
+               jump_trades=capped["n_trades"], jump_trades_uncapped=uncapped["n_trades"])
+    out["jump_ok"] = bool(capped["n_trades"] == 0 and uncapped["n_trades"] > 0)
     return out

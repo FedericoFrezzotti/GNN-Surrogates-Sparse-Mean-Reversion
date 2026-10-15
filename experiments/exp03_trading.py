@@ -27,7 +27,7 @@ KEEP = ["net_return", "gross_pnl", "costs", "n_trades", "n_stops",
 def main():
     assert test_convention(), "VAR convention check failed"
     st = self_test(cfg.SEED)
-    assert st["accounting_ok"] and st["noise_ok"] and st["signal_ok"], st
+    assert all(v for k, v in st.items() if k.endswith("_ok")), st
     print("self-test:")
     for k, v in st.items():
         print(f"  {k:22s} {v}")
