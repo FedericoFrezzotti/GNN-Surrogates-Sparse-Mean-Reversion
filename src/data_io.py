@@ -82,3 +82,123 @@ def load_yields(path=None, start=None, end=None):
     df = df.apply(pd.to_numeric, errors="coerce").loc[start:end].dropna(how="all")
     df = df.loc[:, df.notna().all(axis=0)]
     return df.dropna(axis=0, how="any")
+
+
+def _read_eia(path, sheet, keys):
+    """One sheet of an EIA workbook: row 1 title, row 2 source keys, row 3
+    names, data from row 4, dates in column A. Returns the series with the
+    given keys (prices, NaN where missing) and the Python types found in the
+    date column (datetime when Excel stored dates; text is parsed)."""
+    raw = pd.read_excel(path, sheet_name=sheet, header=None)
+    head = raw.iloc[1].tolist()
+    data = raw.iloc[3:]
+    dates = data.iloc[:, 0]
+    types = sorted({type(v).__name__ for v in dates})
+    out = data.iloc[:, [head.index(k) for k in keys]].apply(pd.to_numeric, errors="coerce")
+    out.index = pd.DatetimeIndex(pd.to_datetime(dates))
+    return out, types
+
+
+def calendar_rolls(days, rule):
+    """Roll days (bool over `days`) from NYMEX's last-trading-day rules, with
+    `days` (the days of the data) as the business days; contract 1 becomes the
+    next contract on the first day after the last trading day:
+        "cl"         crude oil: 3 business days before the 25th calendar day of
+                     the month, 4 if the 25th is not a business day
+        "month_end"  RBOB, heating oil: the last business day of the month
+        "ng"         natural gas: 3 business days before the first calendar day
+                     of the next month
+    Only months followed by data in the next month (the last, incomplete one
+    is left out). A day missing from the data shifts the rule by one day."""
+    days = pd.DatetimeIndex(days)
+    roll = np.zeros(len(days), bool)
+    months = days.to_period("M")
+    for per in months.unique()[:-1]:
+        m = days[months == per]
+        if rule == "cl":
+            d25 = pd.Timestamp(per.year, per.month, 25)
+            before = m[m < d25]
+            k = 3 if d25 in m else 4
+            if len(before) < k:
+                continue
+            last = before[-k]
+        elif rule == "month_end":
+            last = m[-1]
+        elif rule == "ng":
+            if len(m) < 3:
+                continue
+            last = m[-3]
+        else:
+            raise ValueError(f"unknown roll rule {rule!r}")
+        i = days.searchsorted(last, side="right")
+        if i < len(days):
+            roll[i] = True
+    return roll
+
+
+def futures_rolls(L):
+    """Roll days of one commodity from its log prices L (days x 4, contracts
+    1-4): day t is a roll if (c1, c2, c3)_t is closer (Euclidean) to
+    (c2, c3, c4)_{t-1} than to (c1, c2, c3)_{t-1}. First day False. On these
+    data it finds far more than 12 rolls a year (the daily move is often larger
+    than the spread between contracts): kept for comparison only."""
+    L = np.asarray(L, float)
+    roll = np.zeros(len(L), bool)
+    same = np.linalg.norm(L[1:, :3] - L[:-1, :3], axis=1)
+    moved = np.linalg.norm(L[1:, :3] - L[:-1, 1:4], axis=1)
+    roll[1:] = moved < same
+    return roll
+
+
+def roll_adjust(L, roll):
+    """Continuous log prices of contracts 1-4: on normal days the log return of
+    contract k is log c_k,t - log c_k,t-1; on a roll day log c_k,t -
+    log c_k+1,t-1 for k = 1, 2, 3, and for k = 4 its own return (contract 5 is
+    not in the data: an approximation). Starts from the observed first day."""
+    L = np.asarray(L, float)
+    r = np.diff(L, axis=0)
+    on = roll[1:]
+    r[on, :3] = L[1:, :3][on] - L[:-1, 1:4][on]
+    return L[0] + np.vstack([np.zeros((1, L.shape[1])), np.cumsum(r, axis=0)])
+
+
+def load_futures(start=None, end=None, corrected=True, details=False):
+    """Log prices of the energy futures of FUT_SERIES, contracts 1-4 named
+    wti1..wti4, rbob1..4, ho1..4, ng1..4, on [start, end] (FUT_START, FUT_END),
+    only on the days where all of them are present and positive (a negative
+    price has no logarithm: WTI on 2020-04-20). No stale-price rule.
+
+    corrected=True glues the returns across the roll days of the NYMEX calendar
+    (calendar_rolls, rule FUT_ROLL_RULE), commodity by commodity (roll_adjust);
+    False gives the log prices as observed. details=True also returns a dict:
+    raw and corrected log prices, rolls (DataFrame of bool, day x commodity),
+    rolls_data (the data criterion futures_rolls, for comparison), days in the
+    period with some series missing (missing) or not positive (nonpositive),
+    the types found in the date columns.
+    """
+    start, end = start or cfg.FUT_START, end or cfg.FUT_END
+    files = {"pet": cfg.FUT_PET_XLS, "ng": cfg.FUT_NG_XLS}
+    parts, types = [], {}
+    for name, (f, sheet, keys) in cfg.FUT_SERIES.items():
+        s, types[name] = _read_eia(files[f], sheet, keys)
+        s.columns = [f"{name}{k}" for k in range(1, len(keys) + 1)]
+        parts.append(s)
+    px = pd.concat(parts, axis=1).sort_index().loc[start:end]
+    missing = px.isna().any(axis=1)
+    nonpos = ~missing & (px <= 0).any(axis=1)
+    px = px[~missing & ~nonpos]
+    raw = np.log(px)
+    rolls = pd.DataFrame({c: calendar_rolls(raw.index, cfg.FUT_ROLL_RULE[c]) for c in cfg.FUT_SERIES},
+                         index=raw.index)
+    rolls_data = pd.DataFrame({c: futures_rolls(raw[[f"{c}{k}" for k in range(1, 5)]].values)
+                               for c in cfg.FUT_SERIES}, index=raw.index)
+    adj = raw.copy()
+    for c in cfg.FUT_SERIES:
+        cols = [f"{c}{k}" for k in range(1, 5)]
+        adj[cols] = roll_adjust(raw[cols].values, rolls[c].values)
+    out = adj if corrected else raw
+    if details:
+        return out, dict(raw=raw, corrected=adj, rolls=rolls, rolls_data=rolls_data, missing=int(missing.sum()),
+                         nonpositive=int(nonpos.sum()), nonpositive_days=[d.date() for d in nonpos.index[nonpos]],
+                         date_types=types)
+    return out

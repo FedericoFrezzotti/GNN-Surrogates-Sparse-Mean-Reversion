@@ -5,6 +5,7 @@ scikit-learn==1.6.1
 statsmodels==0.15.0
 matplotlib==3.9.2
 openpyxl==3.1.5
+xlrd==2.0.2  # the EIA .xls workbooks (exp23)
 pyarrow==26.0.0
 lightgbm==4.7.0
 torch==2.5.1  # CPU wheel: pip install torch==2.5.1 --index-url https://download.pytorch.org/whl/cpu

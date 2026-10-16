@@ -12,6 +12,8 @@ NUMBERS_TEX = MANUSCRIPT / "numbers.tex"
 PRICES_PKL = DATA / "prices.pkl"          # built by exp00_prepare_data.py
 PRICES_XLSX = DATA / "bloomberg_prices.xlsx"
 YIELDS_CSV = DATA / "treasury_yields.csv"     # FRED constant-maturity yields, percent
+FUT_PET_XLS = DATA / "PET_PRI_FUT_S1_D.xls"   # EIA, NYMEX petroleum futures, contracts 1-4
+FUT_NG_XLS  = DATA / "NG_PRI_FUT_S1_D.xls"    # EIA, NYMEX natural gas futures, contracts 1-4
 
 # ---------------------------------------------------------------- reproducibility
 SEED = 73
@@ -176,6 +178,23 @@ RATES_COST_BP   = 0.5              # basis points of yield per leg per execution
 RATES_COST_GRID = (0.25, 1.0)      # robustness of the cost
 TSYTRADE_SEED   = SEED + 20        # own stream: the random supports only
 TSYTRADE_FLY    = (("DGS2", -0.5), ("DGS5", 1.0), ("DGS10", -0.5))   # textbook 2-5-10 butterfly, then unit norm
+
+# ---------------------------------------------------------------- energy futures curve (exp23, data_io.load_futures)
+FUT_SERIES = {                     # short name -> (file, sheet, EIA source keys of contracts 1-4)
+    "wti":  ("pet", "Data 1", ("RCLC1", "RCLC2", "RCLC3", "RCLC4")),
+    "rbob": ("pet", "Data 3", tuple(f"EER_EPMRR_PE{k}_Y35NY_DPG" for k in range(1, 5))),
+    "ho":   ("pet", "Data 4", tuple(f"EER_EPD2F_PE{k}_Y35NY_DPG" for k in range(1, 5))),
+    "ng":   ("ng",  "Data 2", ("RNGC1", "RNGC2", "RNGC3", "RNGC4")),
+}
+FUT_START, FUT_END = "2005-10-03", "2024-04-05"   # RBOB starts; EIA stops publishing futures after April 5, 2024
+FUT_ROLL_RULE = {"wti": "cl", "rbob": "month_end", "ho": "month_end", "ng": "ng"}   # data_io.calendar_rolls
+ENERGY_SEED         = SEED + 21    # own stream: noise panels, random supports
+ENERGY_COST_BPS     = 2.0          # proportional cost per side, bp of notional (one or two ticks)
+ENERGY_COST_FIXED   = 2.0          # dollars per leg per execution
+ENERGY_COST_GRID    = (1.0, 5.0)   # robustness of the proportional cost
+ENERGY_TRIAL_STEPS  = 3            # --trial: steps timed
+ENERGY_KS           = (5, 3)       # cardinalities of part A (trading: K)
+ENERGY_HORIZONS     = (125, 250)   # split-half horizons of part A
 
 # formatting
 DECIMAL_COMMA = False      
