@@ -170,5 +170,12 @@ BAND_EDGES  = (0, 1, 2, 5, 10, 20, 50)          # days of in-sample half-life: b
 BAND_RULES  = ((5, 20), (2, 10), (10, 30))      # bands of the selection rule, [a, b)
 BAND_FACTOR = 2.0                  # out-of-sample half-life "kept" if within this factor of the in-sample one
 
+# ---------------------------------------------------------------- trading on the Treasury curve (exp22, src/rates.py)
+RATES_DV01      = 100.0            # dollars per basis point of basket value, one unit of position
+RATES_COST_BP   = 0.5              # basis points of yield per leg per execution
+RATES_COST_GRID = (0.25, 1.0)      # robustness of the cost
+TSYTRADE_SEED   = SEED + 20        # own stream: the random supports only
+TSYTRADE_FLY    = (("DGS2", -0.5), ("DGS5", 1.0), ("DGS10", -0.5))   # textbook 2-5-10 butterfly, then unit norm
+
 # formatting
 DECIMAL_COMMA = False      
