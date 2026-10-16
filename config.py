@@ -127,5 +127,11 @@ LONG_T_INS     = (250, 500, 1000) # estimation windows; shared steps are those w
 LONG_N_SMALL   = 10               # assets in the small S&P 500 universes
 LONG_UNIVERSES = 5
 
+# ---------------------------------------------------------------- Treasury, deeper (exp16)
+TSY2_SEED  = SEED + 14             # own stream: univariate null, random model
+TSY_SHORT  = ("DGS1MO", "DGS3MO", "DGS6MO")                         # dropped in variants a and c
+TSY_ZLB    = (("2009-01-01", "2015-12-31"), ("2020-01-01", "2021-12-31"))  # zero-rate years
+TSY2_HORIZONS = (125, 250)
+
 # formatting
 DECIMAL_COMMA = False      
