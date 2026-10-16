@@ -133,5 +133,15 @@ TSY_SHORT  = ("DGS1MO", "DGS3MO", "DGS6MO")                         # dropped in
 TSY_ZLB    = (("2009-01-01", "2015-12-31"), ("2020-01-01", "2021-12-31"))  # zero-rate years
 TSY2_HORIZONS = (125, 250)
 
+# ---------------------------------------------------------------- surrogate on the simulator (exp17)
+SIMSUR_SEED      = SEED + 15       # own stream; train, test and candidates take their own children
+SIMSUR_LEVELS    = (250, 1000, None)   # regime length: how long the planted structure lasts
+SIMSUR_STEPS     = 24              # steps per universe: T_IN + T_OUT * SIMSUR_STEPS days
+SIMSUR_TRAIN     = 16              # training universes per level
+SIMSUR_TEST      = 8               # test universes per level
+SIMSUR_HALF_LIFE = (3, 10)         # days, log-uniform per universe
+SIMSUR_RANDOM    = 1000            # random candidates per step
+SIMSUR_TOP       = 300             # plus the best by nu, plus the planted support
+
 # formatting
 DECIMAL_COMMA = False      
