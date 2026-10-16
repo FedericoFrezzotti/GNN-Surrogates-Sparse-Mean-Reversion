@@ -152,5 +152,10 @@ GNN_PARAMS = dict(                 # fixed before looking at the test set
 )
 GNN_COINT_SCALE = 1.0              # coint edge weight: logistic((-t - |EG 5% critical|) / scale), in [0, 1]
 
+# ---------------------------------------------------------------- transfer from the simulator to real data (exp19)
+TRANSFER_SEED   = SEED + 17        # own stream: the random reference scores
+TRANSFER_LEVELS = (1000, None)     # simulator levels of the transfer model (every universe, both splits)
+TRANSFER_WORSE  = 1.5              # rank features "much worse" if the planted median rank > this x exp17's lgbm_truth
+
 # formatting
 DECIMAL_COMMA = False      
