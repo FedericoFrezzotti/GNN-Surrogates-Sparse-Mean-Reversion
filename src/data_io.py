@@ -68,3 +68,17 @@ def flat_runs(px):
         k = int(np.argmax(b - a))
         rows.append((int(b[k] - a[k]), px.index[a[k]], px.index[b[k]]))
     return pd.DataFrame(rows, index=px.columns, columns=["run", "start", "end"])
+
+
+def load_yields(path=None, start=None, end=None):
+    """US Treasury constant-maturity yields (FRED), in percent: LEVELS, no
+    logarithm and no stale-price rule (flat stretches are real at the zero
+    lower bound). Dates in [start, end]. The days on which every series is
+    missing (market holidays) go first, then the series still incomplete in
+    the period, then the dates with any missing value."""
+    path = path or cfg.YIELDS_CSV
+    start, end = start or cfg.TSY_START, end or cfg.TSY_END
+    df = pd.read_csv(path, parse_dates=["observation_date"], index_col="observation_date")
+    df = df.apply(pd.to_numeric, errors="coerce").loc[start:end].dropna(how="all")
+    df = df.loc[:, df.notna().all(axis=0)]
+    return df.dropna(axis=0, how="any")

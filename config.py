@@ -11,6 +11,7 @@ NUMBERS_TEX = MANUSCRIPT / "numbers.tex"
 
 PRICES_PKL = DATA / "prices.pkl"          # built by exp00_prepare_data.py
 PRICES_XLSX = DATA / "bloomberg_prices.xlsx"
+YIELDS_CSV = DATA / "treasury_yields.csv"     # FRED constant-maturity yields, percent
 
 # ---------------------------------------------------------------- reproducibility
 SEED = 73
@@ -111,6 +112,14 @@ ROBUST_GRID_N = (10, 20, 30)      # A: universe sizes
 ROBUST_GRID_T_IN = (250, 500, 1000)          # A: estimation windows
 ROBUST_GRID_HALF_LIVES = (1, 2, 3, 5, 10, 20)
 ROBUST_GRID_REPS = 20
+
+# ---------------------------------------------------------------- Treasury positive control (exp14)
+TSY_START = "2005-01-03"           # same period as the equity panel
+TSY_END   = "2025-11-20"
+TSY_SEED  = SEED + 12              # own stream for the random-walk reference
+TSY_NOISE_PANELS = 5
+TSY_SMALL_K = 3                    # second cardinality, stability only
+TSY_SMALL_K_HORIZONS = (125, 250)
 
 # formatting
 DECIMAL_COMMA = False      
