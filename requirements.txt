@@ -7,7 +7,7 @@ matplotlib==3.9.2
 openpyxl==3.1.5
 pyarrow==26.0.0
 lightgbm==4.7.0
+torch==2.5.1  # CPU wheel: pip install torch==2.5.1 --index-url https://download.pytorch.org/whl/cpu
 tqdm==4.67.1
 # pin these only when you reach M2/M3 - installation is version-sensitive
-# torch==2.5.1
 # torch-geometric==2.6.1

@@ -144,5 +144,13 @@ SIMSUR_RANDOM    = 1000            # random candidates per step
 SIMSUR_TOP       = 300             # plus the best by nu, plus the planted support
 SIMSUR_LONG_HORIZONS = (250, 500)  # longer label horizons, evaluation only
 
+# ---------------------------------------------------------------- GNNs on the simulator (exp18)
+GNN_SEED = SEED + 16               # own stream: training seeds, permutation test
+GNN_PARAMS = dict(                 # fixed before looking at the test set
+    lr=1e-3, weight_decay=1e-4, dropout=0.1, batch=8, max_epochs=100, patience=10,
+    hidden=64, layers=2, heads=4, seeds=3, val_universes=4,
+)
+GNN_COINT_SCALE = 1.0              # coint edge weight: logistic((-t - |EG 5% critical|) / scale), in [0, 1]
+
 # formatting
 DECIMAL_COMMA = False      
