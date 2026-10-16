@@ -157,5 +157,12 @@ TRANSFER_SEED   = SEED + 17        # own stream: the random reference scores
 TRANSFER_LEVELS = (1000, None)     # simulator levels of the transfer model (every universe, both splits)
 TRANSFER_WORSE  = 1.5              # rank features "much worse" if the planted median rank > this x exp17's lgbm_truth
 
+# ---------------------------------------------------------------- robustness to K and to the universe (exp20)
+CARD_SEED          = SEED + 18     # own stream: random supports, noise panels, seed assets
+CARD_KS            = (3, 4, 5, 6)  # basket cardinalities, on exp01's windows
+CARD_BLOCK         = 50_000        # supports per block when enumerating (K = 6: 593,775)
+CARD_TRIAL_WINDOWS = 2             # --trial: windows timed
+CARD_K6_WINDOWS    = 20            # --short-k6: windows for K = 6 if the full run is too long
+
 # formatting
 DECIMAL_COMMA = False      
