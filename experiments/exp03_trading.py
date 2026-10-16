@@ -3,8 +3,13 @@
 Same windows and the same 100 random baskets as exp01. In each window the 100
 best baskets by in-sample nu and the 100 random ones are traded out of sample
 with the z-score rule of src/backtest.py, net of proportional and fixed costs.
+
+Robustness: --exec-delay D (D != EXEC_DELAY) reruns the same windows and
+baskets with the execution delay overridden to D, writes
+results/exp03_trading_delay{D}.csv and the printed tables only: numbers.json
+and the figures are not touched. Without the option nothing changes.
 """
-import sys, pathlib
+import sys, pathlib, argparse
 sys.path.insert(0, str(pathlib.Path(__file__).resolve().parents[1]))
 
 import numpy as np
@@ -25,7 +30,9 @@ KEEP = ["net_return", "gross_pnl", "costs", "n_trades", "n_stops",
         "days_in_market", "max_drawdown"]
 
 
-def main():
+def main(exec_delay=None):
+    robust = exec_delay is not None and exec_delay != cfg.EXEC_DELAY
+    override = {"exec_delay": exec_delay} if robust else {}
     assert test_convention(), "VAR convention check failed"
     st = self_test(cfg.SEED)
     assert all(v for k, v in st.items() if k.endswith("_ok")), st
@@ -60,7 +67,7 @@ def main():
         rank[order] = np.arange(1, len(subsets) + 1)
         for group, chosen in (("top", top), ("random", rand)):
             for i in chosen:
-                r = run(S_in, S_out, subsets[i], W[i])
+                r = run(S_in, S_out, subsets[i], W[i], **override)
                 rows.append(dict(window=w + 1, group=group, nu_rank=rank[i],
                                  **{k: r[k] for k in KEEP}))
         done = pd.DataFrame(rows[-2 * N_TOP:])
@@ -71,7 +78,8 @@ def main():
 
     df = pd.DataFrame(rows)
     cfg.RESULTS.mkdir(parents=True, exist_ok=True)
-    df.to_csv(cfg.RESULTS / "exp03_trading.csv", index=False)
+    df.to_csv(cfg.RESULTS / (f"exp03_trading_delay{exec_delay}.csv" if robust
+                              else "exp03_trading.csv"), index=False)
 
     df["gross_return"] = df.gross_pnl / cfg.CAPITAL
     per_window = (df.groupby(["window", "group"])[["net_return", "gross_return", "n_trades"]]
@@ -97,6 +105,9 @@ def main():
     print(f"\nnet return, top - random per window (% points): median {d2:+.2f} "
           f"[{d1:+.2f}, {d3:+.2f}]; top ahead in {100 * beat_share:.0f}% of windows, "
           f"sign test p = {beat_p:.4f}; Wilcoxon p = {diff_wilcoxon_p:.4f}")
+    if robust:
+        print(f"exec delay {exec_delay}: numbers.json and figures left untouched")
+        return
 
     ntr = across["n_trades"]["top"]
     (Numbers()
@@ -146,4 +157,7 @@ def main():
 
 
 if __name__ == "__main__":
-    main()
+    ap = argparse.ArgumentParser()
+    ap.add_argument("--exec-delay", type=int, default=None,
+                    help="override the execution delay (robustness run, own csv)")
+    main(ap.parse_args().exec_delay)

@@ -101,5 +101,16 @@ REL_N        = 300                # random candidates per step
 REL_HORIZONS = (125, 250, 500)    # days after t; split in two halves
 REL_VR_LAG   = 10                 # variance ratio lag
 
+# ---------------------------------------------------------------- robustness checks (exp13)
+ROBUST_SEED   = SEED + 11         # own stream; each part takes its own child
+ROBUST_REPS   = 200               # E: repetitions of the AR(1) calibration
+ROBUST_SERIES = 300               # E: AR(1) series per repetition
+ROBUST_BANDS  = ((1, 3), (2, 6), (3, 10), (5, 30), (10, 40), (20, 60), (15, 20))   # E: half-life ranges
+ROBUST_TOP_HORIZONS = (125, 250)  # B: horizons for the top-500 by nu
+ROBUST_GRID_N = (10, 20, 30)      # A: universe sizes
+ROBUST_GRID_T_IN = (250, 500, 1000)          # A: estimation windows
+ROBUST_GRID_HALF_LIVES = (1, 2, 3, 5, 10, 20)
+ROBUST_GRID_REPS = 20
+
 # formatting
 DECIMAL_COMMA = False      
