@@ -22,6 +22,8 @@ step of the training universes):
     single          the best single feature on the training set
     ridge, lgbm     ridge and LightGBM lambdarank on the out-of-sample phi2
     lgbm_noprev     LightGBM without prev_nu and prev_oos_phi2
+    ridge_h250,     ridge and LightGBM on the phi2 over the 250 / 500 days
+    lgbm_h250, ...  after t (SIMSUR_LONG_HORIZONS): a less noisy label
     ridge_truth,    same features, universes and hyperparameters, target
     lgbm_truth      is_planted (1/0): how far the features can go
     oracle          the order by realized phi2: it measures the noise of the
@@ -30,7 +32,9 @@ step of the training universes):
 
 --evaluate-only reuses results/exp17_sim_dataset.parquet; nu375 is computed
 once, on test universes regenerated from their seeds, and cached in
-results/exp17_nu375.parquet.
+results/exp17_nu375.parquet; the longer labels likewise, on training and test
+universes, in results/exp17_labels_long.parquet. Every model is compared with
+nu and with nu375 (Wilcoxon on the rank of the planted support).
 """
 import sys, pathlib, time, argparse, importlib.util
 sys.path.insert(0, str(pathlib.Path(__file__).resolve().parents[1]))
@@ -64,14 +68,18 @@ EXP10 = _load("exp10_baselines")             # PREDICTORS, fit_ridge, blocks, qu
 PRED = EXP10.PREDICTORS
 NOPREV = [f for f in PRED if not f.startswith("prev_")]
 MODELS = ("nu", "nu375", "prev_phi2", "single", "ridge", "lgbm", "lgbm_noprev",
+          "ridge_h250", "lgbm_h250", "ridge_h500", "lgbm_h500",
           "ridge_truth", "lgbm_truth", "oracle")
 MODEL_TAGS = {"nu": "nu", "nu375": "nulong", "prev_phi2": "prevphi", "single": "single", "ridge": "ridge",
-              "lgbm": "lgbm", "lgbm_noprev": "lgbmnoprev", "ridge_truth": "ridgetruth",
+              "lgbm": "lgbm", "lgbm_noprev": "lgbmnoprev", "ridge_h250": "ridgeyear", "lgbm_h250": "lgbmyear",
+              "ridge_h500": "ridgetwoyears", "lgbm_h500": "lgbmtwoyears", "ridge_truth": "ridgetruth",
               "lgbm_truth": "lgbmtruth", "oracle": "oracle"}
+H_TAGS = {125: "halfyear", 250: "year", 500: "twoyears"}
 LEVEL_TAGS = {"250": "short", "1000": "long", "none": "permanent"}
 DRAWN = ("random", "random+top")
 DATA = cfg.RESULTS / "exp17_sim_dataset.parquet"
 NU375 = cfg.RESULTS / "exp17_nu375.parquet"
+LABELS_LONG = cfg.RESULTS / "exp17_labels_long.parquet"
 PREV_WINDOW = cfg.T_IN + cfg.T_OUT                # the days the prev_ features see
 
 
@@ -122,16 +130,61 @@ def build():
 
 
 # ---------------------------------------------------------------- nu on 375 days
-def test_universes():
-    """The test universes regenerated from their seeds, exactly as build()
-    draws them: per level, the second child of the level's SeedSequence."""
+def regenerate(split):
+    """The training or test universes regenerated from their seeds, exactly as
+    build() draws them: per level, the first (train) or second (test) child of
+    the level's SeedSequence."""
     length = cfg.T_IN + cfg.T_OUT * cfg.SIMSUR_STEPS
+    child, n = {"train": (0, cfg.SIMSUR_TRAIN), "test": (1, cfg.SIMSUR_TEST)}[split]
     out = {}
     for L, seq in zip(cfg.SIMSUR_LEVELS, np.random.SeedSequence(cfg.SIMSUR_SEED).spawn(len(cfg.SIMSUR_LEVELS))):
-        rng = np.random.default_rng(seq.spawn(3)[1])
-        for u in range(1, cfg.SIMSUR_TEST + 1):
+        rng = np.random.default_rng(seq.spawn(3)[child])
+        for u in range(1, n + 1):
             hl = float(np.exp(rng.uniform(*np.log(cfg.SIMSUR_HALF_LIFE))))
             out[(level_name(L), u)] = (hl,) + planted_regimes(cfg.N_ASSETS, cfg.K, length, hl, L, rng)[:3]
+    return out
+
+
+def test_universes():
+    return regenerate("test")
+
+
+def long_labels_table():
+    """phi2 over SIMSUR_LONG_HORIZONS days after t, same in-sample weights and
+    same function as oos_phi2, for every candidate of every universe (NaN where
+    the data end first). Cached; built only after checking that the function
+    gives back the stored oos_phi2 at T_OUT days."""
+    if LABELS_LONG.exists():
+        return pd.read_parquet(LABELS_LONG)
+    cols = ["level", "split", "universe", "step", "half_life", "assets", "is_planted", "oos_phi2"]
+    D = pq.read_table(DATA, columns=cols).to_pandas()
+    dev32 = dev64 = 0.0
+    frames = []
+    for split in ("train", "test"):
+        for (lvl, u), (hl, X, regime, S_day) in regenerate(split).items():
+            Du = D[(D.level == lvl) & (D.split == split) & (D.universe == u)]
+            assert np.isclose(hl, Du.half_life.iloc[0], rtol=0, atol=1e-12), (split, lvl, u, "half-life")
+            for s, g in Du.groupby("step", sort=True):
+                t = cfg.T_IN + (s - 1) * cfg.T_OUT
+                sup = np.array(g.assets.str.split(" ", expand=True).astype(np.int64))
+                assert g.assets[g.is_planted].iloc[0] == " ".join(map(str, S_day[t])), (split, lvl, u, s)
+                S_in = X[t - cfg.T_IN:t]
+                W = support_nu(fit_var1(S_in), covariance(S_in), sup)[1]
+                lab = {H: (phi2_rows(basket(X[t:t + H], sup, W)) if t + H <= len(X) else np.full(len(sup), np.nan))
+                       for H in (cfg.T_OUT, *cfg.SIMSUR_LONG_HORIZONS)}
+                stored = g.oos_phi2.to_numpy()
+                dev32 = max(dev32, float(np.nanmax(np.abs(lab[cfg.T_OUT].astype(np.float32) - stored.astype(np.float32)))))
+                dev64 = max(dev64, float(np.nanmax(np.abs(lab[cfg.T_OUT] - stored))))
+                frames.append(pd.DataFrame({"level": lvl, "split": split, "universe": u, "step": s,
+                                            "assets": g.assets.to_numpy(),
+                                            **{f"oos_phi2_{H}": lab[H] for H in cfg.SIMSUR_LONG_HORIZONS}}))
+    print(f"  label check at {cfg.T_OUT} days: max |phi2 - stored oos_phi2| = {dev32:.1e} in float32, "
+          f"{dev64:.1e} in float64; half-lives and planted supports identical")
+    if dev32 > 0:
+        print("  the regenerated label does NOT reproduce oos_phi2: longer labels skipped")
+        return None
+    out = pd.concat(frames, ignore_index=True)
+    out.to_parquet(LABELS_LONG, index=False)
     return out
 
 
@@ -220,13 +273,18 @@ def query_metrics(sc, g):
                 candidates=len(g))
 
 
-def evaluate(lvl, extra):
+def evaluate(lvl, extra, labels):
     D = pq.read_table(DATA, filters=[("level", "=", lvl)]).to_pandas()
     tr = D[D.split == "train"].sort_values(["universe", "step"], kind="stable").reset_index(drop=True)
     te = D[(D.split == "test") & (D.step >= 2)]
     if extra is not None:
         te = te.merge(extra[extra.level == lvl].drop(columns="level"), on=["universe", "step", "assets"],
                       how="left", validate="one_to_one")
+    if labels is not None:                               # left merges keep the row order
+        lab = labels[labels.level == lvl].drop(columns="level")
+        on = ["universe", "step", "assets"]
+        tr = tr.merge(lab[lab.split == "train"].drop(columns="split"), on=on, how="left", validate="one_to_one")
+        te = te.merge(lab[lab.split == "test"].drop(columns="split"), on=on, how="left", validate="one_to_one")
     y = -tr.oos_phi2.to_numpy()
     ok = np.isfinite(y)
     keys = (tr.universe * 1000 + tr.step).to_numpy()
@@ -249,6 +307,31 @@ def evaluate(lvl, extra):
     if flat > 0.5:                                         # degenerate: constant inside the queries
         truth_obj = "binary"
         lgbm_truth = fit_lgbm_truth(Xtr, planted, keys, truth_obj)
+    long_models, lost = {}, {}                           # same models on the longer labels
+    for H in cfg.SIMSUR_LONG_HORIZONS:
+        col = f"oos_phi2_{H}"
+        if col not in tr:
+            continue
+        yH = -tr[col].to_numpy()
+        okH = np.isfinite(yH)
+        lost[H] = (int(ok.sum() - okH.sum()), int(ok.sum()))
+        long_models[f"ridge_h{H}"] = EXP10.fit_ridge(Xtr[okH], yH[okH])
+        long_models[f"lgbm_h{H}"] = fit_lgbm(Xtr[okH], yH[okH], keys[okH], PRED).predict
+    noise = {}                                           # label noise: how many beat the planted support
+    for H, col in ((cfg.T_OUT, "oos_phi2"), *((H, f"oos_phi2_{H}") for H in cfg.SIMSUR_LONG_HORIZONS)):
+        if col not in te:
+            continue
+        share, rank = [], []
+        for _, g in groups:
+            v = g[col].to_numpy()
+            pl = np.flatnonzero(g.is_planted.to_numpy())[0]
+            if not np.isfinite(v[pl]):
+                continue
+            others = np.delete(v, pl)
+            others = others[np.isfinite(others)]
+            share.append(np.mean(others < v[pl]))
+            rank.append(1 + np.sum(others < v[pl]))
+        noise[H] = (np.median(share), np.median(rank), len(share))
     gain = pd.Series(lgbm.feature_importance("gain"), index=PRED)
     rows, prev_rho = [], []
     for (u, s), g in groups:
@@ -264,14 +347,18 @@ def evaluate(lvl, extra):
                   "lgbm_noprev": lgbm_np.predict(g[NOPREV].to_numpy(np.float32)),
                   "ridge_truth": ridge_truth(Xg), "lgbm_truth": lgbm_truth.predict(Xg),
                   "oracle": -g.oos_phi2.to_numpy(np.float64)}     # realized phi2 order: label noise
+        scores.update({m: f(Xg) for m, f in long_models.items()})
         for m in MODELS:
+            if m not in scores:
+                scores[m] = np.full(len(g), np.nan)
             rows.append(dict(level=lvl, model=m, universe=u, step=s,
                              single_feature=best if m == "single" else "", **query_metrics(scores[m], g)))
     info = dict(gain=gain / gain.sum(), coef=coef, truth_objective=truth_obj, truth_flat_share=flat,
                 ridge_prev_rho=np.array(prev_rho),
                 ridge_prev_rho_pooled=rho(ridge(te[PRED].to_numpy(np.float32)), te.prev_oos_phi2.to_numpy(np.float64)),
                 prev_missing=int(te.prev_oos_phi2.isna().sum()), test_rows=len(te),
-                nu375_missing=int(te.nu375.isna().sum()) if "nu375" in te else len(te), te=te)
+                nu375_missing=int(te.nu375.isna().sum()) if "nu375" in te else len(te), te=te,
+                lost=lost, noise=noise)
     return pd.DataFrame(rows), info, D
 
 
@@ -298,44 +385,51 @@ def main(evaluate_only=False):
     print("\nnu on the 375 days before t (test universes regenerated from their seeds)")
     extra = nu375_table()
     print(f"  ({(time.perf_counter() - t1) / 60:.1f} min)", flush=True)
+    t2 = time.perf_counter()
+    print(f"\nlabels over {cfg.SIMSUR_LONG_HORIZONS} days after t (training and test universes regenerated)")
+    labels = long_labels_table()
+    print(f"  ({(time.perf_counter() - t2) / 60:.1f} min)", flush=True)
     res, infos = [], {}
     numbers = Numbers()
     print("\ncontrols")
     for L in cfg.SIMSUR_LEVELS:
         lvl = level_name(L)
-        r, infos[lvl], D = evaluate(lvl, extra)
+        r, infos[lvl], D = evaluate(lvl, extra, labels)
         controls(lvl, D)
         res.append(r)
     res = pd.concat(res, ignore_index=True)
 
-    # Wilcoxon, paired by query, on the rank of the planted support: model vs nu
-    pv = {}
-    for (lvl, m), g in res.groupby(["level", "model"], sort=False):
-        if m == "nu":
-            continue
-        nu = res[(res.level == lvl) & (res.model == "nu")].set_index(["universe", "step"])["rank"]
-        d = (g.set_index(["universe", "step"])["rank"] - nu).dropna()
-        pv[(lvl, m)] = wilcoxon(d).pvalue if (d != 0).any() else 1.0
-    res["wilcoxon_rank_vs_nu_p"] = [pv.get((l, m), np.nan) for l, m in zip(res.level, res.model)]
+    # Wilcoxon, paired by query, on the rank of the planted support: model vs nu, and vs nu375
+    for ref, col in (("nu", "wilcoxon_rank_vs_nu_p"), ("nu375", "wilcoxon_rank_vs_nu375_p")):
+        pv = {}
+        for (lvl, m), g in res.groupby(["level", "model"], sort=False):
+            if m == ref:
+                continue
+            base = res[(res.level == lvl) & (res.model == ref)].set_index(["universe", "step"])["rank"]
+            d = (g.set_index(["universe", "step"])["rank"] - base).dropna()
+            pv[(lvl, m)] = wilcoxon(d).pvalue if (d != 0).any() else 1.0
+        res[col] = [pv.get((l, m), np.nan) for l, m in zip(res.level, res.model)]
     res.to_csv(cfg.RESULTS / "exp17_sim_surrogate.csv", index=False)
 
     print("\nper level and model (test universes, steps >= 2): planted support ranked first / in the "
-          "top 10 among the candidates; Wilcoxon on its rank, paired by query, against nu")
+          "top 10 among the candidates; Wilcoxon on its rank, paired by query, against nu and nu375")
     print(f"  {'level':<6}{'model':<13}{'top 1':>7}{'top 10':>8}{'median rank':>12}{'Spearman':>10}"
-          f"{'first phi2':>11}{'vs nu p':>9}")
+          f"{'first phi2':>11}{'vs nu p':>9}{'vs nu375 p':>11}")
     summ = res.groupby(["level", "model"], sort=False).agg(
         top1=("top1", "mean"), top10=("top10", "mean"), rank=("rank", "median"),
         spearman=("spearman", "median"), first=("first_phi2", "median"), queries=("rank", "size"),
-        p=("wilcoxon_rank_vs_nu_p", "first"))
+        p=("wilcoxon_rank_vs_nu_p", "first"), p375=("wilcoxon_rank_vs_nu375_p", "first"))
     for (lvl, m), r in summ.iterrows():
         print(f"  {lvl:<6}{m:<13}{100 * r.top1:6.0f}%{100 * r.top10:7.0f}%{r['rank']:12.0f}"
-              f"{r.spearman:+10.3f}{r['first']:11.3f}{r.p:9.4f}")
+              f"{r.spearman:+10.3f}{r['first']:11.3f}{r.p:9.4f}{r.p375:11.4f}")
         key = f"simsur_{LEVEL_TAGS[lvl]}_{MODEL_TAGS[m]}"
         (numbers.set(f"{key}_topone", 100 * r.top1, 0).set(f"{key}_topten", 100 * r.top10, 0)
          .set(f"{key}_rank", r["rank"], 0).set(f"{key}_spearman", r.spearman, 3)
          .set(f"{key}_first_phi", r["first"], 3))
         if m != "nu":
             numbers.set(f"{key}_vs_nu_p", p_value(r.p))
+        if m != "nu375":
+            numbers.set(f"{key}_vs_nulong_p", p_value(r.p375))
     print(f"  ({int(summ.queries.iloc[0])} test queries per level and model; 'oracle' is the order by "
           "realized phi2 out of sample: it measures the noise of the label, not an upper bound)")
 
@@ -365,6 +459,16 @@ def main(evaluate_only=False):
                   f"(< half in {100 * np.mean(q.planted_days_in_sample < cfg.T_IN / 2):.0f}%), "
                   f"active on {100 * q.planted_share_out.median():.0f}% of the out-of-sample days (median)")
         numbers.set(f"simsur_{LEVEL_TAGS[lvl]}_ridge_prev_spearman", np.nanmedian(inf["ridge_prev_rho"]), 3)
+    print("\nlabel noise by horizon, test queries where the label exists: median share of the other "
+          "candidates whose realized phi2 is lower than the planted support's, and its median rank in that order")
+    for lvl, inf in infos.items():
+        for H, (share, rank, n) in inf["noise"].items():
+            print(f"  level {lvl:>4} H={H:3d}: {100 * share:5.1f}% lower, rank {rank:4.0f}   ({n} queries)")
+            numbers.set(f"simsur_{LEVEL_TAGS[lvl]}_noise_{H_TAGS[H]}_share", 100 * share, 1)
+            numbers.set(f"simsur_{LEVEL_TAGS[lvl]}_noise_{H_TAGS[H]}_rank", rank, 0)
+        for H, (n_lost, n_used) in inf["lost"].items():
+            print(f"  level {lvl:>4}: label at {H} days missing on {n_lost} of the {n_used} training rows "
+                  f"with the {cfg.T_OUT}-day label ({100 * n_lost / n_used:.1f}%)")
     print("\nLightGBM (with prev_*) gain, top 5:")
     for lvl, inf in infos.items():
         top = inf["gain"].sort_values(ascending=False).head(5)
@@ -374,29 +478,26 @@ def main(evaluate_only=False):
     numbers.write()
 
     use_thesis_style()
-    fig, ax = plt.subplots(figsize=(5.4, 3.3))
     levels = [level_name(L) for L in cfg.SIMSUR_LEVELS]
     xs = np.arange(len(levels))
-    style = {"nu": (INK, "o", "-"), "nu375": (INK, "o", "--"), "prev_phi2": (MUTED, "v", ":"),
-             "single": (MUTED, "s", "-"), "ridge": (MUTED, "^", "--"),
-             "lgbm": (ACCENT, "D", "-"), "lgbm_noprev": (ACCENT, "D", "--"),
-             "ridge_truth": ("#16407a", "^", "-"), "lgbm_truth": ("#16407a", "D", "-."),
-             "oracle": (CLOUD, "x", ":")}
-    names = {"nu": "$\\nu$ (250 days)", "nu375": "$\\nu$ (375 days)", "prev_phi2": "previous $\\varphi^2$",
-             "lgbm_noprev": "LightGBM without prev_*", "lgbm": "LightGBM",
-             "ridge_truth": "ridge on the truth", "lgbm_truth": "LightGBM on the truth",
-             "oracle": "order by realized $\\varphi^2$ (label noise)"}
-    for m in MODELS:
-        c, mk, ls = style[m]
-        ax.plot(xs, [100 * summ.loc[(lvl, m), "top1"] for lvl in levels], color=c, marker=mk, ls=ls,
-                ms=4, lw=1.1, label=names.get(m, m))
-    ax.set_xticks(xs, ["250 days", "1000 days", "whole sample"])
-    ax.set_xlabel("how long the planted basket lasts (regime length)")
-    ax.set_ylabel("planted ranked first (%)")
-    ax.set_ylim(bottom=0)
-    fig.legend(*ax.get_legend_handles_labels(), loc="lower center", ncol=3, fontsize=7,
+    top1 = lambda m: [100 * summ.loc[(lvl, m), "top1"] for lvl in levels]
+    shades = {cfg.T_OUT: "#9cc3ef", 250: ACCENT, 500: "#16407a"}
+    fig, axes = plt.subplots(1, 2, figsize=(5.4, 3.0), sharey=True)
+    for ax, fam, title in zip(axes, ("ridge", "lgbm"), ("ridge", "LightGBM")):
+        ax.plot(xs, top1("nu"), color=MUTED, marker="o", ms=3.5, lw=1.0, label="$\\nu$ (250 days)")
+        ax.plot(xs, top1("nu375"), color=INK, marker="o", ls="--", ms=3.5, lw=1.1, label="$\\nu$ (375 days)")
+        for H, m in ((cfg.T_OUT, fam), (250, f"{fam}_h250"), (500, f"{fam}_h500")):
+            ax.plot(xs, top1(m), color=shades[H], marker="D", ms=3.5, lw=1.2,
+                    label=f"trained on $\\varphi^2$ over {H} days")
+        ax.plot(xs, top1(f"{fam}_truth"), color=INK, marker="x", ls="-.", ms=4, lw=1.1, label="trained on the truth")
+        ax.set_xticks(xs, ["250", "1000", "whole"])
+        ax.set_xlabel("regime length (days)")
+        ax.set_title(title)
+    axes[0].set_ylim(bottom=0)                           # shared axis: after both panels are drawn
+    axes[0].set_ylabel("planted ranked first (%)")
+    fig.legend(*axes[0].get_legend_handles_labels(), loc="lower center", ncol=3, fontsize=7,
                bbox_to_anchor=(0.5, -0.02))
-    fig.tight_layout(rect=(0, 0.2, 1, 1))
+    fig.tight_layout(rect=(0, 0.15, 1, 1))
     print("\nfigure:", save_figure(fig, "sim_surrogate"))
     print("numbers:", cfg.NUMBERS_TEX)
     print(f"evaluation {(time.perf_counter() - t1) / 60:.1f} min; total time {(time.perf_counter() - t0) / 60:.1f} min")

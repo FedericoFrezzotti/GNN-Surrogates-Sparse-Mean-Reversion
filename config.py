@@ -142,6 +142,7 @@ SIMSUR_TEST      = 8               # test universes per level
 SIMSUR_HALF_LIFE = (3, 10)         # days, log-uniform per universe
 SIMSUR_RANDOM    = 1000            # random candidates per step
 SIMSUR_TOP       = 300             # plus the best by nu, plus the planted support
+SIMSUR_LONG_HORIZONS = (250, 500)  # longer label horizons, evaluation only
 
 # formatting
 DECIMAL_COMMA = False      
