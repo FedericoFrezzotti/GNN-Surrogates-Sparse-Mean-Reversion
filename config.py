@@ -121,5 +121,11 @@ TSY_NOISE_PANELS = 5
 TSY_SMALL_K = 3                    # second cardinality, stability only
 TSY_SMALL_K_HORIZONS = (125, 250)
 
+# ---------------------------------------------------------------- long estimation windows (exp15)
+LONG_SEED      = SEED + 13        # own stream: the 10-asset universes and the random candidates
+LONG_T_INS     = (250, 500, 1000) # estimation windows; shared steps are those with t >= max
+LONG_N_SMALL   = 10               # assets in the small S&P 500 universes
+LONG_UNIVERSES = 5
+
 # formatting
 DECIMAL_COMMA = False      
