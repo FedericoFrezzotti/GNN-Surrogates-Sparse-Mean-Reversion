@@ -164,5 +164,11 @@ CARD_BLOCK         = 50_000        # supports per block when enumerating (K = 6:
 CARD_TRIAL_WINDOWS = 2             # --trial: windows timed
 CARD_K6_WINDOWS    = 20            # --short-k6: windows for K = 6 if the full run is too long
 
+# ---------------------------------------------------------------- selection by half-life band (exp21)
+BAND_SEED   = SEED + 19            # own stream: the random candidates only
+BAND_EDGES  = (0, 1, 2, 5, 10, 20, 50)          # days of in-sample half-life: bands [a, b), the last open
+BAND_RULES  = ((5, 20), (2, 10), (10, 30))      # bands of the selection rule, [a, b)
+BAND_FACTOR = 2.0                  # out-of-sample half-life "kept" if within this factor of the in-sample one
+
 # formatting
 DECIMAL_COMMA = False      
