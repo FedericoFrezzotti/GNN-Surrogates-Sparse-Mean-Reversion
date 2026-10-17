@@ -209,5 +209,12 @@ FINAL_GNN_EVERY   = 5              # retrain the GNNs every this many test steps
 FINAL_GNN_VAL     = 2              # the last steps of the training window used for early stopping
 FINAL_CHECK_N     = 20             # exp08 candidates recomputed from scratch as a check
 
+# ---------------------------------------------------------------- denoising, variance floor, overfitting (exp25)
+DENOISE_SEED      = SEED + 23      # own stream: the supports drawn for the check of the cleaned nu
+DENOISE_FLOOR_QS  = (0.25, 0.50, 0.75)   # variance floor: quantile of the in-sample variance of all supports
+DENOISE_PLANTED_HALF_LIVES = (1, 1.5, 2, 3, 5)   # part B, a subset of PLANTED_HALF_LIVES (exp05's draws)
+DENOISE_PLANTED_FLOOR_Q    = 0.50  # the floor of part B
+DENOISE_CHECK_N   = 20             # supports whose cleaned nu is recomputed with scipy as a check
+
 # formatting
 DECIMAL_COMMA = False      
