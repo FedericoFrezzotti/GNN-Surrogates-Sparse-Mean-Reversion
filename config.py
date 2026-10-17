@@ -196,5 +196,18 @@ ENERGY_TRIAL_STEPS  = 3            # --trial: steps timed
 ENERGY_KS           = (5, 3)       # cardinalities of part A (trading: K)
 ENERGY_HORIZONS     = (125, 250)   # split-half horizons of part A
 
+# ---------------------------------------------------------------- final comparison, same out-of-sample layer (exp24)
+FINAL_SEED        = SEED + 22      # own stream: random series, SA moves, ELM hidden layer, GNN seeds, checks
+FINAL_ELM_HIDDEN  = 20             # ELM: sigmoid hidden units with fixed random weights
+FINAL_ELM_RIDGE   = 1e-3           # ELM: ridge on the output weights
+FINAL_ELM_GAP     = 0.008          # "far": greedy nu above the exhaustive minimum by more than this
+FINAL_SA_ITERS    = 3000           # simulated annealing: moves (swap one asset in, one out)
+FINAL_SA_T0       = 0.05           # temperature at the first move, geometric down to ...
+FINAL_SA_T1       = 1e-4           # ... this at the last
+FINAL_GNN_EVERY   = 5              # retrain the GNNs every this many test steps (1 = every step, as exp10:
+                                   # estimated 134 min in all; 5: 59 min)
+FINAL_GNN_VAL     = 2              # the last steps of the training window used for early stopping
+FINAL_CHECK_N     = 20             # exp08 candidates recomputed from scratch as a check
+
 # formatting
 DECIMAL_COMMA = False      
