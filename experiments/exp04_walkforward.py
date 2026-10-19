@@ -204,7 +204,10 @@ def alt_measures(S_in, S_out, sups):
              kept fixed: 1 - MSE(x'(c + A s_{t-1}) vs x's_t) / Var(x's_t) over
              the out-of-sample days, x the in-sample minimum-nu weights;
     phi2_re  phi2 (and half-life) out of sample with the weights re-estimated on
-             the support over the out-of-sample days (minimum-nu eigenvector)."""
+             the support over the out-of-sample days (minimum-nu eigenvector);
+    r2_delta R^2 of the daily changes with the same c and A: predicted change
+             x'(c + A s_{t-1}) - x's_{t-1}; 1 - SSE / total sum of squares of
+             the changes around their mean."""
     from src.features import support_nu, basket, phi2_rows, half_life_rows
     c, A = var1_with_constant(S_in)
     assert np.allclose(A, fit_var1(S_in), rtol=0, atol=1e-12)
@@ -214,9 +217,12 @@ def alt_measures(S_in, S_out, sups):
     prev = np.vstack([S_in[-1:], S_out[:-1]])
     Y, P = S_out @ X.T, (c + prev @ A.T) @ X.T
     r2 = 1 - ((Y - P) ** 2).mean(0) / Y.var(0)
+    Y0 = prev @ X.T                                    # x's_{t-1}
+    dY, dP = Y - Y0, P - Y0                            # the changes and their prediction
+    r2d = 1 - ((dY - dP) ** 2).sum(0) / ((dY - dY.mean(0)) ** 2).sum(0)
     W_re = support_nu(fit_var1(S_out), covariance(S_out), sups)[1]
     p2 = phi2_rows(basket(S_out, sups, W_re))
-    return r2, p2, half_life_rows(p2)
+    return r2, p2, half_life_rows(p2), r2d
 
 
 def alt_labels():
@@ -242,9 +248,9 @@ def alt_labels():
             g = wf[(wf.universe == u) & (wf.step == s)]
             assert g.oos_start.iloc[0] == str(prices.index[t].date())
             sups = np.array([[int(i) for i in a.split()] for a in g.assets])
-            r2, p2, hl = alt_measures(X[t - cfg.T_IN:t], X[t:t + cfg.T_OUT], sups)
-            rows += [dict(dataset="spx", universe=u, step=s, basket=b, r2_oos=a, phi2_re=c, half_life_re=d)
-                     for b, a, c, d in zip(g.basket, r2, p2, hl)]
+            r2, p2, hl, r2d = alt_measures(X[t - cfg.T_IN:t], X[t:t + cfg.T_OUT], sups)
+            rows += [dict(dataset="spx", universe=u, step=s, basket=b, r2_oos=a, phi2_re=c, half_life_re=d, r2_delta=e)
+                     for b, a, c, d, e in zip(g.basket, r2, p2, hl, r2d)]
     Y = load_yields().values
     sub = np.array(list(combinations(range(Y.shape[1]), cfg.K)))
     rng22 = np.random.default_rng(np.random.SeedSequence(cfg.TSYTRADE_SEED).spawn(3)[0])   # exp22's draws
@@ -255,10 +261,10 @@ def alt_labels():
         best = valid[np.argmin(nu[valid])]
         rand = rng22.choice(valid, min(cfg.WF_RANDOM, len(valid)), replace=False)
         sups = sub[np.concatenate([[best], rand])]
-        r2, p2, hl = alt_measures(S_in, Y[t:t + cfg.T_OUT], sups)
+        r2, p2, hl, r2d = alt_measures(S_in, Y[t:t + cfg.T_OUT], sups)
         names = ["best"] + [f"random_{j}" for j in range(1, len(rand) + 1)]
-        rows += [dict(dataset="tsy", universe=0, step=s, basket=b, r2_oos=a, phi2_re=c, half_life_re=d)
-                 for b, a, c, d in zip(names, r2, p2, hl)]
+        rows += [dict(dataset="tsy", universe=0, step=s, basket=b, r2_oos=a, phi2_re=c, half_life_re=d, r2_delta=e)
+                 for b, a, c, d, e in zip(names, r2, p2, hl, r2d)]
     df = pd.DataFrame(rows)
     df.to_csv(cfg.RESULTS / "exp04_alt_labels.csv", index=False)
 
@@ -266,7 +272,9 @@ def alt_labels():
     print("alternative labels: medians over the steps (random: median over the random baskets of each step, then over "
           "the steps); 'better' = share of steps where the minimum-nu basket beats the median random basket of its "
           "step: lower R^2 (the R^2 of the level is the out-of-sample nu: the share of the variance the in-sample "
-          "VAR predicts, which nu minimises; a random walk has it close to 1), lower phi2, shorter half-life; "
+          "VAR predicts, which nu minimises; a random walk has it close to 1), lower phi2, shorter half-life, "
+          "higher R^2 of the changes (1 - SSE / sum of squares of the daily changes around their mean: positive if "
+          "the in-sample VAR predicts the moves that then happen); "
           "p = Wilcoxon per step on the minimum-nu basket minus the median random")
     print(f"  {'dataset':<9}{'label':<26}{'nu min':>9}{'random':>9}{'better':>8}{'p':>9}")
     for ds, g in df.groupby("dataset", sort=False):
@@ -274,7 +282,8 @@ def alt_labels():
         rnd = g[g.basket != "best"].groupby(["universe", "step"]).median(numeric_only=True)
         for col, label, sign, tag in (("r2_oos", "R^2 out of sample", -1, "rtwo"),
                                       ("phi2_re", "phi2, weights re-estimated", -1, "phi"),
-                                      ("half_life_re", "half-life, re-estimated", -1, "hl")):
+                                      ("half_life_re", "half-life, re-estimated", -1, "hl"),
+                                      ("r2_delta", "R^2 of the changes", 1, "rdelta")):
             d = (best[col] - rnd[col]).dropna()
             better = float((sign * d > 0).mean())          # lower R^2, lower phi2, shorter half-life
             p = wilcoxon(d).pvalue if (d != 0).any() else 1.0

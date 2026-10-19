@@ -3725,5 +3725,13 @@
   "WfAltTsyHlRandom": "1.058",
   "WfAltTsyHlBetter": "82",
   "WfAltTsyHlP": "\\ensuremath{<}0.001",
-  "WfAltTsySteps": "39"
+  "WfAltTsySteps": "39",
+  "WfAltSpxRdeltaNumin": "-7.939",
+  "WfAltSpxRdeltaRandom": "-6.642",
+  "WfAltSpxRdeltaBetter": "42",
+  "WfAltSpxRdeltaP": "\\ensuremath{<}0.001",
+  "WfAltTsyRdeltaNumin": "-0.900",
+  "WfAltTsyRdeltaRandom": "-1.336",
+  "WfAltTsyRdeltaBetter": "54",
+  "WfAltTsyRdeltaP": "0.566"
 }
