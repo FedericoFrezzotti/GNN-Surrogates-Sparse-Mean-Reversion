@@ -33,13 +33,13 @@ sys.path.insert(0, str(pathlib.Path(__file__).resolve().parents[1]))
 from itertools import combinations
 import numpy as np
 import pandas as pd
-from scipy.stats import wilcoxon
+from scipy.stats import wilcoxon, mannwhitneyu
 
 import config as cfg
 from src import rates
 from src.data_io import load_yields, load_ecb_fx, load_futures
 from src.estimation import fit_var1, covariance, predictability_matrix
-from src.features import support_nu
+from src.features import support_nu, basket, phi2_rows, half_life_rows
 from src.simulate import planted_universe, random_walks
 from src.reporting import Numbers, p_value
 
@@ -63,7 +63,7 @@ DATASETS = ("spx", "sector", "tsy", "fx_U1", "fx_U2", "fx_U3", "energy")
 D_TAGS = {"spx": "spx", "sector": "sector", "tsy": "tsy", "fx_U1": "fxuone", "fx_U2": "fxutwo",
           "fx_U3": "fxuthree", "energy": "energy"}
 UNITS = {"tsy": "bp of basket"}
-STRATEGIES = ("always", "only_if", "random")
+STRATEGIES = ("always", "only_if", "only_if_signs", "random")
 SIM_TAGS = {"1": "one", "2": "two", "3": "three", "5": "five", "noise": "noise"}
 SUBSETS = {}
 
@@ -102,16 +102,22 @@ def n_boot(m):
     return cfg.DEFL_B_LARGE if m > cfg.DEFL_B_CUTOFF else cfg.DEFL_B_SMALL
 
 
-def deflate(S_in, rng):
-    """The reality check on one in-sample window (T_IN x N levels)."""
+def deflate(S_in, rng, null="bootstrap"):
+    """The reality check on one in-sample window (T_IN x N levels). Replicas:
+    "bootstrap" resamples whole days with replacement; "signs" multiplies the
+    whole vector of each day by an independent +-1 (covariance, tails and
+    volatility clustering kept, linear serial dependence gone)."""
     sub = subsets(S_in.shape[1])
     nu0, i0 = min_nu(fit_var1(S_in), covariance(S_in), sub)
     B = n_boot(len(sub))
     dX = np.diff(S_in, axis=0)
     reps = np.empty(B)
     for b in range(B):
-        idx = rng.integers(0, len(dX), len(dX))
-        Xs = np.vstack([S_in[:1], S_in[0] + np.cumsum(dX[idx], axis=0)])
+        if null == "bootstrap":
+            moves = dX[rng.integers(0, len(dX), len(dX))]
+        else:
+            moves = dX * rng.choice([-1.0, 1.0], size=(len(dX), 1))
+        Xs = np.vstack([S_in[:1], S_in[0] + np.cumsum(moves, axis=0)])
         reps[b] = min_nu(fit_var1(Xs), covariance(Xs), sub)[0]
     p = (1 + int(np.sum(reps <= nu0))) / (B + 1)
     return dict(supports=len(sub), B=B, nu_true=nu0, best=int(i0), best_assets=" ".join(map(str, sub[i0])),
@@ -170,14 +176,14 @@ def load_data():
     return data
 
 
-def run_deflation(name, queries, rng, reuse, log=print):
-    path = CACHE / f"{name}.parquet"
+def run_deflation(name, queries, rng, reuse, log=print, null="bootstrap"):
+    path = CACHE / (f"{name}.parquet" if null == "bootstrap" else f"signs_{name}.parquet")
     if reuse and path.exists():
         return pd.read_parquet(path), True
     rows, t0 = [], time.perf_counter()
     for q in queries:
         meta = {k: v for k, v in q.items() if k not in ("S_in", "S_out")}
-        rows.append(dict(dataset=name, **meta, **deflate(q["S_in"], rng)))
+        rows.append(dict(dataset=name, **meta, **deflate(q["S_in"], rng, null)))
         if len(rows) % 10 == 0:
             log(f"    {name}: {len(rows)} done, {(time.perf_counter() - t0) / 60:.1f} min", flush=True)
     out = pd.DataFrame(rows)
@@ -187,12 +193,13 @@ def run_deflation(name, queries, rng, reuse, log=print):
 
 
 # ---------------------------------------------------------------- trading
-def trading(name, data, Dq):
+def trading(name, data, Dq, Dq_signs):
     """Per step: the minimum-nu basket and the source experiment's random
     supports, with its trading layer and costs. Returns per-step rows, the
     daily net P&L per universe, and the gaps from the source CSVs."""
     rows, daily, gaps = [], {}, []
     beats = Dq.set_index(["universe", "step"]).beats
+    bs = Dq_signs.set_index(["universe", "step"]).beats                    # the random-sign null
     if name in ("spx", "sector"):
         rng = REPLAY["exp24"]
         D, ctx = data[name]
@@ -208,8 +215,8 @@ def trading(name, data, Dq):
                             float(" ".join(map(str, sup)) != r24.assets)))
             rr = ex.loc[(name, "random", u, s)]
             gaps.append(max(abs(ref["costs"] - rr.costs), abs(ref["gross_pnl"] - rr.gross_pnl)))
-            rows.append(step_row(name, u, s, m["gross_pnl"], m["costs"], d, beats[(u, s)], rd, unit=cfg.CAPITAL))
-            add_daily(daily, u, d, beats[(u, s)], rd)
+            rows.append(step_row(name, u, s, m["gross_pnl"], m["costs"], d, beats[(u, s)], rd, beats_signs=bs[(u, s)], unit=cfg.CAPITAL))
+            add_daily(daily, u, d, beats[(u, s)], rd, bs[(u, s)])
     elif name == "tsy":
         rng = REPLAY["exp22"]
         ex = EX["exp22"]
@@ -228,8 +235,8 @@ def trading(name, data, Dq):
                             abs(np.median(rd.sum(1)) / cfg.RATES_DV01 - e[e.selection == "random"].net_bp.median()),
                             float(best != int(Dq[Dq.step == s].best.iloc[0]))))
             rows.append(step_row(name, "tsy", s, r["gross_pnl"], r["costs"], r["daily_net_pnl"],
-                                 beats[("tsy", s)], rd, unit=cfg.RATES_DV01))
-            add_daily(daily, "tsy", r["daily_net_pnl"], beats[("tsy", s)], rd)
+                                 beats[("tsy", s)], rd, beats_signs=bs[("tsy", s)], unit=cfg.RATES_DV01))
+            add_daily(daily, "tsy", r["daily_net_pnl"], beats[("tsy", s)], rd, bs[("tsy", s)])
     elif name.startswith("fx_"):
         u = name[3:]
         rng = REPLAY[name]
@@ -251,8 +258,8 @@ def trading(name, data, Dq):
                             abs(np.median([x["net_pnl"] for x in rr]) - e[e.selector == "random"].net_pnl.iloc[0]),
                             float(" ".join(cols[j] for j in sub[best]) != e[e.selector == "nu_min"].assets.iloc[0])))
             rows.append(step_row(name, u, s, m["gross_pnl"], m["costs"], r["daily_net_pnl"], beats[(u, s)], rd,
-                                 unit=cfg.CAPITAL))
-            add_daily(daily, u, r["daily_net_pnl"], beats[(u, s)], rd)
+                                 beats_signs=bs[(u, s)], unit=cfg.CAPITAL))
+            add_daily(daily, u, r["daily_net_pnl"], beats[(u, s)], rd, bs[(u, s)])
     else:
         rng = REPLAY["exp23"]
         ex = EX["exp23"]
@@ -274,25 +281,32 @@ def trading(name, data, Dq):
             gaps.append(max(abs(m["net_pnl"] - e[e.basket == "best"].net_pnl.iloc[0]),
                             abs(np.median([x[0]["net_pnl"] for x in rr]) - e[e.basket != "best"].net_pnl.median())))
             rows.append(step_row(name, "energy", s, m["gross_pnl"], m["costs"] + m["roll_costs"], d,
-                                 beats[("energy", s)], rd, unit=cfg.CAPITAL))
-            add_daily(daily, "energy", d, beats[("energy", s)], rd)
+                                 beats[("energy", s)], rd, beats_signs=bs[("energy", s)], unit=cfg.CAPITAL))
+            add_daily(daily, "energy", d, beats[("energy", s)], rd, bs[("energy", s)])
     return pd.DataFrame(rows), daily, max(gaps)
 
 
-def step_row(name, u, s, gross, costs, d, beats, rd, unit):
-    """One step: the basket always, only if it beats chance, and the random median."""
+def step_row(name, u, s, gross, costs, d, beats, rd, unit, beats_signs=False):
+    """One step: the basket always, only if it beats chance (resampled days;
+    random signs), and the random median."""
     net = d.sum()
+    signs = dict(beats_signs=bool(beats_signs), only_if_signs_net=net / unit if beats_signs else 0.0,
+                 only_if_signs_gross=gross / unit if beats_signs else 0.0,
+                 only_if_signs_costs=costs / unit if beats_signs else 0.0,
+                 only_if_signs_position=bool(beats_signs and np.any(d != 0)))
     return dict(dataset=name, universe=u, step=s, unit=unit, beats=bool(beats),
                 always_net=net / unit, always_gross=gross / unit, always_costs=costs / unit,
                 always_position=bool(np.any(d != 0)),
                 only_if_net=net / unit if beats else 0.0, only_if_gross=gross / unit if beats else 0.0,
                 only_if_costs=costs / unit if beats else 0.0, only_if_position=bool(beats and np.any(d != 0)),
-                random_net=float(np.median(rd.sum(1))) / unit, random_position=float(np.median(np.any(rd != 0, axis=1))))
+                random_net=float(np.median(rd.sum(1))) / unit, random_position=float(np.median(np.any(rd != 0, axis=1))),
+                **signs)
 
 
-def add_daily(daily, u, d, beats, rd):
+def add_daily(daily, u, d, beats, rd, beats_signs=False):
     daily.setdefault(("always", u), []).append(d)
     daily.setdefault(("only_if", u), []).append(d if beats else np.zeros_like(d))
+    daily.setdefault(("only_if_signs", u), []).append(d if beats_signs else np.zeros_like(d))
     daily.setdefault(("random", u), []).append(rd)
 
 
@@ -368,66 +382,132 @@ def trial():
           f"plus a few minutes of trading")
 
 
+def oos_persistence(name, data, Dq):
+    """phi2 and half-life out of sample of the minimum-nu basket at every step."""
+    best = Dq.set_index(["universe", "step"]).best_assets
+    rows = []
+    for u, s, S_in, S_out in real_queries(name, data):
+        sup = np.array(best.loc[(u, s)].split(), dtype=np.int64)
+        W = support_nu(fit_var1(S_in), covariance(S_in), sup[None])[1]
+        p2 = phi2_rows(basket(S_out, sup[None], W))[0]
+        rows.append(dict(dataset=name, universe=u, step=s, oos_phi2=p2,
+                         oos_half_life=half_life_rows(np.array([p2]))[0]))
+    return pd.DataFrame(rows)
+
+
+NULLS = {"bootstrap": "resampled days", "signs": "random signs"}
+N_TAGS = {"bootstrap": "days", "signs": "signs"}
+
+
 def main(reuse=False):
     t0 = time.perf_counter()
     numbers = Numbers()
-    seqs = np.random.SeedSequence(cfg.DEFL_SEED).spawn(9)    # 0 noise universes, 1 simulator, 2-8 datasets
-    rng_ds = {name: np.random.default_rng(s) for name, s in zip(("sim", *DATASETS), seqs[1:])}
+    seqs = np.random.SeedSequence(cfg.DEFL_SEED).spawn(17)
+    # 0 noise universes; 1 simulator and 2-8 datasets for the resampled days; 9 and 10-16 for the random signs
+    names = ("sim", *DATASETS)
+    rng = {"bootstrap": {n: np.random.default_rng(s) for n, s in zip(names, seqs[1:9])},
+           "signs": {n: np.random.default_rng(s) for n, s in zip(names, seqs[9:17])}}
 
     # ---- (a)
     t1 = time.perf_counter()
-    print("=================== (a) the simulator: power and level", flush=True)
-    A_, hit = run_deflation("simulator", sim_queries(), rng_ds["sim"], reuse)
+    print("=================== (a) the simulator: power and level, the two nulls", flush=True)
+    A = {nl: run_deflation("simulator", sim_queries(), rng[nl]["sim"], reuse, null=nl)[0] for nl in NULLS}
     ex05 = pd.read_csv(cfg.RESULTS / "exp05_planted.csv").set_index(["half_life", "rep"])
-    pl = A_[A_.group != "noise"]
+    pl = A["bootstrap"][A["bootstrap"].group != "noise"]
     same05 = int(sum(r.best_assets == ex05.loc[(float(r.group), r.rep), "best"] for r in pl.itertuples()))
-    print(f"  exp05 check: the true minimum-nu support equals exp05's best in {same05} of {len(pl)} planted universes")
-    assert same05 == len(pl)
-    print(f"  B = {A_.B.iloc[0]} replicas ({A_.supports.iloc[0]:,} supports); the planted support is the minimum in "
-          f"{int((pl.best_assets == pl.planted).sum())} of {len(pl)}")
-    print(f"  {'universes':<12}{'n':>4}{'beats chance':>14}{'p median':>10}{'nu true':>9}{'nu replicas':>12}")
-    for g, h in A_.groupby("group", sort=False):
+    same_nulls = bool((A["bootstrap"].best_assets == A["signs"].best_assets).all()
+                      and np.allclose(A["bootstrap"].nu_true, A["signs"].nu_true, rtol=0, atol=0))
+    print(f"  exp05 check: the true minimum-nu support equals exp05's best in {same05} of {len(pl)} planted universes; "
+          f"the two nulls see the same true minimum in every universe: {same_nulls}")
+    assert same05 == len(pl) and same_nulls
+    print(f"  B = {A['bootstrap'].B.iloc[0]} replicas ({A['bootstrap'].supports.iloc[0]:,} supports); the planted "
+          f"support is the minimum in {int((pl.best_assets == pl.planted).sum())} of {len(pl)}")
+    print(f"  {'universes':<14}{'n':>4}{'beats chance':>22}{'p median':>18}{'nu true':>9}{'nu replicas':>18}")
+    print(f"  {'':<18}" + "".join(f"{'days':>11}{'signs':>8}" for _ in range(2)) + f"{'':>9}{'days':>10}{'signs':>8}")
+    for g in A["bootstrap"].group.unique():
+        h = {nl: A[nl][A[nl].group == g] for nl in NULLS}
         lab = f"half-life {g}" if g != "noise" else "random walks"
-        print(f"  {lab:<12}{len(h):>4}{100 * h.beats.mean():13.0f}%{h.p.median():10.3f}{h.nu_true.median():9.3f}"
-              f"{h.rep_median.median():12.3f}")
+        b, sg = h["bootstrap"], h["signs"]
+        print(f"  {lab:<14}{len(b):>4}{100 * b.beats.mean():10.0f}%{100 * sg.beats.mean():7.0f}%"
+              f"{b.p.median():11.3f}{sg.p.median():8.3f}{b.nu_true.median():9.3f}{b.rep_median.median():10.3f}"
+              f"{sg.rep_median.median():8.3f}")
         key = f"defl_sim_{SIM_TAGS[g]}"
-        (numbers.set(f"{key}_beats", 100 * h.beats.mean(), 0).set(f"{key}_p", h.p.median(), 3)
-         .set(f"{key}_nu", h.nu_true.median(), 3).set(f"{key}_nu_rep", h.rep_median.median(), 3))
-    print(f"  ({(time.perf_counter() - t1) / 60:.1f} min{', cached' if hit else ''})", flush=True)
+        (numbers.set(f"{key}_beats", 100 * b.beats.mean(), 0).set(f"{key}_p", b.p.median(), 3)
+         .set(f"{key}_nu", b.nu_true.median(), 3).set(f"{key}_nu_rep", b.rep_median.median(), 3)
+         .set(f"{key}_beats_signs", 100 * sg.beats.mean(), 0).set(f"{key}_p_signs", sg.p.median(), 3)
+         .set(f"{key}_nu_rep_signs", sg.rep_median.median(), 3))
+    print(f"  ({(time.perf_counter() - t1) / 60:.1f} min)", flush=True)
 
     # ---- (b)
     t1 = time.perf_counter()
-    print("\n=================== (b) real data", flush=True)
+    print("\n=================== (b) real data, the two nulls", flush=True)
     data = load_data()
-    Bq = {}
+    Bq = {nl: {} for nl in NULLS}
+    for nl in NULLS:
+        for name in DATASETS:
+            qs = ({"universe": u, "step": s, "S_in": S_in} for u, s, S_in, _ in real_queries(name, data))
+            Bq[nl][name], hit = run_deflation(name, qs, rng[nl][name], reuse, null=nl)
+            print(f"  {NULLS[nl]}, {name}: {len(Bq[nl][name])} queries ({(time.perf_counter() - t1) / 60:.1f} min"
+                  f"{', cached' if hit else ''})", flush=True)
+    same = all((Bq["bootstrap"][n].best_assets == Bq["signs"][n].best_assets).all() for n in DATASETS)
+    print(f"  the two nulls see the same true minimum at every step: {same}")
+    assert same
+    print(f"\n  {'dataset':<9}{'queries':>8}{'supports':>10}{'B':>4}{'beats chance':>16}{'p median':>16}{'nu true':>9}"
+          f"{'nu replicas':>16}")
+    print(f"  {'':<31}" + f"{'days':>8}{'signs':>8}" * 2 + f"{'':>9}{'days':>8}{'signs':>8}")
     for name in DATASETS:
-        qs = ({"universe": u, "step": s, "S_in": S_in} for u, s, S_in, _ in real_queries(name, data))
-        Bq[name], hit = run_deflation(name, qs, rng_ds[name], reuse)
-        print(f"  {name}: {len(Bq[name])} queries ({(time.perf_counter() - t1) / 60:.1f} min{', cached' if hit else ''})",
-              flush=True)
-    print(f"\n  {'dataset':<9}{'queries':>8}{'supports':>10}{'B':>4}{'beats chance':>14}{'p median':>10}{'nu true':>9}"
-          f"{'nu replicas':>12}")
-    for name in DATASETS:
-        g = Bq[name]
-        print(f"  {name:<9}{len(g):>8}{int(g.supports.median()):>10,}{int(g.B.median()):>4}{100 * g.beats.mean():13.0f}%"
-              f"{g.p.median():10.3f}{g.nu_true.median():9.3f}{g.rep_median.median():12.3f}")
+        b, sg = Bq["bootstrap"][name], Bq["signs"][name]
+        print(f"  {name:<9}{len(b):>8}{int(b.supports.median()):>10,}{int(b.B.median()):>4}{100 * b.beats.mean():7.0f}%"
+              f"{100 * sg.beats.mean():7.0f}%{b.p.median():8.3f}{sg.p.median():8.3f}{b.nu_true.median():9.3f}"
+              f"{b.rep_median.median():8.3f}{sg.rep_median.median():8.3f}")
         key = f"defl_{D_TAGS[name]}"
-        (numbers.set(f"{key}_queries", len(g), 0).set(f"{key}_beats", 100 * g.beats.mean(), 0)
-         .set(f"{key}_p", g.p.median(), 3).set(f"{key}_nu", g.nu_true.median(), 3)
-         .set(f"{key}_nu_rep", g.rep_median.median(), 3))
-    sec = Bq["sector"]
-    print("  sector sheets one by one: " + "; ".join(f"{u} {100 * h.beats.mean():.0f}% (B = {h.B.iloc[0]})"
-                                                    for u, h in sec.groupby("universe")))
+        (numbers.set(f"{key}_queries", len(b), 0).set(f"{key}_beats", 100 * b.beats.mean(), 0)
+         .set(f"{key}_p", b.p.median(), 3).set(f"{key}_nu", b.nu_true.median(), 3)
+         .set(f"{key}_nu_rep", b.rep_median.median(), 3)
+         .set(f"{key}_beats_signs", 100 * sg.beats.mean(), 0).set(f"{key}_p_signs", sg.p.median(), 3)
+         .set(f"{key}_nu_rep_signs", sg.rep_median.median(), 3))
+    for nl in NULLS:
+        sec = Bq[nl]["sector"]
+        print(f"  sector sheets one by one, {NULLS[nl]}: " + "; ".join(
+            f"{u} {100 * h.beats.mean():.0f}% (B = {h.B.iloc[0]})" for u, h in sec.groupby("universe")))
+
+    # ---- does the test select structure that persists?
+    print("\n  persistence out of sample of the minimum-nu basket, steps that beat chance vs the others: medians of "
+          "phi2 and half-life out of sample; p = Mann-Whitney on phi2, two-sided")
+    print(f"  {'dataset':<9}{'null':<15}{'beat / not':>11}{'phi2 beat':>10}{'phi2 not':>9}{'hl beat':>9}{'hl not':>8}{'p':>8}")
+    pers = []
+    for name in DATASETS:
+        Pq = oos_persistence(name, data, Bq["bootstrap"][name])
+        for nl in NULLS:
+            bt = Bq[nl][name].set_index(["universe", "step"]).beats
+            m = Pq.assign(beats=[bool(bt[(u, s)]) for u, s in zip(Pq.universe, Pq.step)])
+            yes, no = m[m.beats], m[~m.beats]
+            p = mannwhitneyu(yes.oos_phi2, no.oos_phi2).pvalue if len(yes) and len(no) else np.nan
+            f = lambda x: "       -" if not np.isfinite(x) else f"{x:8.3f}"
+            print(f"  {name:<9}{NULLS[nl]:<15}{len(yes):>5} /{len(no):>4}{f(yes.oos_phi2.median()):>10}"
+                  f"{f(no.oos_phi2.median()):>9}{yes.oos_half_life.median():9.1f}{no.oos_half_life.median():8.1f}"
+                  f"{(f'{p:8.4f}' if np.isfinite(p) else '       -')}")
+            key = f"defl_persist_{D_TAGS[name]}_{N_TAGS[nl]}"
+            numbers.set(f"{key}_beat", len(yes), 0).set(f"{key}_not", len(no), 0)
+            for k, x in (("phi_beat", yes.oos_phi2.median()), ("phi_not", no.oos_phi2.median()),
+                         ("hl_beat", yes.oos_half_life.median()), ("hl_not", no.oos_half_life.median())):
+                if np.isfinite(x):
+                    numbers.set(f"{key}_{k}", x, 3 if k.startswith("phi") else 1)
+            if np.isfinite(p):
+                numbers.set(f"{key}_p", p_value(p))
+            pers.append(m.assign(null=nl))
+    print(f"  ({(time.perf_counter() - t1) / 60:.1f} min)", flush=True)
 
     # ---- (c)
     t1 = time.perf_counter()
     print("\n=================== (c) trading, the frozen rule, costs of the source experiment", flush=True)
     setup_replays()
     tables, gaps = [], {}
-    print(f"  {'dataset':<9}{'strategy':<9}{'net':>9}{'gross':>9}{'costs':>9}{'Sharpe':>8}{'steps with position':>21}"
+    labels = {"always": "always", "only_if": "if beats (days)", "only_if_signs": "if beats (signs)", "random": "random"}
+    print(f"  {'dataset':<9}{'strategy':<18}{'net':>9}{'gross':>9}{'costs':>9}{'Sharpe':>8}{'steps with position':>21}"
           f"{'p vs always':>12}   unit")
     for name in DATASETS:
-        T, daily, gaps[name] = trading(name, data, Bq[name])
+        T, daily, gaps[name] = trading(name, data, Bq["bootstrap"][name], Bq["signs"][name])
         S = trade_summary(name, T, daily)
         tables.append(T)
         unit = "bp of basket" if name == "tsy" else "% of capital"
@@ -435,7 +515,7 @@ def main(reuse=False):
             m = S[st]
             fmt = lambda x: "        -" if not np.isfinite(x) else f"{x:+9.1f}"
             pv = f"{m['p']:12.4f}" if "p" in m else "           -"
-            print(f"  {name:<9}{st:<9}{fmt(m['net'])}{fmt(m['gross'])}{fmt(m['costs'])}{m['sharpe']:+8.2f}"
+            print(f"  {name:<9}{labels[st]:<18}{fmt(m['net'])}{fmt(m['gross'])}{fmt(m['costs'])}{m['sharpe']:+8.2f}"
                   f"{m['positions']:21.1f}{pv}   {unit}")
             key = f"defl_trade_{D_TAGS[name]}_{st.replace('_', '')}"
             numbers.set(f"{key}_net", m["net"], 1).set(f"{key}_sharpe", m["sharpe"], 2).set(f"{key}_positions", m["positions"], 1)
@@ -451,9 +531,12 @@ def main(reuse=False):
     assert all(v < 1e-6 for v in gaps.values()), gaps
     print(f"  ({(time.perf_counter() - t1) / 60:.1f} min)", flush=True)
 
-    out = pd.concat([A_.assign(part="simulator").astype({"group": str}),
-                     *(Bq[n].assign(part="real") for n in DATASETS),
-                     pd.concat(tables).assign(part="trading")], ignore_index=True)
+    out = pd.concat([A["bootstrap"].assign(part="simulator").astype({"group": str}),
+                     *(Bq["bootstrap"][n].assign(part="real") for n in DATASETS),
+                     pd.concat(tables).assign(part="trading"),
+                     A["signs"].assign(part="simulator_signs").astype({"group": str}),
+                     *(Bq["signs"][n].assign(part="real_signs") for n in DATASETS),
+                     pd.concat(pers).assign(part="persistence")], ignore_index=True)
     lead = ["part", "dataset", "universe", "step", "group", "rep"]
     out = out[[c for c in lead if c in out] + [c for c in out.columns if c not in lead]]
     out.to_csv(cfg.RESULTS / "exp27_deflated_nu.csv", index=False)
