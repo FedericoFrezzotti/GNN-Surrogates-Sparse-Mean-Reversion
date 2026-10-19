@@ -191,5 +191,105 @@ def main():
     print(f"total time: {(time.perf_counter() - t_start) / 60:.1f} min")
 
 
+def var1_with_constant(S):
+    """fit_var1's OLS, keeping the intercept: (c, A)."""
+    X = np.column_stack([np.ones(len(S) - 1), S[:-1]])
+    B = np.linalg.lstsq(X, S[1:], rcond=None)[0]
+    return B[0], B[1:].T
+
+
+def alt_measures(S_in, S_out, sups):
+    """Two other labels for every support (rows of `sups`):
+    r2_oos   predictive R^2 out of sample with c and A estimated in sample and
+             kept fixed: 1 - MSE(x'(c + A s_{t-1}) vs x's_t) / Var(x's_t) over
+             the out-of-sample days, x the in-sample minimum-nu weights;
+    phi2_re  phi2 (and half-life) out of sample with the weights re-estimated on
+             the support over the out-of-sample days (minimum-nu eigenvector)."""
+    from src.features import support_nu, basket, phi2_rows, half_life_rows
+    c, A = var1_with_constant(S_in)
+    assert np.allclose(A, fit_var1(S_in), rtol=0, atol=1e-12)
+    W = support_nu(A, covariance(S_in), sups)[1]
+    X = np.zeros((len(sups), S_in.shape[1]))
+    np.put_along_axis(X, sups, W, axis=1)
+    prev = np.vstack([S_in[-1:], S_out[:-1]])
+    Y, P = S_out @ X.T, (c + prev @ A.T) @ X.T
+    r2 = 1 - ((Y - P) ** 2).mean(0) / Y.var(0)
+    W_re = support_nu(fit_var1(S_out), covariance(S_out), sups)[1]
+    p2 = phi2_rows(basket(S_out, sups, W_re))
+    return r2, p2, half_life_rows(p2)
+
+
+def alt_labels():
+    """Alternative labels on exp04's steps (its universes and baskets, read
+    from its CSV) and, as a control, on the Treasury yields (exp14's steps, the
+    minimum-nu basket and exp22's random supports). Writes
+    results/exp04_alt_labels.csv; exp04's own results are not touched."""
+    from scipy.stats import wilcoxon
+    from itertools import combinations
+    from src.data_io import load_yields
+    from src.features import support_nu
+    from src.reporting import p_value
+    t0 = time.perf_counter()
+    prices = load_prices()
+    wf = pd.read_csv(cfg.RESULTS / "exp04_walkforward.csv")
+    rng = np.random.default_rng(cfg.WF_SEED)
+    universes = [rng.choice(prices.columns, cfg.N_ASSETS, replace=False) for _ in range(cfg.WF_UNIVERSES)]
+    starts = list(range(cfg.T_IN, len(prices) - cfg.T_OUT + 1, cfg.T_OUT))
+    rows = []
+    for u, cols in enumerate(universes, 1):
+        X = prices[cols].values
+        for s, t in enumerate(starts, 1):
+            g = wf[(wf.universe == u) & (wf.step == s)]
+            assert g.oos_start.iloc[0] == str(prices.index[t].date())
+            sups = np.array([[int(i) for i in a.split()] for a in g.assets])
+            r2, p2, hl = alt_measures(X[t - cfg.T_IN:t], X[t:t + cfg.T_OUT], sups)
+            rows += [dict(dataset="spx", universe=u, step=s, basket=b, r2_oos=a, phi2_re=c, half_life_re=d)
+                     for b, a, c, d in zip(g.basket, r2, p2, hl)]
+    Y = load_yields().values
+    sub = np.array(list(combinations(range(Y.shape[1]), cfg.K)))
+    rng22 = np.random.default_rng(np.random.SeedSequence(cfg.TSYTRADE_SEED).spawn(3)[0])   # exp22's draws
+    for s, t in enumerate(range(cfg.T_IN, len(Y) - cfg.T_OUT + 1, cfg.T_OUT), 1):
+        S_in = Y[t - cfg.T_IN:t]
+        nu = support_nu(fit_var1(S_in), covariance(S_in), sub)[0]
+        valid = np.flatnonzero(np.isfinite(nu))
+        best = valid[np.argmin(nu[valid])]
+        rand = rng22.choice(valid, min(cfg.WF_RANDOM, len(valid)), replace=False)
+        sups = sub[np.concatenate([[best], rand])]
+        r2, p2, hl = alt_measures(S_in, Y[t:t + cfg.T_OUT], sups)
+        names = ["best"] + [f"random_{j}" for j in range(1, len(rand) + 1)]
+        rows += [dict(dataset="tsy", universe=0, step=s, basket=b, r2_oos=a, phi2_re=c, half_life_re=d)
+                 for b, a, c, d in zip(names, r2, p2, hl)]
+    df = pd.DataFrame(rows)
+    df.to_csv(cfg.RESULTS / "exp04_alt_labels.csv", index=False)
+
+    numbers = Numbers()
+    print("alternative labels: medians over the steps (random: median over the random baskets of each step, then over "
+          "the steps); 'better' = share of steps where the minimum-nu basket beats the median random basket of its "
+          "step: lower R^2 (the R^2 of the level is the out-of-sample nu: the share of the variance the in-sample "
+          "VAR predicts, which nu minimises; a random walk has it close to 1), lower phi2, shorter half-life; "
+          "p = Wilcoxon per step on the minimum-nu basket minus the median random")
+    print(f"  {'dataset':<9}{'label':<26}{'nu min':>9}{'random':>9}{'better':>8}{'p':>9}")
+    for ds, g in df.groupby("dataset", sort=False):
+        best = g[g.basket == "best"].set_index(["universe", "step"])
+        rnd = g[g.basket != "best"].groupby(["universe", "step"]).median(numeric_only=True)
+        for col, label, sign, tag in (("r2_oos", "R^2 out of sample", -1, "rtwo"),
+                                      ("phi2_re", "phi2, weights re-estimated", -1, "phi"),
+                                      ("half_life_re", "half-life, re-estimated", -1, "hl")):
+            d = (best[col] - rnd[col]).dropna()
+            better = float((sign * d > 0).mean())          # lower R^2, lower phi2, shorter half-life
+            p = wilcoxon(d).pvalue if (d != 0).any() else 1.0
+            print(f"  {ds:<9}{label:<26}{best[col].median():9.3f}{rnd[col].median():9.3f}{100 * better:7.0f}%{p:9.4f}")
+            key = f"wf_alt_{ds}_{tag}"
+            (numbers.set(f"{key}_numin", best[col].median(), 3).set(f"{key}_random", rnd[col].median(), 3)
+             .set(f"{key}_better", 100 * better, 0).set(f"{key}_p", p_value(p)))
+        numbers.set(f"wf_alt_{ds}_steps", len(best), 0)
+    numbers.write()
+    print(f"\nresults/exp04_alt_labels.csv; numbers: {cfg.NUMBERS_TEX}; {(time.perf_counter() - t0) / 60:.1f} min")
+
+
 if __name__ == "__main__":
-    main()
+    import argparse
+    ap = argparse.ArgumentParser()
+    ap.add_argument("--alt-labels", action="store_true",
+                    help="only the alternative labels (exp04_alt_labels.csv); the walk-forward is not rerun")
+    alt_labels() if ap.parse_args().alt_labels else main()
