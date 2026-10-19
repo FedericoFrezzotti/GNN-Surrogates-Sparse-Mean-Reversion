@@ -232,5 +232,14 @@ FX_UNIVERSES = {"U1": (), "U2": ("DKK",), "U3": ("DKK", "CHF", "CZK")}   # curre
 FX_SEED         = SEED + 24        # own stream: random supports, noise panels
 FX_NOISE_PANELS = 5                # random-walk panels per universe, same size
 
+# ---------------------------------------------------------------- deflated nu: White's reality check on the minimum (exp27)
+DEFL_SEED          = SEED + 25     # own stream: noise universes of the simulator, the resamplings
+DEFL_B_LARGE       = 19            # replicas where the supports are more than DEFL_B_CUTOFF ...
+DEFL_B_SMALL       = 99            # ... and elsewhere
+DEFL_B_CUTOFF      = 25_000
+DEFL_ALPHA         = 0.05          # the basket beats chance if p <= this
+DEFL_HALF_LIVES    = (1, 2, 3, 5)  # planted universes of exp05 (its draws)
+DEFL_NOISE_UNIVERSES = 20          # pure random-walk universes, the level of the test
+
 # formatting
 DECIMAL_COMMA = False      
