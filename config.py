@@ -14,6 +14,7 @@ PRICES_XLSX = DATA / "bloomberg_prices.xlsx"
 YIELDS_CSV = DATA / "treasury_yields.csv"     # FRED constant-maturity yields, percent
 FUT_PET_XLS = DATA / "PET_PRI_FUT_S1_D.xls"   # EIA, NYMEX petroleum futures, contracts 1-4
 FUT_NG_XLS  = DATA / "NG_PRI_FUT_S1_D.xls"    # EIA, NYMEX natural gas futures, contracts 1-4
+FX_ZIP      = DATA / "eurofxref-hist.zip"     # ECB euro reference rates, all fixed at the same time each day
 
 # ---------------------------------------------------------------- reproducibility
 SEED = 73
@@ -215,6 +216,21 @@ DENOISE_FLOOR_QS  = (0.25, 0.50, 0.75)   # variance floor: quantile of the in-sa
 DENOISE_PLANTED_HALF_LIVES = (1, 1.5, 2, 3, 5)   # part B, a subset of PLANTED_HALF_LIVES (exp05's draws)
 DENOISE_PLANTED_FLOOR_Q    = 0.50  # the floor of part B
 DENOISE_CHECK_N   = 20             # supports whose cleaned nu is recomputed with scipy as a check
+
+# ---------------------------------------------------------------- natural experiment on exchange rates (exp26, data_io.load_ecb_fx)
+FX_START        = "1999-01-04"     # first ECB reference rate
+FX_MIN_COVERAGE = 0.99             # a currency is kept if it has a rate on this share of the days
+FX_EXCLUDE      = {"HKD": "pegged to the US dollar, the numeraire: almost constant"}
+FX_FIXED_SHARE  = 0.50             # fixed to the euro: its most frequent EURX value on at least this share of days
+                                   # (BGN 80%, EEK 100%; DKK, pegged inside a band, 0.7%)
+FX_PAIRS = {                       # pegs and floors against the euro: first and last day in force (None = whole sample)
+    "DKK": (None, None),                         # ERM II
+    "CHF": ("2011-09-06", "2015-01-14"),         # SNB minimum of 1.20 CHF per EUR, abandoned on 2015-01-15
+    "CZK": ("2013-11-07", "2017-04-05"),         # CNB minimum of 27 CZK per EUR, abandoned on 2017-04-06
+}
+FX_UNIVERSES = {"U1": (), "U2": ("DKK",), "U3": ("DKK", "CHF", "CZK")}   # currencies left out of each universe
+FX_SEED         = SEED + 24        # own stream: random supports, noise panels
+FX_NOISE_PANELS = 5                # random-walk panels per universe, same size
 
 # formatting
 DECIMAL_COMMA = False      

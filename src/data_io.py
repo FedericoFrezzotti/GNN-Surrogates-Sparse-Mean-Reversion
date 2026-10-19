@@ -84,6 +84,69 @@ def load_yields(path=None, start=None, end=None):
     return df.dropna(axis=0, how="any")
 
 
+def _read_ecb(path):
+    """The ECB history: euro reference rates (units of X per euro), one column
+    per currency, 'N/A' = missing, the empty trailing column dropped."""
+    import zipfile, io
+    with zipfile.ZipFile(path) as z:
+        raw = z.read(z.namelist()[0]).decode("utf-8")
+    df = pd.read_csv(io.StringIO(raw), na_values=["N/A"], parse_dates=["Date"]).set_index("Date").sort_index()
+    return df.loc[:, ~df.columns.str.startswith("Unnamed")].apply(pd.to_numeric, errors="coerce")
+
+
+def load_ecb_fx(path=None, start=None, end=None, details=False):
+    """Log prices of currencies with the US dollar as numeraire, from the ECB
+    reference rates: P_X = EURUSD / EURX dollars per unit of X, P_EUR = EURUSD.
+
+    Currencies kept: a rate on at least FX_MIN_COVERAGE of the days in
+    [start, end]; then out the ones in FX_EXCLUDE and any one fixed to the euro
+    (its most frequent EURX value on FX_FIXED_SHARE of the days or more). Days:
+    those where every kept currency has a rate. Assets: EUR and the kept
+    currencies except USD. details=True also returns a dict with the rates
+    (EURX) on the same days, the kept and the excluded currencies with the reason.
+    """
+    path, start = path or cfg.FX_ZIP, start or cfg.FX_START
+    df = _read_ecb(path).loc[start:end]
+    cover = df.notna().mean()
+    kept, excluded = [], {}
+    for c in df.columns:
+        s = df[c].dropna()
+        modal = float(s.value_counts().iloc[0] / len(s)) if len(s) else 0.0
+        why = []
+        if cover[c] < cfg.FX_MIN_COVERAGE:
+            why.append(f"coverage {100 * cover[c]:.1f}% < {100 * cfg.FX_MIN_COVERAGE:.0f}%")
+        if c in cfg.FX_EXCLUDE:
+            why.append(cfg.FX_EXCLUDE[c])
+        if modal >= cfg.FX_FIXED_SHARE:
+            why.append(f"fixed to the euro (one value on {100 * modal:.0f}% of its days)")
+        if why:
+            excluded[c] = "; ".join(why)
+        else:
+            kept.append(c)
+    rates = df[kept].dropna(how="any")
+    eurusd = np.log(rates["USD"])
+    logp = pd.DataFrame({"EUR": eurusd, **{c: eurusd - np.log(rates[c]) for c in kept if c != "USD"}})
+    if details:
+        return logp, dict(rates=rates, kept=kept, excluded=excluded, days_dropped=int(len(df) - len(rates)))
+    return logp
+
+
+def ecb_fx_self_test(path=None):
+    """Checks on load_ecb_fx: log P_DKK - log P_EUR = -log EURDKK, the euro is
+    log EURUSD, no missing value, increasing dates, USD and HKD not among the
+    assets, every kept currency above the coverage threshold. Returns the
+    numbers and a pass flag per check."""
+    logp, d = load_ecb_fx(path, details=True)
+    r = d["rates"]
+    out = {"dkk_identity_max": float(np.max(np.abs(logp["DKK"] - logp["EUR"] + np.log(r["DKK"]))))}
+    out["dkk_identity_ok"] = out["dkk_identity_max"] < 1e-12
+    out["eur_ok"] = bool(np.array_equal(logp["EUR"].values, np.log(r["USD"]).values))
+    out["complete_ok"] = bool(logp.notna().all().all() and logp.index.is_monotonic_increasing)
+    out["assets_ok"] = "USD" not in logp and "HKD" not in logp and "EUR" in logp
+    out["coverage_ok"] = bool(all(c in d["kept"] for c in logp if c != "EUR"))
+    return out
+
+
 def _read_eia(path, sheet, keys):
     """One sheet of an EIA workbook: row 1 title, row 2 source keys, row 3
     names, data from row 4, dates in column A. Returns the series with the
