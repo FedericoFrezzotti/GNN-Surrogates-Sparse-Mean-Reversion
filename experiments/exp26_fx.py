@@ -171,6 +171,55 @@ def premise(name, X, rng, n_steps=None):
     return pd.DataFrame(rows)
 
 
+PAIR_ROWS = (("DKK", "U1"), ("CHF", "U2"), ("CZK", "U2"))
+
+
+def pair_diagnostics(unis):
+    """The known pairs alone, at every step: the spread log P_a - log P_EUR in
+    sample and out of sample (phi2, half-life, sd of the daily changes in bp),
+    the lowest nu among the supports that hold the pair and its rank among all
+    the supports of the step."""
+    rows = []
+    for c, u in PAIR_ROWS:
+        X = unis[u]
+        cols, V, dates = list(X.columns), X.values, X.index
+        subsets = np.array(list(combinations(range(len(cols)), cfg.K)))
+        a, b = cols.index(c), cols.index("EUR")
+        has = (subsets == a).any(axis=1) & (subsets == b).any(axis=1)
+        for s, t in enumerate(steps(len(V)), 1):
+            S_in, S_out = V[t - cfg.T_IN:t], V[t:t + cfg.T_OUT]
+            sp_in, sp_out = S_in[:, a] - S_in[:, b], S_out[:, a] - S_out[:, b]
+            p_in, p_out = phi2_rows(sp_in[None])[0], phi2_rows(sp_out[None])[0]
+            nu = support_nu(fit_var1(S_in), covariance(S_in), subsets)[0]
+            nu_pair = float(np.nanmin(nu[has]))
+            rows.append(dict(part="pairs", universe=u, pair=f"{c}-EUR", step=s, start=str(dates[t].date()),
+                             step_class=window_class(dates, t, cfg.FX_PAIRS[c]),
+                             phi2_is=p_in, hl_is=half_life_rows(np.array([p_in]))[0],
+                             phi2_oos=p_out, hl_oos=half_life_rows(np.array([p_out]))[0],
+                             sd_bp_is=1e4 * np.std(np.diff(sp_in), ddof=1), sd_bp_oos=1e4 * np.std(np.diff(sp_out), ddof=1),
+                             nu_pair=nu_pair, nu_all=float(np.nanmin(nu)), pair_rank=int(1 + np.sum(nu < nu_pair)),
+                             supports=len(subsets), pair_supports=int(has.sum())))
+    return pd.DataFrame(rows)
+
+
+def report_pairs(Pd, numbers):
+    print("\n(e) the known pairs alone: the spread log P_a - log P_EUR; phi2 and half-life in sample -> out of sample, "
+          "sd of its daily changes in bp; the lowest nu among the supports that hold the pair, its rank among all the "
+          "supports of the step and the lowest nu overall; medians over the steps of the class")
+    print(f"  {'pair':<9}{'class':<9}{'steps':>6}{'phi2':>16}{'half-life (d)':>18}{'sd (bp)':>14}{'nu pair':>9}{'rank':>7}"
+          f"{'nu min':>8}")
+    for (pair, k), g in Pd.groupby(["pair", "step_class"], sort=False):
+        print(f"  {pair:<9}{k:<9}{len(g):>6}{g.phi2_is.median():8.3f} -> {g.phi2_oos.median():.3f}"
+              f"{g.hl_is.median():8.1f} -> {g.hl_oos.median():6.1f}{g.sd_bp_is.median():6.1f} -> {g.sd_bp_oos.median():5.1f}"
+              f"{g.nu_pair.median():9.3f}{g.pair_rank.median():7.0f}{g.nu_all.median():8.3f}")
+        key = f"fx_pairs_{pair[:3].lower()}_{k}"
+        (numbers.set(f"{key}_steps", len(g), 0).set(f"{key}_phi_is", g.phi2_is.median(), 3)
+         .set(f"{key}_phi_oos", g.phi2_oos.median(), 3).set(f"{key}_hl_is", g.hl_is.median(), 1)
+         .set(f"{key}_hl_oos", g.hl_oos.median(), 1).set(f"{key}_sd_is", g.sd_bp_is.median(), 1)
+         .set(f"{key}_sd_oos", g.sd_bp_oos.median(), 1).set(f"{key}_nu_pair", g.nu_pair.median(), 3)
+         .set(f"{key}_rank", g.pair_rank.median(), 0).set(f"{key}_nu_min", g.nu_all.median(), 3))
+
+
 def figure(W, dates_by_step):
     """Steps where the chosen support holds the pair: one row per pair."""
     use_thesis_style()
@@ -353,8 +402,10 @@ def main(trial=False):
         numbers.set(f"{key}_day", r.snb_day_pnl, 0).set(f"{key}_step_net", r.net_pnl, 0).set(f"{key}_held", int(r.snb_held), 0)
     numbers.set("fx_steps", W.step.max(), 0)
 
+    Pd = pair_diagnostics(unis)
+    report_pairs(Pd, numbers)
     out = pd.concat([W.drop(columns=["rnd_gross", "rnd_notional", "rnd_net", "rnd_trades"]).assign(part="walk"),
-                     pd.DataFrame(rec).assign(part="recovery"), Pm.assign(part="premise")], ignore_index=True)
+                     pd.DataFrame(rec).assign(part="recovery"), Pm.assign(part="premise"), Pd], ignore_index=True)
     lead = ["part", "universe", "selector", "step"]
     out = out[lead + [c for c in out.columns if c not in lead]]
     out.to_csv(cfg.RESULTS / "exp26_fx.csv", index=False)
