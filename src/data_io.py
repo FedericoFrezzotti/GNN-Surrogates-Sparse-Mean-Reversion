@@ -147,6 +147,29 @@ def ecb_fx_self_test(path=None):
     return out
 
 
+def load_dual_class(days, column="Adj Close"):
+    """Prices of both classes of the dual-class pairs (DUAL_PAIRS), from the
+    Yahoo CSVs in DUAL_DIR, on the given days (the panel's). On the days the US
+    market was closed (holidays: absent from Yahoo, where the panel repeats the
+    previous price) the last Yahoo price is repeated; a day missing from Yahoo
+    while the market was open stays NaN. Before a pair's first day, NaN.
+    Returns (prices DataFrame, dict ticker -> number of days repeated)."""
+    days = pd.DatetimeIndex(days)
+    out, repeated = {}, {}
+    for pair, (a, b, first) in cfg.DUAL_PAIRS.items():
+        for t in (a, b):
+            d = pd.read_csv(cfg.DUAL_DIR / f"{t}.csv", index_col=0, parse_dates=True)[column]
+            for day, factor in cfg.DUAL_FIXES.get(t, ()):   # a spurious split factor undone
+                d[d.index < pd.Timestamp(day)] *= factor
+            x = d.reindex(days)                             # a row with no price stays NaN
+            closed = ~days.isin(d.index) & (days > d.index[0])
+            x[closed] = d.dropna().reindex(days, method="ffill")[closed]
+            if first is not None:
+                x[days < pd.Timestamp(first)] = np.nan
+            out[t], repeated[t] = x, int(closed.sum())
+    return pd.DataFrame(out, index=days), repeated
+
+
 def _read_eia(path, sheet, keys):
     """One sheet of an EIA workbook: row 1 title, row 2 source keys, row 3
     names, data from row 4, dates in column A. Returns the series with the

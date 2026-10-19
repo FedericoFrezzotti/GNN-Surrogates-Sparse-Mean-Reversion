@@ -241,5 +241,27 @@ DEFL_ALPHA         = 0.05          # the basket beats chance if p <= this
 DEFL_HALF_LIVES    = (1, 2, 3, 5)  # planted universes of exp05 (its draws)
 DEFL_NOISE_UNIVERSES = 20          # pure random-walk universes, the level of the test
 
+# ---------------------------------------------------------------- dual-class pairs as planted baskets (exp28, data_io.load_dual_class)
+DUAL_DIR   = DATA / "dual_class"   # Yahoo Finance daily prices (yfinance), one CSV per ticker
+DUAL_PAIRS = {                     # pair -> (class A, class B, first day used: None = whole panel)
+    "BRK": ("BRK-A", "BRK-B", None), "LEN": ("LEN", "LEN-B", None), "HEI": ("HEI", "HEI-A", None),
+    "MOG": ("MOG-A", "MOG-B", None), "BF": ("BF-A", "BF-B", None), "GEF": ("GEF", "GEF-B", None),
+    "GOOG": ("GOOGL", "GOOG", "2014-04-03"),   # before it Yahoo back-fills GOOG with the same pre-split shares
+    "NWS": ("NWSA", "NWS", "2013-06-19"), "FOX": ("FOXA", "FOX", "2019-03-13"),
+}
+DUAL_IN_PANEL = {                  # the names of the panel that are classes of a pair
+    "BRK": ("BERKSHIRE HATH-B",), "LEN": ("LENNAR CORP-A",), "BF": ("BROWN-FORMAN -B",),
+    "GOOG": ("ALPHABET INC-A", "ALPHABET INC-C"), "NWS": ("NEWS CORP-CL A", "NEWS CORP-CL B"),
+    "FOX": ("FOX CORP - A", "FOX CORP - B"), "HEI": (), "MOG": (), "GEF": (),
+}
+DUAL_FIXES = {                     # Yahoo errors fixed (the preregistered rule: fixed when unambiguous)
+    "BF-A": (("2018-02-07", 1.339),),   # a spurious 1.339 "split" on class A only (the real one, 5:4 on both
+}                                       # classes, is on 2018-03-01): prices before the date times 1.339
+DUAL_TRAIN_PAIRS = ("BRK", "LEN", "HEI", "MOG")       # preregistered (results/exp28_preregistration.md)
+DUAL_TEST_PAIRS  = ("BF", "GEF", "GOOG", "NWS", "FOX")
+DUAL_SEED        = SEED + 26       # own stream: assignment, replaced titles, candidates, GNN seeds
+DUAL_CANDIDATES  = 10_000          # random supports per window for the surrogate
+DUAL_VAL_WINDOWS = 4               # the last training windows, for the GNNs' early stopping
+
 # formatting
 DECIMAL_COMMA = False      

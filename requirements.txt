@@ -6,6 +6,7 @@ statsmodels==0.15.0
 matplotlib==3.9.2
 openpyxl==3.1.5
 xlrd==2.0.2  # the EIA .xls workbooks (exp23)
+yfinance==1.7.0  # exp28 --download (Yahoo; Stooq answers with a JavaScript challenge)
 pyarrow==26.0.0
 lightgbm==4.7.0
 torch==2.5.1  # CPU wheel: pip install torch==2.5.1 --index-url https://download.pytorch.org/whl/cpu
