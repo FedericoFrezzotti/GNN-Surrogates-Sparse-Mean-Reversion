@@ -263,5 +263,10 @@ DUAL_SEED        = SEED + 26       # own stream: assignment, replaced titles, ca
 DUAL_CANDIDATES  = 10_000          # random supports per window for the surrogate
 DUAL_VAL_WINDOWS = 4               # the last training windows, for the GNNs' early stopping
 
+# ---------------------------------------------------------------- the dual-class pair traded on its own (exp29)
+PAIR_SEED     = SEED + 27          # own stream: the random pairs of the reference
+PAIR_RANDOM   = 100                # random pairs per window (never the dual-class one)
+PAIR_BEST_GNN = "gat"              # preregistered: ties GCN on the first candidate (90%), higher precision in the first 10
+
 # formatting
 DECIMAL_COMMA = False      
