@@ -11,5 +11,8 @@ pyarrow==26.0.0
 lightgbm==4.7.0
 torch==2.5.1  # CPU wheel: pip install torch==2.5.1 --index-url https://download.pytorch.org/whl/cpu
 tqdm==4.67.1
+jupyter==1.1.1  # notebooks/tour_risultati.ipynb
+nbconvert==7.16.6  # jupyter nbconvert --to notebook --execute --inplace notebooks/tour_risultati.ipynb
+pypdfium2==4.30.0  # the notebook renders the PDF figures as PNG (Apache-2.0 / BSD-3)
 # pin these only when you reach M2/M3 - installation is version-sensitive
 # torch-geometric==2.6.1
