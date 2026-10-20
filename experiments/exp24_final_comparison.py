@@ -89,6 +89,8 @@ TAGS = {"nu_min": "numin", "greedy": "greedy", "sa_elm": "saelm", "random": "ran
         "sage": "sage", "gat": "gat", "transfer": "transfer"}
 SURROGATES = ("ridge_phi", "ridge_sharpe", "lgbm_phi", "lgbm_sharpe", "gcn", "sage", "gat", "transfer")
 ARCHS = ("gcn", "sage", "gat")
+# Sources of the variance check (d), spelled in letters for the macro names: \numFinalVarPremiseFull, ...
+VAR_TAGS = {"exp01": "premise", "exp04": "wf"}
 # Shorthands: GNN hyperparameters, first test step, random series traded, cache folder
 P = cfg.GNN_PARAMS
 TEST = cfg.BASE_FIRST_TEST_STEP
@@ -995,9 +997,7 @@ def main(reuse=False):
         print(f"  {src} {num:<5}: in-sample variance of the {'top 100 by nu' if src == 'exp01' else 'minimum-nu basket'} "
               f"over the median of the random supports, median {g[col].median():.2f} [{g[col].quantile(0.25):.2f}, "
               f"{g[col].quantile(0.75):.2f}]{extra}; below 1 in {100 * (g[col] < 1).mean():.0f}%")
-        numbers.set(f"final_var_{src}_{num}", g[col].median(), 2)
-        if src == "exp01":
-            numbers.set(f"final_var_{src}_{num}_best", g.best_ratio.median(), 2)
+    variance_macros(V, numbers)
     print(f"  ({(time.perf_counter() - t1) / 60:.1f} min)", flush=True)
 
     numbers.set("final_gnn_every", cfg.FINAL_GNN_EVERY, 0)
@@ -1012,9 +1012,42 @@ def main(reuse=False):
     print(f"total time: {(time.perf_counter() - t0) / 60:.1f} min")
 
 
+# Macros of (d): median variance ratio per source and numerator (exp01: also the best basket alone)
+def variance_macros(V, numbers):
+    for (src, num), g in V.groupby(["source", "numerator"], sort=False):
+        col = "top100_ratio" if src == "exp01" else "best_ratio"
+        numbers.set(f"final_var_{VAR_TAGS[src]}_{num}", g[col].median(), 2)
+        if src == "exp01":
+            numbers.set(f"final_var_{VAR_TAGS[src]}_{num}_best", g.best_ratio.median(), 2)
+
+
+# --variance-macros: only the macros of (d), from the stored CSV, under their letters-only names; the old names
+# (with the digits of exp01 / exp04, which broke the LaTeX build) are dropped. Every value must stay the same.
+def rewrite_variance_macros():
+    out = pd.read_csv(cfg.RESULTS / "exp24_final_comparison.csv", low_memory=False)
+    V = out[out.part == "variance_check"]
+    numbers = Numbers()
+    pairs = [(f"final_var_{s}_{n}{b}", f"final_var_{t}_{n}{b}") for s, t in VAR_TAGS.items()
+             for n in ("full", "block") for b in ("", "_best") if b == "" or s == "exp01"]
+    before = {old: numbers.get(old) for old, _ in pairs}
+    numbers.drop(*before)
+    variance_macros(V, numbers)
+    after = {new: numbers.get(new) for _, new in pairs}
+    for (old, new) in pairs:
+        print(f"  {old} -> {new}: {before[old]} -> {after[new]}")
+    assert all(before[old] == after[new] for old, new in pairs), "a value changed"
+    numbers.write()
+    print("numbers:", cfg.NUMBERS_TEX)
+
+
 if __name__ == "__main__":
     ap = argparse.ArgumentParser()
     ap.add_argument("--trial", action="store_true", help="time every piece, write nothing")
     ap.add_argument("--reuse", action="store_true", help="load the cached picks of exp10, transfer and GNNs")
+    ap.add_argument("--variance-macros", action="store_true",
+                    help="rewrite only the macros of (d) from the CSV, under letters-only names")
     a = ap.parse_args()
-    trial() if a.trial else main(a.reuse)
+    if a.variance_macros:
+        rewrite_variance_macros()
+    else:
+        trial() if a.trial else main(a.reuse)

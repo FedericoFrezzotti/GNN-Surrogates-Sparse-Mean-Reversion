@@ -2788,12 +2788,6 @@
   "FinalSectorTransferProfit": "48",
   "FinalSectorTransferVsNuminP": "0.644",
   "FinalSectorTransferVsRandomP": "0.354",
-  "FinalVarExp01Full": "0.40",
-  "FinalVarExp01FullBest": "0.37",
-  "FinalVarExp01Block": "2.90",
-  "FinalVarExp01BlockBest": "3.72",
-  "FinalVarExp04Full": "0.34",
-  "FinalVarExp04Block": "3.17",
   "FinalGnnEvery": "5",
   "FinalSpxNuminGross": "5.8",
   "FinalSpxNuminCosts": "36.6",
@@ -4013,5 +4007,11 @@
   "PairDilPairLower": "62",
   "PairDilP": "0.073",
   "PairPredGrossUnit": "62",
-  "PairPredGrossNu": "50"
+  "PairPredGrossNu": "50",
+  "FinalVarPremiseFull": "0.40",
+  "FinalVarPremiseFullBest": "0.37",
+  "FinalVarPremiseBlock": "2.90",
+  "FinalVarPremiseBlockBest": "3.72",
+  "FinalVarWfFull": "0.34",
+  "FinalVarWfBlock": "3.17"
 }
