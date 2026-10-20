@@ -5,6 +5,7 @@ import pandas as pd
 import config as cfg
 
 
+# Run once (exp00): every later load reads the pickle, much faster than the workbook.
 def xlsx_to_pickle(xlsx_path=None, out_path=None):
     """Read the professor's workbook (one sheet per index) into a dict of
     DataFrames and cache it. Header sits on row 4; the index column is 'date'."""
@@ -22,6 +23,7 @@ def xlsx_to_pickle(xlsx_path=None, out_path=None):
     return out
 
 
+# The equity panel of the experiments: (days, assets), log prices by default.
 def load_prices(universe=None, log=None, complete_only=True):
     """Return the price panel as a DataFrame, log-transformed by default.
     complete_only keeps the series with no missing value over the whole period
@@ -32,6 +34,7 @@ def load_prices(universe=None, log=None, complete_only=True):
     with open(cfg.PRICES_PKL, "rb") as fh:
         panel = pickle.load(fh)
     px = panel[universe]
+    # Complete series only: no gap anywhere, no stale stretch of STALE_RUN zero returns or more.
     if complete_only:
         px = px.dropna(axis=1)
         px = px.loc[:, flat_runs(px).run < cfg.STALE_RUN]
@@ -40,18 +43,21 @@ def load_prices(universe=None, log=None, complete_only=True):
     return np.log(px) if log else px
 
 
+# One random experiment: N_ASSETS assets, T_IN days in sample followed by T_OUT out of sample.
 def draw_window(prices, rng, n_assets=None, t_in=None, t_out=None):
     """Sample a random set of assets and a random contiguous window.
     Returns (in-sample array, out-of-sample array, column names, start date)."""
     n_assets = n_assets or cfg.N_ASSETS
     t_in = t_in or cfg.T_IN
     t_out = t_out or cfg.T_OUT
+    # The draw order (assets, then start) is what lets later experiments replay exp01's windows.
     cols = rng.choice(prices.columns, n_assets, replace=False)
     start = int(rng.integers(0, len(prices) - t_in - t_out))
     block = prices[cols].iloc[start:start + t_in + t_out].values
     return block[:t_in], block[t_in:], list(cols), prices.index[start]
 
 
+# Stale-price detector, used by load_prices and by the data checks.
 def flat_runs(px):
     """Longest stretch of unchanged prices in each column of a price or
     log-price panel (DataFrame). Returns a DataFrame indexed by column:
@@ -60,6 +66,7 @@ def flat_runs(px):
     z = (np.diff(px.values, axis=0) == 0)
     rows = []
     for j in range(z.shape[1]):
+        # +1 / -1 steps of the zero-return indicator mark the start and the end of each flat stretch.
         edges = np.diff(np.concatenate([[0], z[:, j].astype(int), [0]]))
         a, b = np.flatnonzero(edges == 1), np.flatnonzero(edges == -1)
         if len(a) == 0:
@@ -70,6 +77,7 @@ def flat_runs(px):
     return pd.DataFrame(rows, index=px.columns, columns=["run", "start", "end"])
 
 
+# Yields in levels (no log): a basket of yields is a spread in percent, traded in DV01 (rates.py).
 def load_yields(path=None, start=None, end=None):
     """US Treasury constant-maturity yields (FRED), in percent: LEVELS, no
     logarithm and no stale-price rule (flat stretches are real at the zero
@@ -80,10 +88,12 @@ def load_yields(path=None, start=None, end=None):
     start, end = start or cfg.TSY_START, end or cfg.TSY_END
     df = pd.read_csv(path, parse_dates=["observation_date"], index_col="observation_date")
     df = df.apply(pd.to_numeric, errors="coerce").loc[start:end].dropna(how="all")
+    # Holidays dropped first, so that they do not make a whole series look incomplete.
     df = df.loc[:, df.notna().all(axis=0)]
     return df.dropna(axis=0, how="any")
 
 
+# The zip holds one CSV, read as is.
 def _read_ecb(path):
     """The ECB history: euro reference rates (units of X per euro), one column
     per currency, 'N/A' = missing, the empty trailing column dropped."""
@@ -94,6 +104,7 @@ def _read_ecb(path):
     return df.loc[:, ~df.columns.str.startswith("Unnamed")].apply(pd.to_numeric, errors="coerce")
 
 
+# The FX universe: currencies in dollars, so the euro is an asset like the others.
 def load_ecb_fx(path=None, start=None, end=None, details=False):
     """Log prices of currencies with the US dollar as numeraire, from the ECB
     reference rates: P_X = EURUSD / EURX dollars per unit of X, P_EUR = EURUSD.
@@ -109,6 +120,7 @@ def load_ecb_fx(path=None, start=None, end=None, details=False):
     df = _read_ecb(path).loc[start:end]
     cover = df.notna().mean()
     kept, excluded = [], {}
+    # Each currency kept or excluded, with the reason written down for the report.
     for c in df.columns:
         s = df[c].dropna()
         modal = float(s.value_counts().iloc[0] / len(s)) if len(s) else 0.0
@@ -124,6 +136,7 @@ def load_ecb_fx(path=None, start=None, end=None, details=False):
         else:
             kept.append(c)
     rates = df[kept].dropna(how="any")
+    # Dollar numeraire: log P_X = log EURUSD - log EURX (dollars per unit of X).
     eurusd = np.log(rates["USD"])
     logp = pd.DataFrame({"EUR": eurusd, **{c: eurusd - np.log(rates[c]) for c in kept if c != "USD"}})
     if details:
@@ -131,6 +144,7 @@ def load_ecb_fx(path=None, start=None, end=None, details=False):
     return logp
 
 
+# Run after any change to load_ecb_fx.
 def ecb_fx_self_test(path=None):
     """Checks on load_ecb_fx: log P_DKK - log P_EUR = -log EURDKK, the euro is
     log EURUSD, no missing value, increasing dates, USD and HKD not among the
@@ -147,6 +161,7 @@ def ecb_fx_self_test(path=None):
     return out
 
 
+# The dual-class pairs (exp28, exp29), aligned to the panel's calendar.
 def load_dual_class(days, column="Adj Close"):
     """Prices of both classes of the dual-class pairs (DUAL_PAIRS), from the
     Yahoo CSVs in DUAL_DIR, on the given days (the panel's). On the days the US
@@ -162,14 +177,17 @@ def load_dual_class(days, column="Adj Close"):
             for day, factor in cfg.DUAL_FIXES.get(t, ()):   # a spurious split factor undone
                 d[d.index < pd.Timestamp(day)] *= factor
             x = d.reindex(days)                             # a row with no price stays NaN
+            # A panel day absent from Yahoo after its first price = market closed: the last price repeated.
             closed = ~days.isin(d.index) & (days > d.index[0])
             x[closed] = d.dropna().reindex(days, method="ffill")[closed]
+            # Before `first` (both classes trading) the pair does not exist: NaN.
             if first is not None:
                 x[days < pd.Timestamp(first)] = np.nan
             out[t], repeated[t] = x, int(closed.sum())
     return pd.DataFrame(out, index=days), repeated
 
 
+# Layout of the EIA spot and futures workbooks.
 def _read_eia(path, sheet, keys):
     """One sheet of an EIA workbook: row 1 title, row 2 source keys, row 3
     names, data from row 4, dates in column A. Returns the series with the
@@ -185,6 +203,7 @@ def _read_eia(path, sheet, keys):
     return out, types
 
 
+# Contract 1 is always the nearest to expiry: on a roll day it becomes the next contract.
 def calendar_rolls(days, rule):
     """Roll days (bool over `days`) from NYMEX's last-trading-day rules, with
     `days` (the days of the data) as the business days; contract 1 becomes the
@@ -199,6 +218,7 @@ def calendar_rolls(days, rule):
     days = pd.DatetimeIndex(days)
     roll = np.zeros(len(days), bool)
     months = days.to_period("M")
+    # The last month is skipped: possibly incomplete, so its last trading day is unknown.
     for per in months.unique()[:-1]:
         m = days[months == per]
         if rule == "cl":
@@ -216,12 +236,14 @@ def calendar_rolls(days, rule):
             last = m[-3]
         else:
             raise ValueError(f"unknown roll rule {rule!r}")
+        # Roll day = the first data day after the last trading day.
         i = days.searchsorted(last, side="right")
         if i < len(days):
             roll[i] = True
     return roll
 
 
+# Data-driven alternative to calendar_rolls, not used for the results (see the docstring).
 def futures_rolls(L):
     """Roll days of one commodity from its log prices L (days x 4, contracts
     1-4): day t is a roll if (c1, c2, c3)_t is closer (Euclidean) to
@@ -236,6 +258,7 @@ def futures_rolls(L):
     return roll
 
 
+# Removes the jump between contracts on the roll days: the series measure returns, not rolls.
 def roll_adjust(L, roll):
     """Continuous log prices of contracts 1-4: on normal days the log return of
     contract k is log c_k,t - log c_k,t-1; on a roll day log c_k,t -
@@ -244,10 +267,12 @@ def roll_adjust(L, roll):
     L = np.asarray(L, float)
     r = np.diff(L, axis=0)
     on = roll[1:]
+    # On a roll day contract k today continues contract k + 1 of yesterday.
     r[on, :3] = L[1:, :3][on] - L[:-1, 1:4][on]
     return L[0] + np.vstack([np.zeros((1, L.shape[1])), np.cumsum(r, axis=0)])
 
 
+# The energy universe of exp23: 4 commodities x contracts 1-4.
 def load_futures(start=None, end=None, corrected=True, details=False):
     """Log prices of the energy futures of FUT_SERIES, contracts 1-4 named
     wti1..wti4, rbob1..4, ho1..4, ng1..4, on [start, end] (FUT_START, FUT_END),
@@ -270,6 +295,7 @@ def load_futures(start=None, end=None, corrected=True, details=False):
         s.columns = [f"{name}{k}" for k in range(1, len(keys) + 1)]
         parts.append(s)
     px = pd.concat(parts, axis=1).sort_index().loc[start:end]
+    # Only days with every series present and positive: the model works on logs.
     missing = px.isna().any(axis=1)
     nonpos = ~missing & (px <= 0).any(axis=1)
     px = px[~missing & ~nonpos]
@@ -278,6 +304,7 @@ def load_futures(start=None, end=None, corrected=True, details=False):
                          index=raw.index)
     rolls_data = pd.DataFrame({c: futures_rolls(raw[[f"{c}{k}" for k in range(1, 5)]].values)
                                for c in cfg.FUT_SERIES}, index=raw.index)
+    # Roll-adjusted log prices, commodity by commodity, on the NYMEX calendar.
     adj = raw.copy()
     for c in cfg.FUT_SERIES:
         cols = [f"{c}{k}" for k in range(1, 5)]

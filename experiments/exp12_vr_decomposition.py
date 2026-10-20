@@ -32,6 +32,7 @@ from src.features import support_nu, candidate_features, basket, variance_ratio
 from src.reporting import Numbers, use_thesis_style, save_figure, ACCENT, INK, MUTED
 
 
+# Import a sibling experiment script as a module, to reuse its functions
 def _load(name):
     path = pathlib.Path(__file__).with_name(f"{name}.py")
     spec = importlib.util.spec_from_file_location(name, path)
@@ -44,6 +45,7 @@ EXP08 = _load("exp08_dataset")                  # universes
 EXP09 = _load("exp09_dataset_diagnostics")      # rank_corr, summaries (the honest null)
 HORIZONS = (250, 500)
 H_TAGS = {250: "year", 500: "twoyears"}
+# The three VR parts and the in-sample predictors; the tags build the macro names
 PARTS = ("basket", "implied", "cross")
 PRED = ("vr_is", "cross_is", "implied_is", "nu", "vr20", "coint_max")
 PRED_TAGS = {"vr_is": "vrin", "cross_is": "crossin", "implied_is": "impliedin",
@@ -61,11 +63,13 @@ def vr_parts(Xb, sup, W):
     return vr_b, implied, vr_b - implied
 
 
+# Spearman on the pairs where both values are finite; NaN with fewer than 10 pairs
 def rho(a, b):
     ok = np.isfinite(a) & np.isfinite(b)
     return spearmanr(a[ok], b[ok]).statistic if ok.sum() >= 10 else np.nan
 
 
+# "median [q25, q75]" of x as a string, for the printed tables
 def iqr(x):
     q1, q2, q3 = np.nanpercentile(x, [25, 50, 75])
     return f"{q2:+.3f} [{q1:+.3f}, {q3:+.3f}]"
@@ -81,6 +85,7 @@ def main():
     t_start = time.perf_counter()
     rng = np.random.default_rng(cfg.REL_SEED)                 # exp11's candidate stream
     null_rng = np.random.default_rng([cfg.REL_SEED, 12])
+    # exp11's VR(10) half medians, to check that the candidates are the same
     ref = pd.read_csv(cfg.RESULTS / "exp11_target_reliability.csv")
     ref = ref[ref.measure == "vr10"].set_index(["universe", "step", "horizon"])
     recs, null = [], {}
@@ -90,31 +95,37 @@ def main():
         subsets = np.array(list(combinations(range(X.shape[1]), cfg.K)))
         starts = list(range(cfg.T_IN, len(X) - cfg.T_OUT + 1, cfg.T_OUT))
         for s, t in enumerate(starts, 1):
+            # Same draw as exp11: REL_N random supports, nu weights, valid nu only
             pick = rng.choice(len(subsets), min(cfg.REL_N, len(subsets)), replace=False)
             S_in = X[t - cfg.T_IN:t]
             nu, W = support_nu(fit_var1(S_in), covariance(S_in), subsets[pick])
             ok = np.isfinite(nu)
             sup, W = subsets[pick][ok], W[ok]
+            # In-sample features (same weights, asserted) and in-sample VR parts
             f, W_f = candidate_features(X[:t], sup)
             assert np.allclose(W_f, W, rtol=0, atol=1e-12), (name, s)
             vr_is, imp_is, cross_is = vr_parts(S_in, sup, W)
             feats = {"vr_is": vr_is, "cross_is": cross_is, "implied_is": imp_is,
                      "nu": f["nu"], "vr20": f["vr20"], "coint_max": f["coint_max"]}
+            # Honest null: one noise value per asset, averaged over each support's assets
             F = null_rng.normal(size=(cfg.DIAG_NULL_REPS, X.shape[1]))[:, sup].mean(axis=2)
             for H in HORIZONS:
                 if t + H > len(X):
                     continue
+                # VR parts on each half; basket medians must match exp11's csv
                 h = H // 2
                 p1, p2 = vr_parts(X[t:t + h], sup, W), vr_parts(X[t + h:t + H], sup, W)
                 r = ref.loc[(name, s, H)]
                 assert np.isclose(np.nanmedian(p1[0]), r.median_h1, rtol=1e-10) and \
                        np.isclose(np.nanmedian(p2[0]), r.median_h2, rtol=1e-10), \
                        f"{name} step {s}: candidates differ from exp11"
+                # Target: out-of-sample VR(10) over the whole horizon [t, t + H)
                 y = variance_ratio(basket(X[t:t + H], sup, W), cfg.REL_VR_LAG)
                 rec = dict(family=family, universe=name, step=s, horizon=H, n=len(sup))
                 rec.update({f"r_{k}": rho(a, b) for k, a, b in zip(PARTS, p1, p2)})
                 rec.update({f"pred_{k}": rho(x, y) for k, x in feats.items()})
                 recs.append(rec)
+                # Null Spearman draws against the same target, kept per query
                 okY = np.isfinite(y)
                 null[(name, s, H)] = EXP09.rank_corr(F[:, okY], y[okY])
         print(f"  {name:<10} done", flush=True)
@@ -124,6 +135,7 @@ def main():
     df.to_csv(cfg.RESULTS / "exp12_vr_decomposition.csv", index=False)
     numbers = Numbers()
 
+    # 1. Split-half reliability of the basket VR, the implied VR and the cross-asset part
     print("\n1. within-query reliability of VR(10): Spearman between halves, median [25%, 75%]")
     for (family, H), g in df.groupby(["family", "horizon"], sort=False):
         print(f"  {family:<6} H={H}: " + "   ".join(f"{k} {iqr(g[f'r_{k}'])}" for k in PARTS)
@@ -131,6 +143,7 @@ def main():
         for k in PARTS:
             numbers.set(f"vr_{family}_{H_TAGS[H]}_{k}", g[f"r_{k}"].median(), 3)
 
+    # 2. In-sample predictors of out-of-sample VR; "*" = beyond both 95th pcts of the null
     print("\n2. in-sample feature vs out-of-sample VR(10) over H: Spearman per query")
     for (family, H), g in df.groupby(["family", "horizon"], sort=False):
         keys = list(zip(g.universe, g.step, g.horizon))
@@ -146,6 +159,7 @@ def main():
         numbers.set(f"vr_{family}_{H_TAGS[H]}_null_median", q_med, 3)
         numbers.set(f"vr_{family}_{H_TAGS[H]}_null_share", 100 * q_share, 0)
 
+    # 3. Reliability and the in-sample VR predictor per sector, each with its own null
     print("\n3. by sector (40 queries at H=250, 38 at H=500)")
     sec = df[df.family == "sector"]
     for (name, H), g in sec.groupby(["universe", "horizon"], sort=False):
@@ -161,6 +175,7 @@ def main():
         numbers.set(f"{key}_pred_vrin", med, 3)
     numbers.write()
 
+    # Figure: split-half reliability of the three VR parts, one panel per family
     use_thesis_style()
     shades = {250: ACCENT, 500: "#16407a"}
     marks = {250: "D", 500: "s"}

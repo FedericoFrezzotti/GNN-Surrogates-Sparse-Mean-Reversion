@@ -30,6 +30,7 @@ from src.diagnostics import sign_test
 from src.reporting import Numbers, use_thesis_style, save_figure, p_value, ACCENT, INK, MUTED
 
 
+# Import a sibling experiment script as a module, to reuse its functions
 def _load(name):
     path = pathlib.Path(__file__).with_name(f"{name}.py")
     spec = importlib.util.spec_from_file_location(name, path)
@@ -43,6 +44,7 @@ EXP09 = _load("exp09_dataset_diagnostics")  # rank_corr, summaries (honest null)
 EXP10 = _load("exp10_baselines")            # PREDICTORS, fit_ridge, fit_lgbm
 K = 5
 OUT = cfg.RESULTS
+# Median and quartiles ignoring NaN; fmt prints them as "median [q25, q75]"
 q3 = lambda x: np.nanpercentile(x, [50, 25, 75])
 fmt = lambda a: f"{a[0]:+.3f} [{a[1]:+.3f}, {a[2]:+.3f}]"
 
@@ -53,6 +55,7 @@ def maturity(col):
     return m.replace("MO", "m") if m.endswith("MO") else m + "y"
 
 
+# Decision dates t: from T_IN forward by T_OUT, while T_OUT days still follow (as exp14)
 def steps(n_days):
     return list(range(cfg.T_IN, n_days - cfg.T_OUT + 1, cfg.T_OUT))
 
@@ -64,14 +67,18 @@ def outside_zlb(dates, t):
 
 
 # ---------------------------------------------------------------- 1
+# Part 1: exp14's premise and split-half stability without short maturities and/or ZLB
 def robustness(Y, numbers):
     dates = Y.index
+    # Steps whose in-sample window avoids every zero-rate period
     keep = {s: outside_zlb(dates, t) for s, t in enumerate(steps(len(Y)), 1)}
     long_only = [c for c in Y.columns if c not in cfg.TSY_SHORT]
     variants = {"a": (long_only, False), "b": (list(Y.columns), True), "c": (long_only, True)}
+    # exp14's own real-data rows (all series, all steps) as the reference variant
     ex14 = pd.read_csv(OUT / "exp14_treasury.csv")
     ex14 = ex14[(ex14.source == "real") & (ex14.K == K)].assign(variant="exp14", series=Y.shape[1])
     recs = [ex14[ex14.measure.isin(["premise", "phi2", "vr10"]) & ex14.horizon.isin([125, *cfg.TSY2_HORIZONS])]]
+    # Rerun exp14's walk on each variant; the ZLB variants keep only the clean steps
     for v, (cols, zlb) in variants.items():
         rows = pd.DataFrame(EXP14.walk(Y[cols].values, K, cfg.TSY2_HORIZONS, True, dict(source="real", panel=0)))
         rows = rows[rows.measure.isin(["premise", "phi2", "vr10"])]
@@ -91,6 +98,7 @@ def robustness(Y, numbers):
               for m in ("phi2", "vr10") for H in cfg.TSY2_HORIZONS}
         print(f"  {v:<7}{g.series.iloc[0]:>7}{len(pr):>6}  {fmt(q3(pr)):>25}  {100 * share:5.0f}% ({sp:.3f})  "
               f"{st[('phi2', 125)]:+9.3f} {st[('phi2', 250)]:+9.3f} {st[('vr10', 125)]:+8.3f} {st[('vr10', 250)]:+8.3f}")
+        # Macros only for the new variants
         if v != "exp14":
             key = f"tsyd_variant_{v}"
             (numbers.set(f"{key}_steps", len(pr), 0).set(f"{key}_series", int(g.series.iloc[0]), 0)
@@ -101,6 +109,7 @@ def robustness(Y, numbers):
 
 
 # ---------------------------------------------------------------- 2
+# Part 2: the minimum-nu basket per step: oos half-life, maturities, sign pattern, overlap
 def best_baskets(Y, numbers):
     X, cols = Y.values, np.array(Y.columns)
     subsets = np.array(list(combinations(range(X.shape[1]), K)))
@@ -112,8 +121,10 @@ def best_baskets(Y, numbers):
         b = valid[np.argmin(nu[valid])]
         sup, w = subsets[b], W[b]                       # columns are in maturity order
         w = w * np.sign(w[0])                           # sign fixed: shortest maturity positive
+        # Out-of-sample phi2, and the number of sign changes along the maturities
         f2 = phi2_rows(basket(X[t:t + cfg.T_OUT], sup[None], w[None]))[0]
         changes = int((np.sign(w[1:]) != np.sign(w[:-1])).sum())
+        # One row per step, with the weight on every maturity (0 outside the support)
         rows.append(dict(step=s, date=str(Y.index[t].date()),
                          maturities="-".join(maturity(c) for c in cols[sup]),
                          **{f"w_{c}": (w[list(sup).index(i)] if i in sup else 0.0) for i, c in enumerate(cols)},
@@ -123,6 +134,7 @@ def best_baskets(Y, numbers):
         prev = sup
     df = pd.DataFrame(rows)
     df.to_csv(OUT / "exp16_treasury_deep_best.csv", index=False)
+    # Printed summaries, then macros
     hl = q3(df.half_life_oos)
     print(f"out-of-sample half-life of the minimum-nu basket: median {hl[0]:.1f} d [{hl[1]:.1f}, {hl[2]:.1f}] "
           f"over {len(df)} steps (equities, exp04: 16.9 d)")
@@ -138,6 +150,7 @@ def best_baskets(Y, numbers):
      .set("tsyd_alternating", 100 * df.alternating.mean(), 0)
      .set("tsyd_common", df.common_prev.median(), 0).set("tsyd_common_mean", df.common_prev.mean(), 2))
 
+    # Figure: oos half-life per step (top) and the weights as a heatmap (bottom)
     use_thesis_style()
     fig, (ax1, ax2) = plt.subplots(2, 1, figsize=(5.4, 4.4), sharex=True,
                                    gridspec_kw={"height_ratios": [1, 1.3]})
@@ -163,9 +176,11 @@ def best_baskets(Y, numbers):
 
 
 # ---------------------------------------------------------------- 3
+# Part 3: features of every support vs oos phi2, then exp10's models on the yields
 def features_and_models(Y, numbers, rng):
     X = Y.values
     subsets = np.array(list(combinations(range(X.shape[1]), K)))
+    # Dataset: features at each step from past data only, label = phi2 over the next T_OUT
     frames = []
     for s, t in enumerate(steps(len(X)), 1):
         f, W = candidate_features(X[:t], subsets)
@@ -178,11 +193,13 @@ def features_and_models(Y, numbers, rng):
         y = g.oos_phi2.to_numpy()
         ok = np.isfinite(y)
         recs += [dict(step=s, feature=k, spearman=EXP14.rho(g[k].to_numpy(), y)) for k in FEATURES]
+        # Honest null: per-series noise averaged over each support, DIAG_NULL_REPS draws
         F = rng.normal(size=(cfg.DIAG_NULL_REPS, X.shape[1]))[:, subsets].mean(axis=2)
         null.append(EXP09.rank_corr(F[:, ok], y[ok]))
     uni = pd.DataFrame(recs).dropna()
     med, share = EXP09.summaries(np.array(null).T)
     q_med, q_share = np.percentile(np.abs(med), 95), np.percentile(share, 95)
+    # Per feature: median over steps; passes if beyond both 95th percentiles of the null
     summ = []
     for k, g in uni.groupby("feature", sort=False):
         m = g.spearman.median()
@@ -197,6 +214,7 @@ def features_and_models(Y, numbers, rng):
     nu_row = summ[summ.feature == "nu"].iloc[0]
     print(f"  ... nu: {nu_row['median']:+.3f}, same sign {nu_row.same_sign:.2f}")
     top = summ[summ.feature != "nu"].iloc[0]
+    # Macros: null bars, nu, the strongest other feature, passing count (no half_life_is)
     (numbers.set("tsyd_null_median", q_med, 3).set("tsyd_null_share", 100 * q_share, 0)
      .set("tsyd_nu_univariate", nu_row["median"], 3)
      .set("tsyd_best_feature_name", top.feature.replace("_", r"\_"))
@@ -211,11 +229,13 @@ def features_and_models(Y, numbers, rng):
     st = D.step.to_numpy()
     per_step = uni[uni.feature.isin(P)].pivot(index="step", columns="feature", values="spearman")
     rows = []
+    # Expanding window: train on every step before s (rows sorted by step), test on step s
     for s in range(cfg.BASE_FIRST_TEST_STEP, st.max() + 1):
         n_tr = int(np.searchsorted(st, s))
         ok = np.isfinite(y_all[:n_tr])
         te = np.flatnonzero(st == s)
         past = -per_step.loc[:s - 1].mean()               # oriented: higher Spearman with -phi2
+        # Single feature: largest mean |Spearman| over past steps, used with its sign
         best = past.abs().idxmax()
         scores = {"random": rng.random(len(te)),
                   "nu": -D.nu.to_numpy()[te],
@@ -223,6 +243,7 @@ def features_and_models(Y, numbers, rng):
                   "ridge": EXP10.fit_ridge(Xp[:n_tr][ok], y_all[:n_tr][ok])(Xp[te]),
                   "lgbm": EXP10.fit_lgbm(Xp[:n_tr][ok], y_all[:n_tr][ok], st[:n_tr][ok]).predict(Xp[te])}
         y, phi = y_all[te], D.oos_phi2.to_numpy()[te]
+        # Non-finite scores rank last; Spearman with -phi2 and the phi2 of the top pick
         for model, sc in scores.items():
             sc = np.where(np.isfinite(sc), sc, -np.inf)
             rows.append(dict(step=s, model=model, single_feature=best if model == "single" else "",
@@ -235,6 +256,7 @@ def features_and_models(Y, numbers, rng):
           f"{len(subsets)} candidates each; training rows from {res.training_rows.min()} to {res.training_rows.max()}")
     print(f"  {'model':<7} {'Spearman per query':>25}  {'>0 (sign p)':>13}  {'Wilcoxon vs nu':>14}  "
           f"{'first phi2':>10}  {'vs nu (p)':>9}")
+    # Each model vs nu: Wilcoxon, paired by step, on the Spearman and on the first phi2
     for model in ("random", "nu", "single", "ridge", "lgbm"):
         m = res[res.model == model].set_index("step")
         share, sp = sign_test(m.spearman)
@@ -251,6 +273,7 @@ def features_and_models(Y, numbers, rng):
     numbers.set("tsyd_median_phi", res.groupby("step").median_phi2.first().median(), 3)
 
 
+# Run the three parts on the same yields; the macros are written once at the end
 def main():
     t0 = time.perf_counter()
     Y = load_yields()

@@ -63,6 +63,7 @@ from src.graph import edges, node_features
 from src.reporting import Numbers, use_thesis_style, save_figure, p_value, ACCENT, CLOUD, INK, MUTED
 
 
+# Import a sibling experiment script by its path (experiments/ is not a package)
 def _load(name):
     path = pathlib.Path(__file__).with_name(f"{name}.py")
     spec = importlib.util.spec_from_file_location(name, path)
@@ -71,6 +72,7 @@ def _load(name):
     return mod
 
 
+# Earlier experiments whose code is reused (the comment says what is taken from each)
 EXP08 = _load("exp08_dataset")               # universes, sharpe
 EXP10 = _load("exp10_baselines")             # PREDICTORS, OBJECTIVES, fit_ridge, fit_lgbm, query_metrics
 EXP18 = _load("exp18_gnn")                   # GNN, loss_fn, COINT_CENTER
@@ -87,6 +89,7 @@ TAGS = {"nu_min": "numin", "greedy": "greedy", "sa_elm": "saelm", "random": "ran
         "sage": "sage", "gat": "gat", "transfer": "transfer"}
 SURROGATES = ("ridge_phi", "ridge_sharpe", "lgbm_phi", "lgbm_sharpe", "gcn", "sage", "gat", "transfer")
 ARCHS = ("gcn", "sage", "gat")
+# Shorthands: GNN hyperparameters, first test step, random series traded, cache folder
 P = cfg.GNN_PARAMS
 TEST = cfg.BASE_FIRST_TEST_STEP
 R = cfg.WF_RANDOM
@@ -94,10 +97,12 @@ CACHE = cfg.RESULTS / "exp24_cache"
 LABELS = ("oos_phi2", "oos_half_life", "oos_net_return", "oos_sharpe")
 
 
+# Index of the decision date of step s: T_IN days of history, then T_OUT days per step
 def tstep(s):
     return cfg.T_IN + (s - 1) * cfg.T_OUT
 
 
+# A support stored as space-separated asset indices -> int64 array
 def parse(assets):
     return np.array(assets.split(), dtype=np.int64)
 
@@ -110,9 +115,11 @@ def load_family(family):
                                "half_life_is", *LABELS]))
     D = pq.read_table(cfg.RESULTS / "exp08_dataset.parquet", columns=cols,
                       filters=[("family", "=", family)]).to_pandas()
+    # exp10's row order, so the growing-window refits see exactly its training rows
     D = D.sort_values(["step", "universe"], kind="stable").reset_index(drop=True)
     D["nu64"] = D.nu.astype(np.float64)
     D[PRED] = D[PRED].astype(np.float32)
+    # Drawn = the random candidates (origin random or random+top), not the top-by-nu ones
     D["drawn"] = D.origin != "top"
     return D
 
@@ -122,7 +129,9 @@ def contexts(D, prices):
     out = {}
     for (u, s), idx in D.groupby(["universe", "step"], sort=False).indices.items():
         X, t = prices[u].values, tstep(s)
+        # The rebuilt decision date must match the one stored by exp08
         assert str(prices[u].index[t].date()) == D.decision_date.iloc[idx[0]], (u, s)
+        # In-sample window ends at t - 1; the VAR(1) and Gamma_0 are fitted on it only
         S_in, S_out = X[t - cfg.T_IN:t], X[t:t + cfg.T_OUT]
         out[(u, s)] = dict(rows=idx, X=X, t=t, S_in=S_in, S_out=S_out, A=fit_var1(S_in), G=covariance(S_in),
                            n=X.shape[1])
@@ -135,6 +144,7 @@ def greedy_support(A, G, n, K):
     gives the lowest nu when added, until K."""
     sup = []
     for _ in range(K):
+        # Current support plus each unused asset; keep the extension with the lowest nu
         cand = np.array([sorted(sup + [j]) for j in range(n) if j not in sup])
         nu = support_nu(A, G, cand)[0]
         b = int(np.nanargmin(nu))
@@ -145,22 +155,27 @@ def greedy_support(A, G, n, K):
 def anneal(A, G, start, n, rng):
     """Simulated annealing on nu over K-supports, from `start`: move = swap one
     asset of the support for one outside; geometric temperature."""
+    # Predictability matrix computed once and reused by every energy evaluation
     M = predictability_matrix(A, G)
 
+    # Energy = minimum nu of the support; a failed eigenproblem counts as +inf
     def energy(s):
         try:
             return nu_weights(A, G, list(s), M=M)[0]
         except Exception:
             return np.inf
+    # Geometric cooling from FINAL_SA_T0 to FINAL_SA_T1 over FINAL_SA_ITERS moves
     T = cfg.FINAL_SA_T0 * (cfg.FINAL_SA_T1 / cfg.FINAL_SA_T0) ** (np.arange(cfg.FINAL_SA_ITERS) / (cfg.FINAL_SA_ITERS - 1))
     cur = np.sort(start)
     e_cur = energy(cur)
     best, e_best = cur.copy(), e_cur
     for temp in T:
+        # Proposal: swap a random asset of the support for a random one outside it
         prop = cur.copy()
         prop[rng.integers(len(prop))] = rng.choice(np.setdiff1d(np.arange(n), cur))
         prop.sort()
         e = energy(prop)
+        # Metropolis acceptance; the best support ever visited is what is returned
         if e < e_cur or rng.random() < np.exp(-(e - e_cur) / temp):
             cur, e_cur = prop, e
             if e < e_best:
@@ -170,11 +185,13 @@ def anneal(A, G, start, n, rng):
 
 def elm_fit(Xf, y, rng):
     """Extreme learning machine: fixed random sigmoid layer, ridge output."""
+    # Inputs standardised with the training statistics (constant columns not rescaled)
     mu, sd = Xf.mean(0), Xf.std(0)
     sd = np.where(sd > 0, sd, 1.0)
     Win, b = rng.normal(size=(Xf.shape[1], cfg.FINAL_ELM_HIDDEN)), rng.normal(size=cfg.FINAL_ELM_HIDDEN)
     hidden = lambda Z: 1 / (1 + np.exp(-(((Z - mu) / sd) @ Win + b)))
     Hm = hidden(Xf)
+    # Only the output weights are fitted: ridge regression on the hidden activations
     beta = np.linalg.solve(Hm.T @ Hm + cfg.FINAL_ELM_RIDGE * np.eye(Hm.shape[1]), Hm.T @ y)
     return lambda Z: hidden(Z) @ beta
 
@@ -188,17 +205,21 @@ def nu_selectors(D_by, ctx_by, rng_sa, rng_elm, log=print):
         D = D_by[fam]
         for (u, s), c in ctx_by[fam].items():
             idx = c["rows"]
+            # Exhaustive minimum: the lowest-nu stored candidate (exp08 keeps the best by nu)
             e = idx[int(np.argmin(D.nu64.to_numpy()[idx]))]
             gs, g_nu = greedy_support(c["A"], c["G"], c["n"], cfg.K)
             rows.append(dict(family=fam, universe=u, step=s, n=c["n"], exh_row=int(e), exh_nu=D.nu64.iloc[e],
                              exh_assets=D.assets.iloc[e], greedy=" ".join(map(str, gs)), greedy_nu=g_nu))
     Q = pd.DataFrame(rows)
+    # ELM target: greedy is 'far' when it exceeds the exhaustive nu by more than FINAL_ELM_GAP
     Q["gap_greedy"] = Q.greedy_nu - Q.exh_nu
     Q["far"] = Q.gap_greedy > cfg.FINAL_ELM_GAP
+    # ELM fitted on the pre-test steps only (inputs greedy nu, N, K), then applied to all
     tr = Q[Q.step < TEST]
     feats = lambda d: np.column_stack([d.greedy_nu, d.n, np.full(len(d), cfg.K)]).astype(float)
     elm = elm_fit(feats(tr), tr.far.to_numpy(float), rng_elm)
     Q["elm_far"] = elm(feats(Q)) > 0.5
+    # SA from the greedy support only on test queries the ELM calls 'far'; elsewhere greedy
     sa, sa_nu = [], []
     t0 = time.perf_counter()
     for r in Q.itertuples():
@@ -221,6 +242,7 @@ def nu_selectors(D_by, ctx_by, rng_sa, rng_elm, log=print):
 def exp10_picks(fam, D, log=print):
     """exp10's ridge and LightGBM, refitted step by step with its code: the
     first candidate of every test query, and the largest gap from exp10's CSV."""
+    # exp10's stored per-query metrics: the refit must reproduce them
     ex = pd.read_csv(cfg.RESULTS / "exp10_baselines.csv")
     ex = ex[(ex.family == fam) & ex.model.isin(["ridge", "lgbm"])].set_index(["objective", "model", "universe", "step"])
     cmp = ["first_phi2", "first_sharpe", "top10_phi2", "top10_sharpe", "spearman", "kendall", "p_at_k", "n"]
@@ -228,12 +250,14 @@ def exp10_picks(fam, D, log=print):
     keys = (D.step.astype(str) + "|" + D.universe).to_numpy()
     X = D[PRED].to_numpy()
     picks, dev, nan_mismatch = [], 0.0, 0
+    # Growing window: rows are sorted by step, so the first n_tr rows are the steps before s
     for s in range(TEST, steps.max() + 1):
         t_s = time.perf_counter()
         n_tr = int(np.searchsorted(steps, s))
         te = np.flatnonzero(steps == s)
         test = D.iloc[te]
         for obj, (label, sign) in EXP10.OBJECTIVES.items():
+            # One ridge and one LightGBM per objective; rows with a NaN label left out
             y = sign * D[label].to_numpy()[:n_tr]
             ok = np.isfinite(y)
             booster = EXP10.fit_lgbm(X[:n_tr][ok], y[ok], keys[:n_tr][ok])
@@ -243,12 +267,14 @@ def exp10_picks(fam, D, log=print):
                 for m, v in sc.items():
                     met = EXP10.query_metrics(v[idx], g, label, sign)
                     ref = ex.loc[(obj, m, u, s)]
+                    # Against exp10's CSV: largest absolute gap and NaN disagreements
                     for k in cmp:
                         a, b = float(met[k]), float(ref[k])
                         if np.isnan(a) != np.isnan(b):
                             nan_mismatch += 1
                         elif not np.isnan(a):
                             dev = max(dev, abs(a - b))
+                    # The pick: the candidate with the highest finite score in the query
                     v_q = np.where(np.isfinite(v[idx]), v[idx], -np.inf)
                     row = int(te[idx][int(np.argmax(v_q))])
                     picks.append(dict(family=fam, selector=f"{m}_{obj}", universe=u, step=s, row=row,
@@ -258,10 +284,13 @@ def exp10_picks(fam, D, log=print):
 
 
 # ---------------------------------------------------------------- exp19's restricted transfer model
+# exp19's restricted transfer model refitted: LightGBM lambdarank on the simulator queries
 def transfer_model():
     D = EXP19.sim_frame()
+    # Restricted variant: only the random draws and the planted support of each query
     keep = (D.origin.isin(EXP17.DRAWN) | D.is_planted).to_numpy()
     Dr = D[keep].reset_index(drop=True)
+    # Predictors as ranks inside each query; the target is the planted support
     Xr = EXP19.within_query(Dr, EXP19.SIM_KEYS, "rank")
     keys = Dr.groupby(EXP19.SIM_KEYS, sort=False).ngroup().to_numpy()
     return EXP17.fit_lgbm_truth(Xr, Dr.is_planted.to_numpy(), keys, "lambdarank")
@@ -270,8 +299,10 @@ def transfer_model():
 def transfer_picks(fam, D, model):
     """Ranks inside the query (exp19), the first candidate; checked against
     exp19's rows of the restricted variant (every step)."""
+    # Same rank features on the real queries, scored by the simulator-trained model
     X = EXP19.within_query(D, ["universe", "step"], "rank")
     sc = model.predict(X)
+    # Reference: exp19's rows for this family, restricted model, every step
     ref = pd.read_csv(cfg.RESULTS / "exp19_transfer.csv", dtype={"universe": str})
     ref = ref[(ref.dataset == fam) & (ref["sample"] == "all") & (ref.model == "transfer_restricted")]
     ref = ref.set_index(["universe", "step"])
@@ -281,6 +312,7 @@ def transfer_picks(fam, D, model):
         m = EXP10.query_metrics(sc[idx], g, "oos_phi2", -1.0)
         r = ref.loc[(u, s)]
         dev = max(dev, abs(m["spearman"] - r.spearman), abs(m["first_phi2"] - r.first_phi2))
+        # Every step is checked, but only the test steps give picks
         if s >= TEST:
             row = int(idx[int(np.argmax(np.where(np.isfinite(sc[idx]), sc[idx], -np.inf)))])
             picks.append(dict(family=fam, selector="transfer", universe=u, step=s, row=row, assets=D.assets.iloc[row]))
@@ -296,7 +328,9 @@ def gnn_queries(D, ctx):
     for (u, s), c in ctx.items():
         idx = c["rows"]
         g = D.iloc[idx]
+        # Graph and node features from the in-sample window only
         E, Fn = edges(c["S_in"]), node_features(c["S_in"])
+        # Label: minus the phi2 z-score among the finite candidates; the NaN ones masked
         y = g.oos_phi2.to_numpy()
         ok = np.isfinite(y)
         lab = np.zeros(len(y))
@@ -310,6 +344,7 @@ def gnn_queries(D, ctx):
 
 def gnn_tensors(train_q, qs):
     """exp18.standardise with the statistics of train_q, any N."""
+    # Standardisation statistics from train_q only, so nothing leaks from the test steps
     nodes = np.concatenate([q["nodes"] for q in train_q])
     n_mu, n_sd = nodes.mean(0), nodes.std(0)
     sig = np.concatenate([q["signed"][~np.eye(len(q["nodes"]), dtype=bool)] for q in train_q])
@@ -317,6 +352,7 @@ def gnn_tensors(train_q, qs):
     fe = np.concatenate([q["feats"] for q in train_q])
     f_mu, f_sd = np.nanmean(fe, 0), np.nanstd(fe, 0)
     f_sd = np.where(f_sd > 0, f_sd, 1.0)
+    # Edge weights per query: |corr|, |pcorr|, sigmoid of the coint score; no self loops
     for q in qs:
         n = len(q["nodes"])
         eye = np.eye(n, dtype=bool)
@@ -324,9 +360,11 @@ def gnn_tensors(train_q, qs):
         W = np.stack([np.abs(c[..., 0]), np.abs(c[..., 1]),
                       1 / (1 + np.exp(-(c[..., 2] - EXP18.COINT_CENTER) / cfg.GNN_COINT_SCALE))])
         W[:, eye] = 0.0
+        # GCN: symmetric normalisation with self loops; SAGE: row-normalised weights
         Wl = W + np.eye(n)
         d = 1 / np.sqrt(Wl.sum(-1))
         rs = W.sum(-1, keepdims=True)
+        # Signed edge attributes standardised, diagonal zeroed (the GAT's edge input)
         Eg = (c - e_mu) / e_sd
         Eg[eye] = 0.0
         q.update(t_nodes=torch.tensor((q["nodes"] - n_mu) / n_sd, dtype=torch.float32),
@@ -347,6 +385,7 @@ def collate(qs):
              sage=torch.stack([q["t_sage"] for q in qs]), edge=torch.stack([q["t_edge"] for q in qs]),
              cand=torch.zeros(B, M, cfg.K, dtype=torch.long), feat=torch.zeros(B, M, len(PRED)),
              mask=torch.zeros(B, M, dtype=torch.bool), label=torch.zeros(B, M))
+    # Pad every query to M candidates; the padded slots stay masked out
     for i, q in enumerate(qs):
         m = len(q["cand"])
         b["cand"][i, :m], b["feat"][i, :m], b["label"][i, :m], b["mask"][i, :m] = (
@@ -357,6 +396,7 @@ def collate(qs):
 def batches(qs, rng=None):
     """Batches of P['batch'] queries inside the same universe, shuffled if rng."""
     order = rng.permutation(len(qs)) if rng is not None else np.arange(len(qs))
+    # Group by universe (same N, so the tensors stack), then cut; batch order shuffled if rng
     by = {}
     for i in order:
         by.setdefault(qs[i]["universe"], []).append(qs[i])
@@ -374,6 +414,7 @@ def fit_gnn(arch, fit_q, val_q, seed, max_epochs=None):
     val_b = [collate(b) for b in batches(val_q)]
     best, state, wait, log = np.inf, None, 0, {}
     for epoch in range(1, (max_epochs or P["max_epochs"]) + 1):
+        # One epoch on the training batches: masked MSE on the realized label
         model.train()
         for bq in batches(fit_q, rng):
             b = collate(bq)
@@ -381,6 +422,7 @@ def fit_gnn(arch, fit_q, val_q, seed, max_epochs=None):
             opt.zero_grad()
             loss.backward()
             opt.step()
+        # Early stopping on the validation loss; the best state is kept
         model.eval()
         with torch.no_grad():
             vl = float(np.mean([EXP18.loss_fn(model(b), b, "realized").item() for b in val_b]))
@@ -405,18 +447,23 @@ def gnn_picks(fam, Q, seeds, every, log=print):
     picks, logs = [], []
     for r in retrain:
         t_r = time.perf_counter()
+        # Fit up to step r - 1 - FINAL_GNN_VAL, validate on the FINAL_GNN_VAL steps before r,
+        # test on the steps from r to the next retraining
         fit_q = [q for q in Q if q["step"] <= r - 1 - cfg.FINAL_GNN_VAL]
         val_q = [q for q in Q if r - 1 - cfg.FINAL_GNN_VAL < q["step"] <= r - 1]
         test_q = [q for q in Q if r <= q["step"] < r + every]
+        # Tensors of all three sets, standardised with the fit + validation statistics
         gnn_tensors(fit_q + val_q, fit_q + val_q + test_q)
         for arch in ARCHS:
             sc = [np.zeros(len(q["cand"])) for q in test_q]
             for sd in seeds:
                 model, lg = fit_gnn(arch, fit_q, val_q, sd)
                 logs.append(dict(family=fam, retrain=r, arch=arch, seed=sd, **lg))
+                # Each seed's model adds its share to the mean score of the test candidates
                 with torch.no_grad():
                     for i, q in enumerate(test_q):
                         sc[i] += model(collate([q]))[0, :len(q["cand"])].numpy() / len(seeds)
+            # Pick per test query: the candidate with the highest mean score
             for q, s in zip(test_q, sc):
                 row = int(q["rows"][int(np.argmax(s))])
                 picks.append(dict(family=fam, selector=arch, universe=q["universe"], step=q["step"], row=row))
@@ -429,9 +476,11 @@ def gnn_picks(fam, Q, seeds, every, log=print):
 def trade(c, sup):
     """Minimum-nu weights on the support, frozen rule out of sample, and the
     in-sample / out-of-sample basket description."""
+    # Weights from the in-sample VAR and Gamma_0, traded out of sample with the frozen rule
     nu, W = support_nu(c["A"], c["G"], sup[None])
     w = W[0]
     r = backtest.run(c["S_in"], c["S_out"], sup, w)
+    # Basket series in and out of sample: phi2, half-life and variance of each
     b_in, b_out = basket(c["S_in"], sup[None], W)[0], basket(c["S_out"], sup[None], W)[0]
     p_in, p_out = phi2_rows(b_in[None])[0], phi2_rows(b_out[None])[0]
     return dict(nu=nu[0], half_life_is=half_life_rows(np.array([p_in]))[0], var_is=np.var(b_in, ddof=1),
@@ -445,6 +494,7 @@ def drawn_reference(D, c, rng):
     the in-sample / out-of-sample variance, and R random series traded."""
     idx = c["rows"]
     g = D.iloc[idx]
+    # Only the randomly drawn candidates, each with its minimum-nu weights
     d = np.flatnonzero(g.drawn.to_numpy())
     sup = np.stack([parse(a) for a in g.assets.iloc[d]])
     nu, W = support_nu(c["A"], c["G"], sup)
@@ -452,6 +502,7 @@ def drawn_reference(D, c, rng):
     v_out = np.var(basket(c["S_out"], sup, W), axis=1, ddof=1)
     med = dict(nu=np.nanmedian(nu), half_life_is=np.nanmedian(g.half_life_is.iloc[d]), var_is=np.nanmedian(v_in),
                var_oos=np.nanmedian(v_out), **{k: np.nanmedian(g[k].iloc[d]) for k in LABELS})
+    # R of them traded in full: their daily P&L builds the random equity band
     pick = rng.choice(len(d), R, replace=False)
     daily, trades, costs, gross = [], [], [], []
     for i in pick:
@@ -469,17 +520,21 @@ def check_candidates(D, ctx, rng, n):
     (candidate_features; nu and half_life_is against the stored float64, the
     other predictors against exp10's float32) and labels (backtest.run, phi2).
     Returns the largest gaps and the float32 mismatches."""
+    # Random test queries, one random stored candidate from each
     keys = [k for k in ctx if k[1] >= TEST]
     dev_f, dev_l, mism = 0.0, 0.0, 0
     for j in rng.choice(len(keys), n, replace=False):
         c = ctx[keys[j]]
         row = int(rng.choice(c["rows"]))
         sup = parse(D.assets.iloc[row])
+        # Features from the prices up to t - 1 only, as exp08 computed them
         f, _ = candidate_features(c["X"][:c["t"]], sup[None])
         dev_f = max(dev_f, abs(f["nu"][0] - D.nu64.iloc[row]), abs(f["half_life_is"][0] - D.half_life_is.iloc[row]))
+        # The predictors must equal exp08's stored float32 values exactly
         for k in PRED:
             a, b = np.float32(f[k][0]), D[k].iloc[row]
             mism += int(not (a == b or (np.isnan(a) and np.isnan(b))))
+        # Labels re-traded through the common layer
         m, _ = trade(c, sup)
         dev_l = max(dev_l, *(abs(m[k] - D[k].iloc[row]) for k in LABELS))
     return dev_f, dev_l, mism
@@ -492,16 +547,20 @@ def variance_check(log=print):
     basket with unit-norm weights over the median of the random ones, with the
     numerator 'full' and 'block'."""
     prices = load_prices()
+    # Every K-subset of the N_ASSETS-stock universe, enumerated as in exp01
     subsets = np.array(list(combinations(range(cfg.N_ASSETS), cfg.K)))
     ex01 = pd.read_csv(cfg.RESULTS / "exp01_premise.csv")
+    # Same seed and draw order as exp01, so its windows and random supports come back
     rng = np.random.default_rng(cfg.SEED)
     var = lambda S, idx, W: np.var(basket(S, subsets[idx], W[idx]), axis=1, ddof=1)
     rows = []
+    # cfg.NU_NUMERATOR is switched below; the finally block restores it
     mode = cfg.NU_NUMERATOR
     try:
         for w in range(cfg.N_WINDOWS):
             S_in, S_out, _, start = draw_window(prices, rng)
             assert str(start.date()) == ex01.start.iloc[w]
+            # 'full': exp01's top 100 by nu against its 100 random supports
             cfg.NU_NUMERATOR = "full"
             nu, W = EXP20.enumerate_nu(S_in, subsets)
             f2 = EXP20.phi2_all(S_out, subsets, W)
@@ -511,6 +570,7 @@ def variance_check(log=print):
             vr = np.median(var(S_in, rand, W))
             rows.append(dict(part="variance_check", source="exp01", numerator="full", window=w + 1,
                              top100_ratio=np.median(var(S_in, top, W)) / vr, best_ratio=var(S_in, top[:1], W)[0] / vr))
+            # 'block': same window and random supports, its own top 100 and weights
             cfg.NU_NUMERATOR = "block"
             nub, Wb = EXP20.enumerate_nu(S_in, subsets)
             topb = np.argsort(np.where(np.isfinite(nub), nub, np.inf))[:EXP20.EXP01.N_TOP]
@@ -518,6 +578,7 @@ def variance_check(log=print):
             rows.append(dict(part="variance_check", source="exp01", numerator="block", window=w + 1,
                              top100_ratio=np.median(var(S_in, topb, Wb)) / vrb, best_ratio=var(S_in, topb[:1], Wb)[0] / vrb))
         log(f"    exp01: {cfg.N_WINDOWS} windows", flush=True)
+        # exp04: same universes (WF_SEED draws) and steps; best basket vs its random ones
         wf = pd.read_csv(cfg.RESULTS / "exp04_walkforward.csv")
         rng4 = np.random.default_rng(cfg.WF_SEED)
         unis = [rng4.choice(prices.columns, cfg.N_ASSETS, replace=False) for _ in range(cfg.WF_UNIVERSES)]
@@ -530,6 +591,7 @@ def variance_check(log=print):
                 assert str(prices.index[t].date()) == g.oos_start.iloc[0]
                 best = pos[tuple(parse(g[g.basket == "best"].assets.iloc[0]).tolist())]
                 rnd = np.array([pos[tuple(parse(a).tolist())] for a in g[g.basket != "best"].assets])
+                # 'full' uses exp04's best support; 'block' takes its own minimum-nu support
                 for mode_ in ("full", "block"):
                     cfg.NU_NUMERATOR = mode_
                     if mode_ == "full":
@@ -551,17 +613,20 @@ def variance_check(log=print):
 # ---------------------------------------------------------------- summaries
 def summary_rows(T, daily, rnd_daily):
     """Table (a) for one family: one row per selector."""
+    # Per-query net returns of nu_min and random: the references of the paired tests
     nu = T[T.selector == "nu_min"].set_index(["universe", "step"]).oos_net_return
     rd = T[T.selector == "random"].set_index(["universe", "step"]).oos_net_return
     out = []
     for sel in SELECTORS:
         g = T[T.selector == sel].set_index(["universe", "step"])
+        # Random: median over its R series per universe; the others: their one series
         if sel == "random":
             tot = np.mean([np.median(rnd_daily[u].sum(axis=1)) / cfg.CAPITAL for u in rnd_daily])
             sh = np.median([np.median([EXP08.sharpe(x) for x in rnd_daily[u]]) for u in rnd_daily])
         else:
             tot = np.mean([daily[(sel, u)].sum() / cfg.CAPITAL for u in g.index.unique(0)])
             sh = np.median([EXP08.sharpe(daily[(sel, u)]) for u in g.index.unique(0)])
+        # Paired Wilcoxon on the per-query net return (p = 1 when every difference is 0)
         p = lambda ref: (lambda d: wilcoxon(d).pvalue if (d != 0).any() else 1.0)((g.oos_net_return - ref).dropna())
         out.append(dict(selector=sel, hl_is=g.half_life_is.median(), var_is_rel=g.var_is_rel.median(),
                         phi2_oos=g.oos_phi2.median(), hl_oos=g.oos_half_life.median(),
@@ -574,6 +639,7 @@ def summary_rows(T, daily, rnd_daily):
     return pd.DataFrame(out)
 
 
+# Cumulative net equity of every selector, one panel per family, over the random band
 def figure(eq, rnd_eq, dates):
     use_thesis_style()
     style = {"nu_min": (INK, "-"), "greedy": (INK, "--"), "sa_elm": (INK, ":"),
@@ -586,6 +652,7 @@ def figure(eq, rnd_eq, dates):
              "transfer": "transferred (exp19)"}
     fig, axes = plt.subplots(2, 1, figsize=(5.4, 6.6), sharex=True)
     for ax, fam in zip(axes, FAMILIES):
+        # Random series: 5th-95th percentile band and median across the R series
         lo, mid, hi = np.percentile(rnd_eq[fam], [5, 50, 95], axis=0)
         ax.fill_between(dates[fam], lo, hi, color=CLOUD, lw=0, label="random, 5th-95th percentile")
         ax.plot(dates[fam], mid, color=MUTED, lw=0.9, ls="-.", label="random, median")
@@ -600,6 +667,7 @@ def figure(eq, rnd_eq, dates):
 
 
 # ---------------------------------------------------------------- run
+# With reuse, load CACHE/<name>.parquet if present; else build and save it. -> (frame, hit)
 def cached(name, reuse, build):
     path = CACHE / f"{name}.parquet"
     if reuse and path.exists():
@@ -619,6 +687,7 @@ def trial():
     D = {f: load_family(f) for f in FAMILIES}
     ctx = {f: contexts(D[f], prices) for f in FAMILIES}
     print(f"data and contexts: {time.perf_counter() - t0:.0f} s", flush=True)
+    # One S&P 500 query to time greedy and SA
     c = ctx["spx"][("spx1", 20)]
     t1 = time.perf_counter()
     gs, gnu = greedy_support(c["A"], c["G"], c["n"], cfg.K)
@@ -626,6 +695,7 @@ def trial():
     t1 = time.perf_counter()
     anneal(c["A"], c["G"], gs, c["n"], np.random.default_rng(0))
     t_sa = time.perf_counter() - t1
+    # Scaled to rough counts of queries (820) and SA runs (300), in minutes
     est["greedy + SA"] = (820 * t_g + 300 * t_sa) / 60
     print(f"greedy {t_g:.2f} s, SA {t_sa:.2f} s per query", flush=True)
     for fam in FAMILIES:                                   # exp10: one LightGBM + ridge at the largest training set
@@ -643,10 +713,12 @@ def trial():
         tot_rows = sum(int(np.searchsorted(steps, s)) for s in range(TEST, steps.max() + 1))
         est[f"exp10 {fam}"] = 2 * t_fit * tot_rows / n_last / 60
         print(f"exp10 {fam}: one fit on {n_last} rows {t_fit:.0f} s", flush=True)
+    # Transfer model rebuilt once
     t1 = time.perf_counter()
     transfer_model()
     est["transfer"] = (time.perf_counter() - t1) / 60
     print(f"transfer model rebuilt: {time.perf_counter() - t1:.0f} s", flush=True)
+    # GNN: one gcn and one gat fit at the first test step and at step 41 (the last)
     seeds = [int(x) for x in np.random.SeedSequence([cfg.FINAL_SEED, 1]).generate_state(P["seeds"])]
     for fam in FAMILIES:
         t1 = time.perf_counter()
@@ -666,12 +738,14 @@ def trial():
                       f"{tt[arch]:.0f} s", flush=True)
             per_r[r] = (2 * tt["gcn"] + tt["gat"]) * len(seeds)       # sage ~ gcn
         est[f"GNN {fam} per retrain (3 archs x {len(seeds)} seeds)"] = (per_r[TEST] + per_r[41]) / 2 / 60
+    # Common layer: one random reference and one trade
     t1 = time.perf_counter()
     rng = np.random.default_rng(0)
     drawn_reference(D["spx"], c, rng)
     trade(c, gs)
     est["layer"] = (time.perf_counter() - t1) * 310 / 60
     print(f"common layer: {time.perf_counter() - t1:.1f} s per query", flush=True)
+    # Variance check: one exp01 window enumerated
     t1 = time.perf_counter()
     prices_all = load_prices()
     subsets = np.array(list(combinations(range(cfg.N_ASSETS), cfg.K)))
@@ -681,6 +755,7 @@ def trial():
     t_w = time.perf_counter() - t1
     est["variance check"] = (40 * t_w * 1.4 + 205 * t_w / 2) / 60
     print(f"variance check: one exp01 window {t_w:.1f} s", flush=True)
+    # Totals for GNN retraining every 1, 5 or 10 test steps
     base = sum(v for k, v in est.items() if not k.startswith("GNN"))
     per = sum(v for k, v in est.items() if k.startswith("GNN"))
     print("\nestimates (min): " + "; ".join(f"{k} {v:.1f}" for k, v in est.items()))
@@ -694,6 +769,7 @@ def main(reuse=False):
     t0 = time.perf_counter()
     torch.set_num_threads(8)
     numbers = Numbers()
+    # Independent random streams: random series, SA, ELM, GNN seeds, candidate checks
     s_rand, s_sa, s_elm, s_gnn, s_chk = np.random.SeedSequence(cfg.FINAL_SEED).spawn(5)
     prices = {name: px for _, name, px in EXP08.universes()}
     D = {f: load_family(f) for f in FAMILIES}
@@ -705,17 +781,20 @@ def main(reuse=False):
     print("\n=================== nu: exhaustive, greedy, SA + ELM", flush=True)
     Q = nu_selectors(D, ctx, np.random.default_rng(s_sa), np.random.default_rng(s_elm))
     te = Q[Q.step >= TEST]
+    # The exhaustive minimum on the S&P 500 universes must be exp04's best basket
     wf = pd.read_csv(cfg.RESULTS / "exp04_walkforward.csv")
     best = wf[wf.basket == "best"].assign(universe=lambda d: "spx" + d.universe.astype(str)).set_index(["universe", "step"])
     q_spx = Q[Q.family == "spx"].set_index(["universe", "step"])
     same04 = float((q_spx.exh_assets == best.assets.reindex(q_spx.index)).mean())
     print(f"  exhaustive minimum = exp04's best basket in {100 * same04:.0f}% of the {len(q_spx)} S&P 500 queries")
     assert same04 == 1.0
+    # ELM check: does its 'far' call agree with the true gap on the test queries?
     tr = Q[Q.step < TEST]
     acc = float((te.elm_far == te.far).mean())
     print(f"  ELM training: {len(tr)} queries, greedy 'far' (> {cfg.FINAL_ELM_GAP}) in {int(tr.far.sum())}; on the test "
           f"queries: 'far' in {int(te.far.sum())} of {len(te)}, ELM says 'far' in {int(te.elm_far.sum())} (SA launched), "
           f"agreement {100 * acc:.0f}%")
+    # Per family: gaps of greedy and SA+ELM from the exhaustive nu, and the thesis macros
     for fam, g in te.groupby("family", sort=False):
         print(f"  {fam}: gap from the exhaustive nu, median [90th pct]: greedy {g.gap_greedy.median():.4f} "
               f"[{g.gap_greedy.quantile(0.9):.4f}], exact {100 * (g.gap_greedy < 1e-12).mean():.0f}%; SA+ELM "
@@ -736,6 +815,7 @@ def main(reuse=False):
     print("\n=================== exp10's ridge and LightGBM, refitted", flush=True)
     devs = {}
 
+    # Refit exp10's models per family; the gaps against its CSV go into devs
     def build10():
         parts = []
         for fam in FAMILIES:
@@ -755,6 +835,7 @@ def main(reuse=False):
     print("\n=================== exp19's restricted transfer model", flush=True)
     tdev = {}
 
+    # Rebuild the transfer model once, pick on both families, keep the gaps vs exp19
     def build_tr():
         model = transfer_model()
         parts = []
@@ -771,9 +852,11 @@ def main(reuse=False):
 
     t1 = time.perf_counter()
     print(f"\n=================== GNNs, retrained every {cfg.FINAL_GNN_EVERY} test steps", flush=True)
+    # P['seeds'] GNN seeds from their own stream, shared by every retraining
     seeds = [int(x) for x in s_gnn.generate_state(P["seeds"])]
     glogs = []
 
+    # GNN picks per family; the fit logs are collected in glogs
     def build_gnn():
         parts = []
         for fam in FAMILIES:
@@ -783,6 +866,7 @@ def main(reuse=False):
             glogs.append(lg)
         return pd.concat(parts, ignore_index=True)
     PG, hit = cached(f"gnn_picks_every{cfg.FINAL_GNN_EVERY}", reuse, build_gnn)
+    # Fit logs: saved next to freshly built picks, read back with cached ones
     if not hit:
         L = pd.concat(glogs, ignore_index=True)
         L.to_parquet(CACHE / f"gnn_logs_every{cfg.FINAL_GNN_EVERY}.parquet", index=False)
@@ -796,6 +880,7 @@ def main(reuse=False):
     t1 = time.perf_counter()
     print("\n=================== the common out-of-sample layer", flush=True)
     rng_r = np.random.default_rng(s_rand)
+    # Surrogate picks are exp08 rows; the nu-based supports come from Q
     picks = pd.concat([P10, PT, PG], ignore_index=True)
     rows, daily, rnd_daily, dev_lab, dev04 = [], {}, {}, 0.0, 0.0
     for fam in FAMILIES:
@@ -805,13 +890,16 @@ def main(reuse=False):
         for (u, s), c in ctx[fam].items():
             if s < TEST:
                 continue
+            # Only test steps are traded; the random reference also scales every variance
             ref, rd = drawn_reference(Dm, c, rng_r)
             rnd_daily.setdefault(fam, {}).setdefault(u, []).append(rd)
             rows.append(dict(family=fam, selector="random", universe=u, step=s, assets="", in_candidates=True,
                              var_is_rel=1.0, var_oos_rel=1.0, **ref))
+            # The support of every selector for this query
             q = qf.loc[(u, s)]
             sel_sup = {"nu_min": parse(q.exh_assets), "greedy": parse(q.greedy), "sa_elm": parse(q.sa_elm)}
             sel_sup.update({k: parse(Dm.assets.iloc[pk.loc[(k, u, s)]]) for k in SURROGATES})
+            # Support string -> exp08 row, to find a selected support among the candidates
             pos = {a: i for i, a in zip(c["rows"], Dm.assets.iloc[c["rows"]])}
             for sel, sup in sel_sup.items():
                 a = " ".join(map(str, sup))
@@ -824,6 +912,7 @@ def main(reuse=False):
                 else:                                       # outside: features from candidate_features
                     f, _ = candidate_features(c["X"][:c["t"]], sup[None])
                     m.update(half_life_is=f["half_life_is"][0], nu=f["nu"][0])
+                # nu_min on the S&P 500 must reproduce exp04's out-of-sample results
                 if fam == "spx" and sel == "nu_min":
                     b = best.loc[(u, s)]
                     dev04 = max(dev04, abs(m["oos_net_return"] - b.oos_net_return), abs(m["oos_sharpe"] - b.oos_sharpe))
@@ -832,8 +921,10 @@ def main(reuse=False):
                 daily.setdefault((fam, sel, u), []).append(d)
     T = pd.DataFrame(rows)
     T["cost_share"] = T.costs / T.gross_pnl.abs()
+    # The test steps' daily P&L joined into one contiguous walk-forward series
     daily = {k: np.concatenate(v) for k, v in daily.items()}
     rnd_daily = {f: {u: np.concatenate(v, axis=1) for u, v in d.items()} for f, d in rnd_daily.items()}
+    # FINAL_CHECK_N candidates recomputed from scratch, half per family
     rng_c = np.random.default_rng(s_chk)
     dev_f, dev_l, mm = check_candidates(D["spx"], ctx["spx"], rng_c, cfg.FINAL_CHECK_N // 2)
     dev_f2, dev_l2, mm2 = check_candidates(D["sector"], ctx["sector"], rng_c, cfg.FINAL_CHECK_N // 2)
@@ -842,6 +933,7 @@ def main(reuse=False):
           f"{max(dev_l, dev_l2):.1e}")
     print(f"  every selected exp08 candidate: labels recomputed with backtest.run, max gap {dev_lab:.1e}; "
           f"nu_min on the S&P 500 vs exp04's out-of-sample net return and Sharpe: max gap {dev04:.1e}")
+    # Share of the greedy and SA+ELM supports that are not exp08 candidates
     out_share = T[T.selector.isin(["greedy", "sa_elm"])].groupby("selector").in_candidates.apply(lambda x: 1 - x.mean())
     print(f"  supports outside exp08's candidates: " + ", ".join(f"{k} {100 * v:.0f}%" for k, v in out_share.items()))
     assert max(dev_f, dev_f2) < 1e-9 and mm + mm2 == 0 and max(dev_l, dev_l2, dev_lab, dev04) < 1e-9
@@ -849,6 +941,7 @@ def main(reuse=False):
     print(f"  ({(time.perf_counter() - t1) / 60:.1f} min)", flush=True)
 
     # ---- summaries
+    # Per family: table (a), the noise-filter table (c) and the equity curves
     eq, rnd_eq, dates, summ = {}, {}, {}, []
     for fam in FAMILIES:
         Tf = T[T.family == fam]
@@ -867,6 +960,7 @@ def main(reuse=False):
             print(f"  {r.selector:<13}{r.hl_is:7.2f}{r.var_is_rel:8.2f}{r.phi2_oos:9.3f}{r.hl_oos:8.1f}{r.net_total:+8.1f}"
                   f"{r.gross_total:+8.1f}{r.costs_total:8.1f}{r.sharpe:+8.2f}{100 * r.profit_share:5.0f}%"
                   f"{fmt(r.vs_numin_p)}{fmt(r.vs_random_p)}")
+            # LaTeX macros for this selector's row
             key = f"final_{fam}_{TAGS[r.selector]}"
             (numbers.set(f"{key}_hl_is", r.hl_is, 2).set(f"{key}_var_rel", r.var_is_rel, 2)
              .set(f"{key}_phi_oos", r.phi2_oos, 3).set(f"{key}_hl_oos", r.hl_oos, 1)
@@ -883,6 +977,7 @@ def main(reuse=False):
             g = Tf[Tf.selector == sel]
             print(f"  {sel:<13}{g.half_life_is.median():7.2f} -> {g.oos_half_life.median():6.1f}"
                   f"{(g.oos_half_life / g.half_life_is).median():8.1f}{g.var_is_rel.median():9.2f} -> {g.var_oos_rel.median():6.2f}")
+        # Equity: mean daily P&L over the universes, cumulated, in % of capital
         first = tstep(TEST)
         dates[fam] = prices[unis[0]].index[first:first + Tf.step.nunique() * cfg.T_OUT]
         eq[fam] = {sel: 100 * np.cumsum(np.mean([dl[(sel, u)] for u in unis], axis=0)) / cfg.CAPITAL
@@ -893,6 +988,7 @@ def main(reuse=False):
     t1 = time.perf_counter()
     print("\n=================== (d) near-zero variance", flush=True)
     V = variance_check()
+    # Median variance ratio per source and numerator, with the share below 1
     for (src, num), g in V.groupby(["source", "numerator"], sort=False):
         col = "top100_ratio" if src == "exp01" else "best_ratio"
         extra = f"; best alone {g.best_ratio.median():.2f}" if src == "exp01" else ""
@@ -905,6 +1001,7 @@ def main(reuse=False):
     print(f"  ({(time.perf_counter() - t1) / 60:.1f} min)", flush=True)
 
     numbers.set("final_gnn_every", cfg.FINAL_GNN_EVERY, 0)
+    # One CSV with the per-query rows, the summaries and the variance check
     out = pd.concat([T.assign(part="selection"), pd.concat(summ).assign(part="summary"), V], ignore_index=True)
     lead = ["part", "family", "selector", "universe", "step"]
     out = out[lead + [c for c in out.columns if c not in lead]]

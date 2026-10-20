@@ -73,6 +73,7 @@ def quintiles(y, sizes):
     return out
 
 
+# Ridge (alpha 1) on standardised features, NaN set to the mean; returns a scorer
 def fit_ridge(X, y):
     mu, sd = np.nanmean(X, axis=0), np.nanstd(X, axis=0)
     sd = np.where(np.isfinite(sd) & (sd > 0), sd, 1.0)
@@ -81,6 +82,7 @@ def fit_ridge(X, y):
     return lambda Z: model.predict(np.nan_to_num((Z - mu) / sd))
 
 
+# LightGBM lambdarank on the label's quintiles within each query; fixed params, no tuning
 def fit_lgbm(X, y, keys):
     sizes = blocks(keys)
     ds = lgb.Dataset(X, label=quintiles(y, sizes), group=sizes, feature_name=PREDICTORS)
@@ -92,10 +94,12 @@ def query_metrics(score, g, label, sign):
     score = np.where(np.isfinite(score), score, -np.inf)
     order = np.argsort(-score, kind="stable")
     phi2, sh = g.oos_phi2.to_numpy(), g.oos_sharpe.to_numpy()
+    # Economic: first pick and mean of the top 10 by score; median of the drawn candidates
     out = dict(first_phi2=phi2[order[0]], first_sharpe=sh[order[0]],
                top10_phi2=np.nanmean(phi2[order[:10]]), top10_sharpe=np.nanmean(sh[order[:10]]),
                random_median_phi2=np.nanmedian(phi2[g.drawn]),
                random_median_sharpe=np.nanmedian(sh[g.drawn]))
+    # Ranking metrics on the drawn candidates: Spearman, Kendall, ndscore, precision@K
     d = g.drawn.to_numpy()
     y, s = sign * g[label].to_numpy()[d], score[d]          # s: -inf where no score
     ok = np.isfinite(y)
@@ -109,6 +113,8 @@ def query_metrics(score, g, label, sign):
     return out
 
 
+# Growing window on one family: per test step s, fit on all earlier steps and score s;
+# returns (per-query metrics, LightGBM gains per step)
 def run_family(family, rng, log=print):
     df = load(family)
     steps, keys = df.step.to_numpy(), (df.step.astype(str) + "|" + df.universe).to_numpy()
@@ -123,16 +129,19 @@ def run_family(family, rng, log=print):
         for obj, (label, sign) in OBJECTIVES.items():
             y = sign * df[label].to_numpy()[:n_tr]
             ok = np.isfinite(y)
+            # Single feature: largest mean |Spearman| over past queries, with its sign
             past = qsp[(qsp.step <= s - 1) & (qsp.objective == obj)][PREDICTORS].mean()
             best = past.abs().idxmax()
             booster = fit_lgbm(X[:n_tr][ok], y[ok], keys[:n_tr][ok])
             imp.append(dict(family=family, objective=obj, step=s,
                             **dict(zip(PREDICTORS, booster.feature_importance("gain")))))
+            # Scores on the test rows, higher = better (nu enters with a minus sign)
             scores = {"random": rng.random(len(te)),
                       "nu": -test.nu.to_numpy(np.float64),
                       "single": np.sign(past[best]) * test[best].to_numpy(np.float64),
                       "ridge": fit_ridge(X[:n_tr][ok], y[ok])(X[te]),
                       "lgbm": booster.predict(X[te])}
+            # Metrics per query (one universe at step s), for every model
             for u, idx in test.groupby("universe", sort=True).indices.items():
                 g = test.iloc[idx]
                 for model, sc in scores.items():
@@ -143,6 +152,7 @@ def run_family(family, rng, log=print):
     return pd.DataFrame(rows), pd.DataFrame(imp)
 
 
+# "median [q1, q3]" text for the console tables
 def iqr(x):
     q1, q2, q3 = np.nanpercentile(x, [25, 50, 75])
     return f"{q2:+.3f} [{q1:+.3f}, {q3:+.3f}]"
@@ -150,6 +160,7 @@ def iqr(x):
 
 def main():
     t_start = time.perf_counter()
+    # Seeded stream for the random model's scores
     rng = np.random.default_rng([cfg.DIAG_SEED, 10])
     res, imps = [], []
     for family in ("spx", "sector", "noise"):
@@ -160,12 +171,14 @@ def main():
         print(f"{family}: {time.perf_counter() - t_f:.0f} s", flush=True)
     res = pd.concat(res, ignore_index=True)
     res.to_csv(cfg.RESULTS / "exp10_baselines.csv", index=False)
+    # LightGBM gain per feature, averaged over test steps, and its share of the total
     imp = pd.concat(imps, ignore_index=True)
     gain = imp.groupby(["family", "objective"])[PREDICTORS].mean()
     imp_long = gain.stack().rename("gain").reset_index().rename(columns={"level_2": "feature"})
     imp_long["share"] = imp_long.gain / imp_long.groupby(["family", "objective"]).gain.transform("sum")
     imp_long.to_csv(cfg.RESULTS / "exp10_importance.csv", index=False)
 
+    # Per family and objective: each model vs nu, paired Wilcoxon over test queries
     numbers = Numbers()
     pd.set_option("display.width", 200)
     for (family, obj), g in res.groupby(["family", "objective"], sort=False):
@@ -192,6 +205,7 @@ def main():
         print(f"\n{family}, objective {obj}: {len(nu)} test queries")
         print(pd.DataFrame(table).to_string(index=False, float_format=lambda x: f"{x:.3f}"))
 
+    # Economic view: first and top-10 picks vs the random median, median over queries
     econ = res.groupby(["family", "objective", "model"])[
         ["first_sharpe", "top10_sharpe", "first_phi2", "top10_phi2",
          "random_median_sharpe", "random_median_phi2"]].median()
@@ -203,6 +217,7 @@ def main():
         print(f"  {family:<6} {obj:<6} " + ", ".join(f"{f} {100 * s:.1f}%" for f, s in zip(top.feature, top.share)))
     numbers.write()
 
+    # Figure: per-query Spearman of each model, by family and objective
     use_thesis_style()
     fams, objs = ["spx", "sector", "noise"], list(OBJECTIVES)
     fig, axes = plt.subplots(len(fams), len(objs), figsize=(5.4, 6.0), sharey=True)

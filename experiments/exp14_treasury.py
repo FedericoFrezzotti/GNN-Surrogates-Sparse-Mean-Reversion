@@ -36,6 +36,7 @@ from src.simulate import random_walks
 from src.reporting import Numbers, use_thesis_style, save_figure, p_value, ACCENT, CLOUD, INK, MUTED
 
 
+# Import a sibling experiment script as a module, to reuse its functions
 def _load(name):
     path = pathlib.Path(__file__).with_name(f"{name}.py")
     spec = importlib.util.spec_from_file_location(name, path)
@@ -49,12 +50,14 @@ MEASURES = ("phi2", "vr10", "crossings", "df_t", "vol")
 K_TAGS = {5: "five", 3: "three"}
 
 
+# exp11's split-half measures (no Sharpe: no trading layer) for every basket row of B
 def measures(B):
     return {"phi2": phi2_rows(B), "vr10": variance_ratio(B, cfg.REL_VR_LAG),
             "crossings": EXP11.crossing_rate(B), "df_t": df_tstat(B),
             "vol": np.diff(B, axis=1).std(axis=1, ddof=1)}
 
 
+# Spearman on the pairs where both values are finite; NaN with fewer than 10 pairs
 def rho(a, b):
     ok = np.isfinite(a) & np.isfinite(b)
     return spearmanr(a[ok], b[ok]).statistic if ok.sum() >= 10 else np.nan
@@ -66,16 +69,19 @@ def walk(X, K, horizons, premise, tag):
     subsets = np.array(list(combinations(range(X.shape[1]), K)))
     rows = []
     for s, t in enumerate(range(cfg.T_IN, len(X) - cfg.T_OUT + 1, cfg.T_OUT), 1):
+        # nu and weights of every support on the in-sample levels; valid nu only
         S_in = X[t - cfg.T_IN:t]
         nu, W = support_nu(fit_var1(S_in), covariance(S_in), subsets)
         ok = np.isfinite(nu)
         sup, W, nu = subsets[ok], W[ok], nu[ok]
+        # Premise: Spearman(nu, phi2 over the next T_OUT days), min-nu percentile
         if premise:
             f2 = phi2_rows(basket(X[t:t + cfg.T_OUT], sup, W))
             best = int(np.argmin(nu))
             rows.append(dict(**tag, K=K, step=s, horizon=cfg.T_OUT, measure="premise",
                              value=rho(nu, f2), pct_best=percentile_of(f2[best:best + 1], f2),
                              n=len(sup)))
+        # Split-half Spearman of every measure on the two halves of [t, t + H)
         for H in horizons:
             if t + H > len(X):
                 continue
@@ -86,20 +92,24 @@ def walk(X, K, horizons, premise, tag):
     return rows
 
 
+# Median, 25th and 75th percentiles, ignoring NaN
 def q(x):
     return np.nanpercentile(x, [50, 25, 75])
 
 
 def main():
     t_start = time.perf_counter()
+    # Yield levels; the noise panels use the median daily std of the yield changes
     Y = load_yields()
     X = Y.values
     vol = float(np.median(np.diff(X, axis=0).std(axis=0, ddof=1)))
     print(f"yields: {Y.shape[1]} series {list(Y.columns)}, {len(Y)} days; noise vol {vol:.4f} pp/day")
 
+    # Real yields: K = 5 with the premise, then K = TSY_SMALL_K (stability only)
     rows = []
     for K, horizons, premise in ((5, cfg.REL_HORIZONS, True), (cfg.TSY_SMALL_K, cfg.TSY_SMALL_K_HORIZONS, False)):
         rows += walk(X, K, horizons, premise, dict(source="real", panel=0))
+    # Reference: independent random walks, same length, width, vol and median level
     rng = np.random.default_rng(cfg.TSY_SEED)
     for p in range(1, cfg.TSY_NOISE_PANELS + 1):
         Z = random_walks(len(X), X.shape[1], rng, vol=vol, drift=0.0, level=float(np.median(X)))
@@ -110,6 +120,7 @@ def main():
     df.to_csv(cfg.RESULTS / "exp14_treasury.csv", index=False)
     numbers = Numbers().set("tsy_series", Y.shape[1], 0).set("tsy_days", len(Y), 0)
 
+    # (a) Premise per source: quartiles over steps, sign test, best-nu percentile; macros
     print("\n(a) premise: Spearman(in-sample nu, out-of-sample phi2) per step, K = 5")
     for src, g in df[df.measure == "premise"].groupby("source", sort=False):
         m, lo, hi = q(g.value)
@@ -122,8 +133,10 @@ def main():
          .set(f"{key}_spearman_high_quartile", hi, 3).set(f"{key}_positive", 100 * share, 0)
          .set(f"{key}_sign_p", p_value(sp)).set(f"{key}_pct_best", pct, 0))
 
+    # Equity benchmark: exp11's median within-query Spearman per family, measure, horizon
     eq = pd.read_csv(cfg.RESULTS / "exp11_target_reliability.csv")
     eq = eq.groupby(["family", "measure", "horizon"]).r_within.median()
+    # (b)-(d) Split-half Spearman summarised over steps, by source, K, measure and H
     st = df[df.measure != "premise"]
     summ = st.groupby(["source", "K", "measure", "horizon"]).value.agg(
         median="median", q25=lambda x: x.quantile(0.25), q75=lambda x: x.quantile(0.75), queries="size")
@@ -142,12 +155,14 @@ def main():
             print(f"  {m:<10}{H:>4}  {r['median']:+.3f} [{r.q25:+.3f},{r.q75:+.3f}] "
                   f"{full:+.2f} {ceil:.2f}  {eq.get(('spx', m, H), np.nan):+.3f} "
                   f"{eq.get(('sector', m, H), np.nan):+.3f}  {nz:+9.3f}  {k3:+8.3f} {n3:+9.3f}")
+    # Macros for every source, K, measure and horizon
     for (src, K, m, H), r in summ.iterrows():
         key = f"tsy_{src}_{K_TAGS[K]}_{EXP11.TAGS[m]}_{EXP11.H_TAGS[H]}"
         numbers.set(f"{key}_within", r["median"], 3)
         numbers.set(f"{key}_full", EXP11.full_length(r["median"]), 3)
     numbers.write()
 
+    # Figure: split-half reliability, Treasury vs equities vs noise, one panel per H
     eq_q = pd.read_csv(cfg.RESULTS / "exp11_target_reliability.csv")
     use_thesis_style()
     groups = [("Treasury", ACCENT, "D"), ("S&P 500", INK, "o"), ("sectors", MUTED, "s"), ("noise", CLOUD, "^")]

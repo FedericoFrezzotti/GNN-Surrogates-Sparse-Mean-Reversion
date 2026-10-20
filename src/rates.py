@@ -20,10 +20,12 @@ import numpy as np
 import config as cfg
 from src import backtest
 
+# The rule's parameters (same names as in backtest) plus the DV01 and the cost in basis points.
 _PARAMS = ("Z_LOOKBACK", "Z_ENTRY", "Z_EXIT", "Z_STOP", "EXEC_DELAY", "RATES_DV01", "RATES_COST_BP")
 BP = 100.0                                         # basis points per percentage point
 
 
+# Same override mechanism as backtest._params.
 def _params(overrides):
     names = {n.lower() for n in _PARAMS}
     unknown = set(overrides) - names
@@ -32,6 +34,7 @@ def _params(overrides):
     return {n.lower(): overrides.get(n.lower(), getattr(cfg, n)) for n in _PARAMS}
 
 
+# The signal half of backtest.run, unchanged; self_test checks it against backtest.run.
 def positions(Y_in, Y_out, idx, weights, **overrides):
     """Executed state (+1 long, -1 short, 0 flat) at each close of Y_out, the
     stop flag of each execution, and the basket value w'y on the days of Y_out
@@ -47,9 +50,11 @@ def positions(Y_in, Y_out, idx, weights, **overrides):
         raise ValueError(f"Y_in has {len(Y_in)} rows, z_lookback needs {L}")
     w = np.asarray(weights, float)
     n = len(Y_out)
+    # Basket value over the L warm-up days and the traded block: the z of day t uses days up to t - 1.
     v = np.vstack([Y_in[-L:], Y_out])[:, list(idx)] @ w
     z = backtest.zscore(v, L)[L:]
     signal, stopped = backtest._signal_states(z, p["z_entry"], p["z_exit"], p["z_stop"])
+    # Execution D closes after the signal and liquidation at the last close, as in backtest.run.
     held, stop_exec = np.zeros(n, int), np.zeros(n, bool)
     if D < n:
         held[D:] = signal[:n - D]
@@ -59,6 +64,7 @@ def positions(Y_in, Y_out, idx, weights, **overrides):
     return held, stop_exec, v[L:]
 
 
+# The P&L half: DV01 x change of the basket in basis points; no carry, roll-down or financing.
 def run(Y_in, Y_out, idx, weights, **overrides):
     """Trade one basket of yields over Y_out (Y_in only warms up z).
 
@@ -71,14 +77,17 @@ def run(Y_in, Y_out, idx, weights, **overrides):
     p = _params(overrides)
     w = np.asarray(weights, float)
     held, stop_exec, v = positions(Y_in, Y_out, idx, w, **overrides)
+    # Basket value in basis points; one execution costs RATES_COST_BP bp on the DV01 of every leg.
     b = BP * v
     dv01 = float(p["rates_dv01"])
     per_exec = float(p["rates_cost_bp"]) * dv01 * np.abs(w).sum()   # every leg, one execution
     n = len(b)
     daily = np.zeros(n)
+    # The position held at close t - 1 earns DV01 x (b_t - b_{t-1}) on day t.
     if n > 1:
         daily[1:] = held[:-1] * dv01 * np.diff(b)
     cost_t = np.abs(np.diff(np.concatenate([[0], held]))) * per_exec  # open or close: 1, flip: 2
+    # Round trips rebuilt from the changes of state, with their gross and net P&L.
     trades, prev = [], 0
     for t in np.flatnonzero(np.diff(np.concatenate([[0], held])) != 0).tolist():
         if prev != 0:
@@ -101,6 +110,7 @@ def run(Y_in, Y_out, idx, weights, **overrides):
                 daily_net_pnl=daily_net, held=held, trades=trades)
 
 
+# The reference for self_test: what backtest.run would hold on the same yields.
 def backtest_positions(Y_in, Y_out, idx, weights, **overrides):
     """The executed state of backtest.run on the same series (levels, no
     logarithm), read back from its trade log. Prices of zero only spoil its
@@ -114,6 +124,7 @@ def backtest_positions(Y_in, Y_out, idx, weights, **overrides):
     return held, stops
 
 
+# Three identities that must hold to rounding: cost per round trip, daily sums, gross - costs.
 def _accounting_error(r, w):
     """Recompute the P&L from the trade log, independently of run()."""
     per_exec = cfg.RATES_COST_BP * cfg.RATES_DV01 * np.abs(w).sum()
@@ -123,6 +134,7 @@ def _accounting_error(r, w):
                abs(r["daily_net_pnl"].sum() + r["costs"] - gross))
 
 
+# Run after any change to this module or to the signal code of backtest.
 def self_test(seed=73, n_sims=2000, k=5, vol_bp=5.0, phi=0.8, level=3.0):
     """Checks on simulated yields (percent; Z_LOOKBACK warm-up days, then T_OUT
     trading days). Returns the numbers and a pass flag per check:
@@ -144,6 +156,7 @@ def self_test(seed=73, n_sims=2000, k=5, vol_bp=5.0, phi=0.8, level=3.0):
     for kind in ("signal", "noise"):
         gross, net, costs, trades = (np.empty(n_sims) for _ in range(4))
         for i in range(n_sims):
+            # signal: one AR(1) yield in bp around `level` percent; noise: k random walks, random weights.
             if kind == "signal":
                 u = np.empty(L + T)
                 u[0] = rng.normal(0, vol_bp / np.sqrt(1 - phi ** 2))
@@ -156,6 +169,7 @@ def self_test(seed=73, n_sims=2000, k=5, vol_bp=5.0, phi=0.8, level=3.0):
                 w /= np.linalg.norm(w)
             idx = list(range(Y.shape[1]))
             r = run(Y[:L], Y[L:], idx, w)
+            # Day-by-day comparison with backtest.run: positions and stop flags must coincide.
             held_bt, stops_bt = backtest_positions(Y[:L], Y[L:], idx, w)
             mismatch += int(np.sum(held_bt != r["held"])) + int(stops_bt != [tr["stop"] for tr in r["trades"]])
             err = max(err, _accounting_error(r, w))

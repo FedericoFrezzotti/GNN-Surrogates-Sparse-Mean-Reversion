@@ -56,6 +56,7 @@ from src.simulate import planted_regimes
 from src.reporting import Numbers, use_thesis_style, save_figure, p_value, ACCENT, CLOUD, INK, MUTED
 
 
+# Import a sibling experiment script as a module, to reuse its functions
 def _load(name):
     path = pathlib.Path(__file__).with_name(f"{name}.py")
     spec = importlib.util.spec_from_file_location(name, path)
@@ -65,8 +66,10 @@ def _load(name):
 
 
 EXP10 = _load("exp10_baselines")             # PREDICTORS, fit_ridge, blocks, quintiles
+# exp10's predictors; NOPREV drops the two that look at the previous window
 PRED = EXP10.PREDICTORS
 NOPREV = [f for f in PRED if not f.startswith("prev_")]
+# Scores in table order; the tags build the macro names
 MODELS = ("nu", "nu375", "prev_phi2", "single", "ridge", "lgbm", "lgbm_noprev",
           "ridge_h250", "lgbm_h250", "ridge_h500", "lgbm_h500",
           "ridge_truth", "lgbm_truth", "oracle")
@@ -76,42 +79,52 @@ MODEL_TAGS = {"nu": "nu", "nu375": "nulong", "prev_phi2": "prevphi", "single": "
               "lgbm_truth": "lgbmtruth", "oracle": "oracle"}
 H_TAGS = {125: "halfyear", 250: "year", 500: "twoyears"}
 LEVEL_TAGS = {"250": "short", "1000": "long", "none": "permanent"}
+# Origins of the randomly drawn candidates: the Spearman and random medians use only these
 DRAWN = ("random", "random+top")
+# The dataset and the two caches used by --evaluate-only
 DATA = cfg.RESULTS / "exp17_sim_dataset.parquet"
 NU375 = cfg.RESULTS / "exp17_nu375.parquet"
 LABELS_LONG = cfg.RESULTS / "exp17_labels_long.parquet"
 PREV_WINDOW = cfg.T_IN + cfg.T_OUT                # the days the prev_ features see
 
 
+# Label of a persistence level: the regime length as a string, "none" for one regime
 def level_name(L):
     return "none" if L is None else str(L)
 
 
+# Simulated dataset: every candidate of every step of every universe and level,
+# streamed to DATA one step at a time
 def build():
     subsets = np.array(list(combinations(range(cfg.N_ASSETS), cfg.K)))
     position = {tuple(r): i for i, r in enumerate(subsets.tolist())}
     length = cfg.T_IN + cfg.T_OUT * cfg.SIMSUR_STEPS
     starts = list(range(cfg.T_IN, length - cfg.T_OUT + 1, cfg.T_OUT))
     writer = None
+    # One SeedSequence per level, split into train, test and candidate streams
     for L, seq in zip(cfg.SIMSUR_LEVELS, np.random.SeedSequence(cfg.SIMSUR_SEED).spawn(len(cfg.SIMSUR_LEVELS))):
         rng_train, rng_test, rng_cand = (np.random.default_rng(x) for x in seq.spawn(3))
         for split, rng_u, n_u in (("train", rng_train, cfg.SIMSUR_TRAIN), ("test", rng_test, cfg.SIMSUR_TEST)):
             for u in range(1, n_u + 1):
                 t_u = time.perf_counter()
+                # Log-uniform half-life; the planted support changes by regime
                 hl = float(np.exp(rng_u.uniform(*np.log(cfg.SIMSUR_HALF_LIFE))))
                 X, regime, S_day, _ = planted_regimes(cfg.N_ASSETS, cfg.K, length, hl, L, rng_u)
                 for s, t in enumerate(starts, 1):
                     S_in = X[t - cfg.T_IN:t]
                     nu, _ = support_nu(fit_var1(S_in), covariance(S_in), subsets)
                     order = np.argsort(np.where(np.isfinite(nu), nu, np.inf), kind="stable")
+                    # Rank by nu, among all supports, of the support active on day t
                     p = position[tuple(S_day[t].tolist())]
                     rank_all = int(np.flatnonzero(order == p)[0]) + 1
+                    # Candidates: random valid, best by nu, and the planted support
                     rand = rng_cand.choice(np.flatnonzero(np.isfinite(nu)), cfg.SIMSUR_RANDOM, replace=False)
                     top = order[:cfg.SIMSUR_TOP]
                     cand = np.union1d(np.union1d(rand, top), [p])
                     in_r, in_t = np.isin(cand, rand), np.isin(cand, top)
                     origin = np.where(in_r & in_t, "random+top",
                                       np.where(in_r, "random", np.where(in_t, "top", "planted")))
+                    # Features on data before t; label = phi2 over the next T_OUT days
                     f, W = candidate_features(X[:t], subsets[cand])
                     df = pd.DataFrame({
                         "level": level_name(L), "split": split, "universe": u, "half_life": hl,
@@ -120,6 +133,7 @@ def build():
                         "origin": origin, "is_planted": cand == p, "planted_rank_all": rank_all,
                         **{k: f[k].astype(np.float32) for k in FEATURES},
                         "oos_phi2": phi2_rows(basket(X[t:t + cfg.T_OUT], subsets[cand], W))})
+                    # Append to the parquet file; the first table fixes the schema
                     table = pa.Table.from_pandas(df, preserve_index=False)
                     if writer is None:
                         writer = pq.ParquetWriter(DATA, table.schema)
@@ -145,6 +159,7 @@ def regenerate(split):
     return out
 
 
+# Only the test universes: {(level, universe): (half-life, X, regime, S_day)}
 def test_universes():
     return regenerate("test")
 
@@ -160,6 +175,7 @@ def long_labels_table():
     D = pq.read_table(DATA, columns=cols).to_pandas()
     dev32 = dev64 = 0.0
     frames = []
+    # Rebuild every universe, check it against the dataset, recompute its labels
     for split in ("train", "test"):
         for (lvl, u), (hl, X, regime, S_day) in regenerate(split).items():
             Du = D[(D.level == lvl) & (D.split == split) & (D.universe == u)]
@@ -168,10 +184,12 @@ def long_labels_table():
                 t = cfg.T_IN + (s - 1) * cfg.T_OUT
                 sup = np.array(g.assets.str.split(" ", expand=True).astype(np.int64))
                 assert g.assets[g.is_planted].iloc[0] == " ".join(map(str, S_day[t])), (split, lvl, u, s)
+                # Same weights; phi2 at T_OUT and each longer horizon (NaN past the end)
                 S_in = X[t - cfg.T_IN:t]
                 W = support_nu(fit_var1(S_in), covariance(S_in), sup)[1]
                 lab = {H: (phi2_rows(basket(X[t:t + H], sup, W)) if t + H <= len(X) else np.full(len(sup), np.nan))
                        for H in (cfg.T_OUT, *cfg.SIMSUR_LONG_HORIZONS)}
+                # Largest gap to the stored label at T_OUT, in float32 and in float64
                 stored = g.oos_phi2.to_numpy()
                 dev32 = max(dev32, float(np.nanmax(np.abs(lab[cfg.T_OUT].astype(np.float32) - stored.astype(np.float32)))))
                 dev64 = max(dev64, float(np.nanmax(np.abs(lab[cfg.T_OUT] - stored))))
@@ -180,6 +198,7 @@ def long_labels_table():
                                             **{f"oos_phi2_{H}": lab[H] for H in cfg.SIMSUR_LONG_HORIZONS}}))
     print(f"  label check at {cfg.T_OUT} days: max |phi2 - stored oos_phi2| = {dev32:.1e} in float32, "
           f"{dev64:.1e} in float64; half-lives and planted supports identical")
+    # Cache only if the stored label is reproduced exactly (at float32 precision)
     if dev32 > 0:
         print("  the regenerated label does NOT reproduce oos_phi2: longer labels skipped")
         return None
@@ -205,16 +224,19 @@ def nu375_table():
             t = cfg.T_IN + (s - 1) * cfg.T_OUT
             sup = np.array(g.assets.str.split(" ", expand=True).astype(np.int64))
             assert g.assets[g.is_planted].iloc[0] == " ".join(map(str, S_day[t])), (lvl, u, s, "planted")
+            # Regeneration check: nu on T_IN days must give back the stored nu
             S_in = X[t - cfg.T_IN:t]
             nu250 = support_nu(fit_var1(S_in), covariance(S_in), sup)[0]
             stored = g.nu.to_numpy()
             dev32 = max(dev32, float(np.nanmax(np.abs(nu250.astype(np.float32) - stored))))
             dev64 = max(dev64, float(np.nanmax(np.abs(nu250 - stored.astype(np.float64)))))
+            # nu on the PREV_WINDOW days before t; NaN where t is too early (step 1)
             if t >= PREV_WINDOW:
                 S_long = X[t - PREV_WINDOW:t]
                 nu375 = support_nu(fit_var1(S_long), covariance(S_long), sup)[0]
             else:
                 nu375 = np.full(len(sup), np.nan)
+            # Regimes in sample, days of the active regime in sample, its share after t
             window = regime[t - cfg.T_IN:t]
             frames.append(pd.DataFrame({
                 "level": lvl, "universe": u, "step": s, "assets": g.assets.to_numpy(), "nu375": nu375,
@@ -232,6 +254,7 @@ def nu375_table():
 
 
 # ---------------------------------------------------------------- models
+# exp10.fit_lgbm with explicit feature names: lambdarank on within-query quintiles of y
 def fit_lgbm(X, y, keys, names):
     sizes = EXP10.blocks(keys)
     ds = lgb.Dataset(X, label=EXP10.quintiles(y, sizes), group=sizes, feature_name=list(names))
@@ -256,11 +279,14 @@ def ridge_coefficients(X, y):
     return pd.Series(model.coef_, index=PRED), (lambda Z: model.predict(np.nan_to_num((Z - mu) / sd)))
 
 
+# Spearman on the pairs where both values are finite; NaN with fewer than 10 pairs
 def rho(a, b):
     ok = np.isfinite(a) & np.isfinite(b)
     return spearmanr(a[ok], b[ok]).statistic if ok.sum() >= 10 else np.nan
 
 
+# One query: rank of the planted support (ties at mid-rank), top 1 / top 10, Spearman
+# with -phi2 on the drawn candidates, and the phi2 of the first pick
 def query_metrics(sc, g):
     sc = np.where(np.isfinite(sc), sc, -np.inf)              # missing scores rank last
     phi = g.oos_phi2.to_numpy()
@@ -273,8 +299,11 @@ def query_metrics(sc, g):
                 candidates=len(g))
 
 
+# Train every model on one level's training universes and score its test queries;
+# returns per-query metrics, diagnostics, and the level's full dataset
 def evaluate(lvl, extra, labels):
     D = pq.read_table(DATA, filters=[("level", "=", lvl)]).to_pandas()
+    # Training rows in query order; test queries from step 2, plus nu375 and longer labels
     tr = D[D.split == "train"].sort_values(["universe", "step"], kind="stable").reset_index(drop=True)
     te = D[(D.split == "test") & (D.step >= 2)]
     if extra is not None:
@@ -285,23 +314,28 @@ def evaluate(lvl, extra, labels):
         on = ["universe", "step", "assets"]
         tr = tr.merge(lab[lab.split == "train"].drop(columns="split"), on=on, how="left", validate="one_to_one")
         te = te.merge(lab[lab.split == "test"].drop(columns="split"), on=on, how="left", validate="one_to_one")
+    # Training target: minus phi2 (higher = better); one query = one universe and step
     y = -tr.oos_phi2.to_numpy()
     ok = np.isfinite(y)
     keys = (tr.universe * 1000 + tr.step).to_numpy()
     Xtr = tr[PRED].to_numpy(np.float32)
+    # Single feature: largest mean |Spearman| with -phi2 on the drawn training rows
     drawn = tr[tr.origin.isin(DRAWN)]
     sp = pd.DataFrame([g[PRED].corrwith(-g.oos_phi2, method="spearman")
                        for _, g in drawn.groupby(["universe", "step"])])
     best = sp.mean().abs().idxmax()
     sign = np.sign(sp.mean()[best])
+    # Models on the T_OUT label; ridge_copy = same ridge, refit to read its coefficients
     ridge = EXP10.fit_ridge(Xtr[ok], y[ok])
     coef, ridge_copy = ridge_coefficients(Xtr[ok], y[ok])
     lgbm = fit_lgbm(Xtr[ok], y[ok], keys[ok], PRED)
     lgbm_np = fit_lgbm(tr[NOPREV].to_numpy(np.float32)[ok], y[ok], keys[ok], NOPREV)
+    # Models trained on the truth (is_planted) instead of the noisy phi2 label
     planted = tr.is_planted.to_numpy()
     ridge_truth = EXP10.fit_ridge(Xtr, planted.astype(float))
     truth_obj = "lambdarank"
     lgbm_truth = fit_lgbm_truth(Xtr, planted, keys, truth_obj)
+    # If lambdarank on 1/0 is constant inside most test queries, refit it as binary
     groups = list(te.groupby(["universe", "step"], sort=True))
     flat = np.mean([np.ptp(lgbm_truth.predict(g[PRED].to_numpy(np.float32))) == 0 for _, g in groups])
     if flat > 0.5:                                         # degenerate: constant inside the queries
@@ -314,6 +348,7 @@ def evaluate(lvl, extra, labels):
             continue
         yH = -tr[col].to_numpy()
         okH = np.isfinite(yH)
+        # Training rows lost because the longer label runs past the end of the data
         lost[H] = (int(ok.sum() - okH.sum()), int(ok.sum()))
         long_models[f"ridge_h{H}"] = EXP10.fit_ridge(Xtr[okH], yH[okH])
         long_models[f"lgbm_h{H}"] = fit_lgbm(Xtr[okH], yH[okH], keys[okH], PRED).predict
@@ -333,11 +368,13 @@ def evaluate(lvl, extra, labels):
             rank.append(1 + np.sum(others < v[pl]))
         noise[H] = (np.median(share), np.median(rank), len(share))
     gain = pd.Series(lgbm.feature_importance("gain"), index=PRED)
+    # Score every test query with every model; a model not fitted gets NaN scores
     rows, prev_rho = [], []
     for (u, s), g in groups:
         Xg = g[PRED].to_numpy(np.float32)
         r_sc = ridge(Xg)
         assert np.allclose(r_sc, ridge_copy(Xg)), "ridge replica differs"
+        # How closely the ridge score tracks prev_oos_phi2 inside the query
         prev_rho.append(rho(r_sc, g.prev_oos_phi2.to_numpy(np.float64)))
         scores = {"nu": -g.nu.to_numpy(np.float64),
                   "nu375": -g.nu375.to_numpy(np.float64) if "nu375" in g else np.full(len(g), np.nan),
@@ -353,6 +390,7 @@ def evaluate(lvl, extra, labels):
                 scores[m] = np.full(len(g), np.nan)
             rows.append(dict(level=lvl, model=m, universe=u, step=s,
                              single_feature=best if m == "single" else "", **query_metrics(scores[m], g)))
+    # Diagnostics printed by main()
     info = dict(gain=gain / gain.sum(), coef=coef, truth_objective=truth_obj, truth_flat_share=flat,
                 ridge_prev_rho=np.array(prev_rho),
                 ridge_prev_rho_pooled=rho(ridge(te[PRED].to_numpy(np.float32)), te.prev_oos_phi2.to_numpy(np.float64)),
@@ -362,6 +400,8 @@ def evaluate(lvl, extra, labels):
     return pd.DataFrame(rows), info, D
 
 
+# Sanity checks per level: one planted support per universe when it never changes, and
+# the planted support's out-of-sample phi2 against the random median
 def controls(lvl, D):
     pl = D[D.is_planted]
     if lvl == "none":
@@ -378,10 +418,12 @@ def controls(lvl, D):
 
 def main(evaluate_only=False):
     t0 = time.perf_counter()
+    # Build the dataset unless --evaluate-only finds it already on disk
     if not (evaluate_only and DATA.exists()):
         build()
         print(f"dataset: {DATA.stat().st_size / 2 ** 20:.0f} MB, {(time.perf_counter() - t0) / 60:.1f} min", flush=True)
     t1 = time.perf_counter()
+    # Cached extras: nu375 (test universes) and the longer labels (train and test)
     print("\nnu on the 375 days before t (test universes regenerated from their seeds)")
     extra = nu375_table()
     print(f"  ({(time.perf_counter() - t1) / 60:.1f} min)", flush=True)
@@ -391,6 +433,7 @@ def main(evaluate_only=False):
     print(f"  ({(time.perf_counter() - t2) / 60:.1f} min)", flush=True)
     res, infos = [], {}
     numbers = Numbers()
+    # Evaluate each persistence level, printing its controls
     print("\ncontrols")
     for L in cfg.SIMSUR_LEVELS:
         lvl = level_name(L)
@@ -411,6 +454,7 @@ def main(evaluate_only=False):
         res[col] = [pv.get((l, m), np.nan) for l, m in zip(res.level, res.model)]
     res.to_csv(cfg.RESULTS / "exp17_sim_surrogate.csv", index=False)
 
+    # Main table and macros, per level and model
     print("\nper level and model (test universes, steps >= 2): planted support ranked first / in the "
           "top 10 among the candidates; Wilcoxon on its rank, paired by query, against nu and nu375")
     print(f"  {'level':<6}{'model':<13}{'top 1':>7}{'top 10':>8}{'median rank':>12}{'Spearman':>10}"
@@ -433,6 +477,7 @@ def main(evaluate_only=False):
     print(f"  ({int(summ.queries.iloc[0])} test queries per level and model; 'oracle' is the order by "
           "realized phi2 out of sample: it measures the noise of the label, not an upper bound)")
 
+    # nu's rank of the planted support among all supports, not just the candidates
     print("\nnu: rank of the planted support among all "
           f"{len(list(combinations(range(cfg.N_ASSETS), cfg.K)))} supports, median over test queries")
     for lvl, g in res[res.model == "nu"].groupby("level", sort=False):
@@ -440,6 +485,7 @@ def main(evaluate_only=False):
               f"(found first in {100 * np.mean(g.planted_rank_all == 1):.0f}%)")
         numbers.set(f"simsur_{LEVEL_TAGS[lvl]}_nu_rank_all", g.planted_rank_all.median(), 0)
 
+    # Diagnostics per level: what the models lean on and how the regimes sit around t
     print("\nper level: missing values, ridge vs prev_oos_phi2, ridge coefficients, LightGBM on the truth")
     for lvl, inf in infos.items():
         top = inf["coef"].reindex(inf["coef"].abs().sort_values(ascending=False).index).head(5)
@@ -459,6 +505,7 @@ def main(evaluate_only=False):
                   f"(< half in {100 * np.mean(q.planted_days_in_sample < cfg.T_IN / 2):.0f}%), "
                   f"active on {100 * q.planted_share_out.median():.0f}% of the out-of-sample days (median)")
         numbers.set(f"simsur_{LEVEL_TAGS[lvl]}_ridge_prev_spearman", np.nanmedian(inf["ridge_prev_rho"]), 3)
+    # Label noise: candidates beating the planted support on realized phi2, by horizon
     print("\nlabel noise by horizon, test queries where the label exists: median share of the other "
           "candidates whose realized phi2 is lower than the planted support's, and its median rank in that order")
     for lvl, inf in infos.items():
@@ -477,6 +524,7 @@ def main(evaluate_only=False):
         f"{lvl}: {g.single_feature.iloc[0]}" for lvl, g in res[res.model == "single"].groupby("level", sort=False)))
     numbers.write()
 
+    # Figure: share of test queries with the planted support first, vs regime length
     use_thesis_style()
     levels = [level_name(L) for L in cfg.SIMSUR_LEVELS]
     xs = np.arange(len(levels))

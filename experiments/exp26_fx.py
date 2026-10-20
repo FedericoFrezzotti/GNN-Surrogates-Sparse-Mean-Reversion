@@ -48,6 +48,7 @@ from src.diagnostics import sign_test
 from src.reporting import Numbers, use_thesis_style, save_figure, p_value, ACCENT, CLOUD, INK, MUTED
 
 
+# Import a sibling experiment script as a module, to reuse its functions
 def _load(name):
     path = pathlib.Path(__file__).with_name(f"{name}.py")
     spec = importlib.util.spec_from_file_location(name, path)
@@ -56,18 +57,22 @@ def _load(name):
     return mod
 
 
+# Earlier experiments reused here
 EXP04 = _load("exp04_walkforward")           # sharpe
 EXP14 = _load("exp14_treasury")              # walk (premise)
+# The *_TAGS spell universes and criteria without digits or underscores, for macro keys
 R = cfg.WF_RANDOM
 CRITERIA = ("nu_min", "min_var")
 U_TAGS = {"U1": "uone", "U2": "utwo", "U3": "uthree"}
 C_TAGS = {"nu_min": "numin", "min_var": "minvar", "random": "random"}
 CLASSES = ("inside", "outside", "across")
+# The day the SNB dropped the CHF floor: its P&L is reported in (d)
 SNB_EXIT = pd.Timestamp("2015-01-15")
 NOTE = ("ECB rates are reference rates fixed once a day, not executable prices: the trading numbers are a "
         "description of the baskets, not a strategy.")
 
 
+# Decision days t of the walk-forward: a full T_IN behind, consecutive T_OUT windows ahead
 def steps(n):
     return list(range(cfg.T_IN, n - cfg.T_OUT + 1, cfg.T_OUT))
 
@@ -105,6 +110,7 @@ def trade(S_in, S_out, sup, w):
     """backtest.run with exp04's settings, plus the notional traded (every
     execution, every leg) from the trade log: break-even cost = gross / notional."""
     r = backtest.run(S_in, S_out, sup, w)
+    # Notional of every execution: shares sized at entry, valued at entry and at exit
     P = np.exp(S_out[:, sup])
     unit = cfg.CAPITAL * w / np.abs(w).sum()
     notional = 0.0
@@ -119,24 +125,29 @@ def walk_universe(name, X, rng, n_steps=None):
     """Every step of one universe: both criteria and the random supports."""
     cols, dates = list(X.columns), X.index
     V = X.values
+    # Every K-subset of the universe, and the constrained currencies present in it
     subsets = np.array(list(combinations(range(len(cols)), cfg.K)))
     pairs = [c for c in cfg.FX_PAIRS if c in cols]
     rows, daily = [], {}
     for s, t in enumerate(steps(len(V))[:n_steps], 1):
+        # In sample: VAR(1) and Gamma_0, then nu and minimum variance on every support
         S_in, S_out = V[t - cfg.T_IN:t], V[t:t + cfg.T_OUT]
         A, G = fit_var1(S_in), covariance(S_in)
         nu, Wn = support_nu(A, G, subsets)
         lam, Wv = min_variance(G, subsets)
+        # Random supports with finite nu: their medians are the reference of the step
         valid = np.flatnonzero(np.isfinite(nu))
         rand = rng.choice(valid, R, replace=False)
         ref = [describe(S_in, S_out, subsets[i], Wn[i]) for i in rand]
         med = {k: float(np.median([d[k] for d in ref])) for k in ref[0]}
         base = dict(universe=name, step=s, start=str(dates[t].date()), oos_end=str(dates[t + cfg.T_OUT - 1].date()),
                     **{f"class_{c}": window_class(dates, t, cfg.FX_PAIRS[c]) for c in pairs})
+        # The basket of each criterion: recovery, persistence and trading out of sample
         picks = {"nu_min": (int(valid[np.argmin(nu[valid])]), Wn), "min_var": (int(np.argmin(lam)), Wv)}
         for crit, (i, W) in picks.items():
             sup, w = subsets[i], W[i]
             names = [cols[j] for j in sup]
+            # Share of the absolute weight carried by currency c and EUR together
             share = lambda c: (np.abs(w[names.index(c)]) + np.abs(w[names.index("EUR")])) / np.abs(w).sum()
             m, r = trade(S_in, S_out, sup, w)
             d = describe(S_in, S_out, sup, w)
@@ -148,10 +159,12 @@ def walk_universe(name, X, rng, n_steps=None):
                              **d, var_is_rel=d["var_is"] / med["var_is"], var_oos_rel=d["var_oos"] / med["var_oos"],
                              **m))
             daily.setdefault(crit, []).append(r["daily_net_pnl"])
+            # SNB exit in the OOS window, CHF in the basket: that day's P&L, position held
             if dates[t] <= SNB_EXIT <= dates[t + cfg.T_OUT - 1] and "CHF" in names:
                 k = int(np.flatnonzero(dates[t:t + cfg.T_OUT] == SNB_EXIT)[0]) if SNB_EXIT in dates else None
                 rows[-1].update(snb_day_pnl=r["daily_net_pnl"][k] if k is not None else np.nan,
                                 snb_held=int(np.any([tr["entry"] < k <= tr["exit"] for tr in r["trades"]])) if k else 0)
+        # Random row: medians over the draws, with every draw kept for the totals of (d)
         tr_rows = [trade(S_in, S_out, subsets[i], Wn[i])[0] for i in rand]
         rows.append(dict(**base, selector="random", assets="", **med, var_is_rel=1.0, var_oos_rel=1.0,
                          **{k: float(np.median([x[k] for x in tr_rows])) for k in tr_rows[0]},
@@ -164,6 +177,7 @@ def premise(name, X, rng, n_steps=None):
     """exp14's walk (premise only) on the universe and on noise panels of the same size."""
     V = X.values[: (cfg.T_IN + cfg.T_OUT * n_steps) if n_steps else None]
     rows = EXP14.walk(V, cfg.K, (), True, dict(source="real", panel=0, universe=name))
+    # Noise panels: driftless random walks with the real series' median daily volatility
     vol = float(np.median(np.diff(V, axis=0).std(axis=0, ddof=1)))
     for p in range(1, cfg.FX_NOISE_PANELS + 1):
         Z = random_walks(len(V), V.shape[1], rng, vol=vol, drift=0.0, level=float(np.median(V)))
@@ -171,6 +185,7 @@ def premise(name, X, rng, n_steps=None):
     return pd.DataFrame(rows)
 
 
+# Each known pair and the universe it is studied in (CHF and CZK in U2, without DKK)
 PAIR_ROWS = (("DKK", "U1"), ("CHF", "U2"), ("CZK", "U2"))
 
 
@@ -185,6 +200,7 @@ def pair_diagnostics(unis):
         cols, V, dates = list(X.columns), X.values, X.index
         subsets = np.array(list(combinations(range(len(cols)), cfg.K)))
         a, b = cols.index(c), cols.index("EUR")
+        # Supports that hold both the currency and EUR
         has = (subsets == a).any(axis=1) & (subsets == b).any(axis=1)
         for s, t in enumerate(steps(len(V)), 1):
             S_in, S_out = V[t - cfg.T_IN:t], V[t:t + cfg.T_OUT]
@@ -202,6 +218,7 @@ def pair_diagnostics(unis):
     return pd.DataFrame(rows)
 
 
+# Print part (e), medians by pair and class of step, and store them as macros
 def report_pairs(Pd, numbers):
     print("\n(e) the known pairs alone: the spread log P_a - log P_EUR; phi2 and half-life in sample -> out of sample, "
           "sd of its daily changes in bp; the lowest nu among the supports that hold the pair, its rank among all the "
@@ -225,6 +242,7 @@ def figure(W, dates_by_step):
     use_thesis_style()
     rows = [("DKK", "U1", "DKK-EUR (U1)"), ("CHF", "U2", "CHF-EUR (U2)"), ("CZK", "U2", "CZK-EUR (U2)")]
     fig, ax = plt.subplots(figsize=(5.4, 2.4))
+    # Band: constraint in force (whole walk if no dates); markers: picks holding the pair
     for y, (c, u, label) in enumerate(rows):
         lo, hi = cfg.FX_PAIRS[c]
         x0 = pd.Timestamp(lo) if lo else dates_by_step[0]
@@ -246,9 +264,11 @@ def figure(W, dates_by_step):
     return save_figure(fig, "fx_pegs")
 
 
+# The whole experiment; trial=True times three steps of each universe and writes nothing
 def main(trial=False):
     t0 = time.perf_counter()
     numbers = Numbers()
+    # Self-test of the ECB loader, then the data and the currencies left out
     st = ecb_fx_self_test()
     print("data_io.ecb_fx_self_test: " + ", ".join(f"{k} {v}" for k, v in st.items()))
     assert all(v for k, v in st.items() if k.endswith("_ok")), st
@@ -258,16 +278,19 @@ def main(trial=False):
     print("excluded:")
     for c, why in d["excluded"].items():
         print(f"  {c:<4} {why}")
+    # Cross-rate identity: log P_DKK - log P_EUR must equal -log of the ECB's EUR/DKK rate
     dev = float(np.max(np.abs(X["DKK"] - X["EUR"] + np.log(d["rates"]["DKK"]))))
     print(f"check: max |log P_DKK - log P_EUR + log EURDKK| = {dev:.1e}")
     print(NOTE)
     numbers.set("fx_days", len(X), 0).set("fx_assets", X.shape[1], 0).set("fx_dkk_identity", dev, 1)
     numbers.set("fx_first_day", str(X.index[0].date())).set("fx_last_day", str(X.index[-1].date()))
+    # Seed streams for the walks and for the noise panels, one child per universe
     s_walk, s_noise = np.random.SeedSequence(cfg.FX_SEED).spawn(2)
     unis = {u: X[[c for c in X.columns if c not in out]] for u, out in cfg.FX_UNIVERSES.items()}
     n_steps = 3 if trial else None
     t1 = time.perf_counter()
     walks, dailies, prem = [], {}, []
+    # Per universe: the walk with both criteria (a, c, d) and the premise walk (b)
     for (u, Xu), sw, sn in zip(unis.items(), s_walk.spawn(len(unis)), s_noise.spawn(len(unis))):
         w, dl = walk_universe(u, Xu, np.random.default_rng(sw), n_steps)
         walks.append(w)
@@ -276,6 +299,7 @@ def main(trial=False):
         print(f"  {u}: {Xu.shape[1]} assets, {len(list(combinations(range(Xu.shape[1]), cfg.K))):,} supports, "
               f"{w.step.nunique()} steps ({time.perf_counter() - t1:.0f} s)", flush=True)
     W, Pm = pd.concat(walks, ignore_index=True), pd.concat(prem, ignore_index=True)
+    # Trial: extrapolate the run time of the full walk from the three steps, then stop
     if trial:
         n_full = len(steps(len(X)))
         el = time.perf_counter() - t1
@@ -293,6 +317,7 @@ def main(trial=False):
     for u in unis:
         for crit in CRITERIA:
             g = W[(W.universe == u) & (W.selector == crit)]
+            # Pairs present in the universe; DKK has no class split (pegged throughout)
             for c in [p for p in cfg.FX_PAIRS if f"has_{p}" in g and g[f"has_{p}"].notna().any()]:
                 groups = [("all", g)] + ([] if c == "DKK" else [(k, g[g[f"class_{c}"] == k]) for k in CLASSES])
                 for k, h in groups:
@@ -330,6 +355,7 @@ def main(trial=False):
         key = f"fx_{U_TAGS[u]}_{src}"
         (numbers.set(f"{key}_premise", m, 3).set(f"{key}_premise_positive", 100 * share, 0)
          .set(f"{key}_premise_sign_p", p_value(sp)).set(f"{key}_pct_best", g.pct_best.median(), 0))
+    # U2's real steps grouped by where the in-sample window lies against the two floors
     g2 = pr[(pr.universe == "U2") & (pr.source == "real")].copy()
     X2 = unis["U2"]
     cls = {s: (window_class(X2.index, t, cfg.FX_PAIRS["CHF"]), window_class(X2.index, t, cfg.FX_PAIRS["CZK"]))
@@ -365,6 +391,7 @@ def main(trial=False):
     print(f"  {'universe':<9}{'selector':<9}{'gross bp':>10}{'trades/step':>12}{'break-even bp':>14}{'net %':>8}{'Sharpe':>8}"
           f"{'p vs random':>12}")
     for u in unis:
+        # Every random draw of every step, to total each draw over the walk
         rnd = W[(W.universe == u) & (W.selector == "random")]
         G_r = np.array(rnd.rnd_gross.tolist())               # steps x R
         N_r = np.array(rnd.rnd_notional.tolist())
@@ -375,6 +402,7 @@ def main(trial=False):
             gross_bp = 1e4 * g.gross_pnl.sum() / cfg.CAPITAL
             be = 1e4 * g.gross_pnl.sum() / g.notional.sum() if g.notional.sum() > 0 else np.nan
             net = 100 * g.net_pnl.sum() / cfg.CAPITAL
+            # Wilcoxon per step: net of the pick against the random draws' median net
             d_ = g.net_pnl.to_numpy() - np.median(Ne_r, axis=1)
             p = wilcoxon(d_).pvalue if (d_ != 0).any() else 1.0
             sh = EXP04.sharpe(dailies[u][sel])
@@ -383,12 +411,14 @@ def main(trial=False):
             (numbers.set(f"{key}_gross_bp", gross_bp, 0).set(f"{key}_trades", g.n_trades.mean(), 2)
              .set(f"{key}_breakeven", be, 2).set(f"{key}_net", net, 1).set(f"{key}_sharpe", sh, 2)
              .set(f"{key}_vs_random_p", p_value(p)))
+        # Random reference: totals per draw over the walk, then the median over the draws
         gb = 1e4 * G_r.sum(axis=0) / cfg.CAPITAL
         bes = 1e4 * G_r.sum(axis=0) / np.where(N_r.sum(axis=0) > 0, N_r.sum(axis=0), np.nan)
         print(f"  {u:<9}{'random':<9}{np.median(gb):+10.0f}{np.median(T_r.mean(axis=0)):12.2f}{np.nanmedian(bes):+14.2f}"
               f"{100 * np.median(Ne_r.sum(axis=0)) / cfg.CAPITAL:+8.1f}{'':>8}")
         (numbers.set(f"fx_{U_TAGS[u]}_random_gross_bp", np.median(gb), 0)
          .set(f"fx_{U_TAGS[u]}_random_breakeven", np.nanmedian(bes), 2))
+    # Rows flagged in walk_universe: baskets with CHF at the step that holds the SNB exit
     snb = W[W.get("snb_held", pd.Series(dtype=float)).notna()] if "snb_held" in W else W.iloc[:0]
     print(f"\n  the step whose out-of-sample window holds {SNB_EXIT.date()} (the SNB drops the floor), when the chosen "
           f"basket holds CHF:")
@@ -402,8 +432,10 @@ def main(trial=False):
         numbers.set(f"{key}_day", r.snb_day_pnl, 0).set(f"{key}_step_net", r.net_pnl, 0).set(f"{key}_held", int(r.snb_held), 0)
     numbers.set("fx_steps", W.step.max(), 0)
 
+    # (e) the known pairs alone
     Pd = pair_diagnostics(unis)
     report_pairs(Pd, numbers)
+    # One CSV with every part (per-draw lists dropped), then the macros and the figure
     out = pd.concat([W.drop(columns=["rnd_gross", "rnd_notional", "rnd_net", "rnd_trades"]).assign(part="walk"),
                      pd.DataFrame(rec).assign(part="recovery"), Pm.assign(part="premise"), Pd], ignore_index=True)
     lead = ["part", "universe", "selector", "step"]

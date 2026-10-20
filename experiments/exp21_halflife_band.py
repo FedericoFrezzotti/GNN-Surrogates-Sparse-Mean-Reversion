@@ -39,18 +39,22 @@ L_TAGS = {"oos_half_life": "hl", "oos_phi2": "phi", "oos_net_return": "net", "oo
 SELECTORS = ("rule", "min_nu", "random_band", "random_any")
 S_TAGS = {"rule": "rule", "min_nu": "minnu", "random_band": "randband", "random_any": "randany"}
 NUM = {0: "zero", 1: "one", 2: "two", 5: "five", 10: "ten", 20: "twenty", 30: "thirty", 50: "fifty"}
+# Half-life bands [lo, hi) from BAND_EDGES, the last one open-ended
 EDGES = list(cfg.BAND_EDGES) + [np.inf]
 BANDS = list(zip(EDGES[:-1], EDGES[1:]))
 
 
+# Printed band label: "< hi", "lo-hi" or "> lo" (days)
 def band_name(lo, hi):
     return f"> {lo}" if np.isinf(hi) else (f"< {hi}" if lo == 0 else f"{lo}-{hi}")
 
 
+# The same band in letters only, for the LaTeX macro names
 def band_tag(lo, hi):
     return f"over{NUM[lo]}" if np.isinf(hi) else (f"under{NUM[hi]}" if lo == 0 else f"{NUM[lo]}{NUM[hi]}")
 
 
+# One family's candidates from exp08 (spx, sector) or exp09 (noise), sorted by query
 def load(family):
     cols = ["family", "universe", "step", "assets", "origin", "nu", "half_life_is", *LABELS]
     D = pq.read_table(SOURCES[family], columns=cols, filters=[("family", "=", family)]).to_pandas()
@@ -58,11 +62,14 @@ def load(family):
 
 
 # ---------------------------------------------------------------- 1
+# Part 1: one row per band of half_life_is, on the drawn candidates with a finite one
 def bands(D, family):
     d = D[D.origin.isin(DRAWN) & np.isfinite(D.half_life_is)]
     rows = []
     for lo, hi in BANDS:
         g = d[(d.half_life_is >= lo) & (d.half_life_is < hi)]
+        # Out-of-sample / in-sample half-life (for the within-factor share), and the
+        # per-query Spearman between them, on queries with at least 10 out-of-sample values
         ratio = (g.oos_half_life / g.half_life_is).dropna()
         rho = [spearmanr(q.half_life_is, q.oos_half_life, nan_policy="omit").statistic
                for _, q in g.groupby(["universe", "step"]) if q.oos_half_life.notna().sum() >= 10]
@@ -87,8 +94,10 @@ def picks(D, family, rngs):
         nu, hl = q.nu.to_numpy(), q.half_life_is.to_numpy()
         drawn = q.origin.isin(DRAWN).to_numpy()
         valid = np.isfinite(nu)
+        # Selectors that ignore the band: minimum nu overall, a random drawn candidate
         common = {"min_nu": int(np.argmin(np.where(valid, nu, np.inf))),
                   "random_any": int(rngs["any"].choice(np.flatnonzero(drawn & valid)))}
+        # Per rule band: lowest nu in the band, a random drawn one in it; one row each
         for lo, hi in cfg.BAND_RULES:
             inb = (hl >= lo) & (hl < hi) & valid
             chosen = dict(common)
@@ -104,8 +113,10 @@ def picks(D, family, rngs):
     return rows
 
 
+# Parts 1 and 2 on spx, sector and noise; check against exp04; tables, CSV, macros
 def main():
     t0 = time.perf_counter()
+    # Random streams: one for random_any, one per rule band, restarted for every family
     seqs = np.random.SeedSequence(cfg.BAND_SEED).spawn(1 + len(cfg.BAND_RULES))
     rows1, rows2 = [], []
     for family in SOURCES:
@@ -118,6 +129,7 @@ def main():
               f"({time.perf_counter() - t0:.0f} s)", flush=True)
     B, R = pd.DataFrame(rows1), pd.DataFrame(rows2)
 
+    # Check: on spx the unconstrained minimum nu must be exp04's best basket at every query
     wf = pd.read_csv(cfg.RESULTS / "exp04_walkforward.csv")
     best = wf[wf.basket == "best"].assign(universe=lambda d: "spx" + d.universe.astype(str)).set_index(["universe", "step"])
     mn = R[(R.family == "spx") & (R.selector == "min_nu") & (R.band_lo == cfg.BAND_RULES[0][0])].set_index(["universe", "step"])
@@ -126,6 +138,7 @@ def main():
           f"{len(mn)} spx queries")
     assert same == 1, "minimum nu differs from exp04"
 
+    # Part 1 table and macros
     numbers = Numbers()
     print(f"\n1. bands of in-sample half-life (days), drawn candidates only; within x{cfg.BAND_FACTOR:g} = share with "
           f"oos_half_life between half_life_is / {cfg.BAND_FACTOR:g} and x {cfg.BAND_FACTOR:g}; Spearman of half_life_is "
@@ -152,6 +165,7 @@ def main():
           f"Wilcoxon of the rule against each, paired by query")
     for k in LABELS:
         R[f"p_{k}_vs_rule"] = np.nan                     # on the comparators' rows
+    # Part 2: per rule band and family, medians per selector, Wilcoxon of rule vs each
     for (lo, hi), gb in R.groupby(["band_lo", "band_hi"], sort=False):
         print(f"\n  band {band_name(lo, hi)} days")
         print(f"  {'family':<7}{'selector':<13}{'queries':>8}{'hl in':>7}{'oos hl':>8}{'oos phi2':>9}{'net ret':>9}"
@@ -163,6 +177,7 @@ def main():
                 g = by.get(s)
                 if g is None:
                     continue
+                # Paired by query: rule minus this selector, per label
                 ps = {}
                 if s != "rule":
                     for k in LABELS:
@@ -182,6 +197,7 @@ def main():
                               f"p_{k}_vs_rule"] = ps[k]
             if n_q > len(by.get("rule", [])):
                 print(f"  {family:<7}(no candidate in the band in {n_q - len(by.get('rule', []))} of {n_q} queries)")
+    # One CSV: the band rows of part 1 and the per-query picks of part 2
     out = pd.concat([B, R], ignore_index=True)
     out.to_csv(cfg.RESULTS / "exp21_halflife_band.csv", index=False)
     numbers.write()

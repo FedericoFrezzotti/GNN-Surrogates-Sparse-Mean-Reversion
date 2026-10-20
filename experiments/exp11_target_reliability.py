@@ -46,6 +46,7 @@ def _exp08():
 
 
 EXP08 = _exp08()
+# Measures in table order; TAGS and H_TAGS build the LaTeX macro names
 MEASURES = ("phi2", "vr10", "crossings", "df_t", "sharpe", "vol")
 TAGS = {"phi2": "phi", "vr10": "vr", "crossings": "cross", "df_t": "df", "sharpe": "sharpe", "vol": "vol"}
 H_TAGS = {125: "halfyear", 250: "year", 500: "twoyears"}
@@ -67,20 +68,24 @@ def half_measures(S_warm, O, sup, W):
             "vol": np.diff(B, axis=1).std(axis=1, ddof=1)}
 
 
+# Spearman-Brown: reliability r of one half projected to the doubled (full) length
 def full_length(r):
     return 2 * r / (1 + r)
 
 
 def main():
     t_start = time.perf_counter()
+    # One candidate stream across all universes, in order (exp12 and exp20 replay it)
     rng = np.random.default_rng(cfg.REL_SEED)
     recs = []
     for family, name, px in EXP08.universes():
         t_u = time.perf_counter()
         X = px.values
+        # Every K-asset support; walk-forward steps of T_OUT days starting at t = T_IN
         subsets = np.array(list(combinations(range(X.shape[1]), cfg.K)))
         starts = list(range(cfg.T_IN, len(X) - cfg.T_OUT + 1, cfg.T_OUT))
         for s, t in enumerate(starts, 1):
+            # REL_N random supports, in-sample nu weights; drop invalid nu
             pick = rng.choice(len(subsets), min(cfg.REL_N, len(subsets)), replace=False)
             S_in = X[t - cfg.T_IN:t]
             nu, W = support_nu(fit_var1(S_in), covariance(S_in), subsets[pick])
@@ -89,9 +94,11 @@ def main():
             for H in cfg.REL_HORIZONS:
                 if t + H > len(X):
                     continue
+                # Halves of [t, t + H); the rule warms up on the days just before each
                 h = H // 2
                 O1, O2 = X[t:t + h], X[t + h:t + H]
                 m1, m2 = half_measures(S_in, O1, sup, W), half_measures(O1, O2, sup, W)
+                # Within-query Spearman between halves (>= 10 candidates), half medians
                 for m in MEASURES:
                     a, b = m1[m], m2[m]
                     ok = np.isfinite(a) & np.isfinite(b)
@@ -101,10 +108,13 @@ def main():
                                      median_h1=np.nanmedian(a), median_h2=np.nanmedian(b)))
         print(f"  {name:<10} {len(starts)} steps, {time.perf_counter() - t_u:.0f} s", flush=True)
 
+    # Per-query records; exp12, exp13, exp14 and exp20 read this csv
     df = pd.DataFrame(recs)
     cfg.RESULTS.mkdir(parents=True, exist_ok=True)
     df.to_csv(cfg.RESULTS / "exp11_target_reliability.csv", index=False)
 
+    # Per family, measure and horizon: median within-query r, full length, ceiling,
+    # and the between-query Spearman of the half medians
     rows = []
     for (family, m, H), g in df.groupby(["family", "measure", "horizon"], sort=False):
         r = g.r_within.median()
@@ -122,6 +132,7 @@ def main():
               f"(median [25%, 75%] over queries); between = over the queries")
         print(g.drop(columns="family").to_string(index=False, float_format=lambda x: f"{x:+.3f}"))
 
+    # LaTeX macros for the manuscript
     numbers = Numbers()
     for r in summ.itertuples():
         key = f"rel_{r.family}_{TAGS[r.measure]}_{H_TAGS[r.horizon]}"
@@ -130,6 +141,7 @@ def main():
         numbers.set(f"{key}_between", r.between, 3)
     numbers.write()
 
+    # Figure: within-query reliability per measure, one panel per family, offset by H
     use_thesis_style()
     shades = {125: "#9cc3ef", 250: ACCENT, 500: "#16407a"}
     marks = {125: "o", 250: "D", 500: "s"}
@@ -142,6 +154,7 @@ def main():
             ax.errorbar(x, gh.within, yerr=[gh.within - gh.q25, gh.q75 - gh.within], fmt=marks[H],
                         color=shades[H], ms=4, lw=0.9, capsize=0, label=f"H = {H} days")
         ax.axhline(0, color=INK, lw=0.5)
+        # Dotted line sets the volatility control apart from the mean-reversion measures
         ax.axvline(len(MEASURES) - 1.5, color=MUTED, lw=0.6, ls=":")
         ax.set_ylabel("Spearman, half 1 vs half 2")
         ax.set_title(f"{'S&P 500 universes' if family == 'spx' else 'Euro Stoxx sectors'}: "

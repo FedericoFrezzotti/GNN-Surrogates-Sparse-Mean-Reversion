@@ -60,6 +60,7 @@ def candidates(nu_all, rng):
     valid = np.flatnonzero(np.isfinite(nu_all))
     if len(nu_all) <= cfg.DATASET_MAX_ALL:
         return valid, np.full(len(valid), "all")
+    # Large universes: random supports plus the best by nu, merged without duplicates
     rand = rng.choice(valid, cfg.DATASET_RANDOM, replace=False)
     top = valid[np.argsort(nu_all[valid], kind="stable")[:cfg.DATASET_TOP]]
     cand = np.union1d(rand, top)
@@ -73,10 +74,12 @@ def step_frame(X, t, subsets, rng):
     nu_all, _ = support_nu(fit_var1(S_in), covariance(S_in), subsets)
     cand, origin = candidates(nu_all, rng)
     sup = subsets[cand]
+    # Features from the prices before t only; W = in-sample weights, reused for the labels
     f, W = candidate_features(X[:t], sup)
     lab = {"oos_phi2": phi2_rows(basket(S_out, sup, W))}
     lab["oos_half_life"] = half_life_rows(lab["oos_phi2"])
     lab["oos_sharpe"], lab["oos_net_return"] = np.empty(len(sup)), np.empty(len(sup))
+    # Trading labels: the frozen z-score rule on the out-of-sample days
     for i in range(len(sup)):
         r = run(S_in, S_out, sup[i], W[i])
         lab["oos_sharpe"][i], lab["oos_net_return"][i] = sharpe(r["daily_net_pnl"]), r["net_return"]
@@ -87,12 +90,14 @@ def univariate(path, rng):
     """Per family, label and feature: the Spearman of every step, on the
     randomly drawn candidates, plus a Gaussian-noise column as reference."""
     names = pq.read_table(path, columns=["universe"]).column("universe").unique().to_pylist()
+    # One universe at a time, random candidates only (the top by nu would bias the sample)
     recs = []
     for name in names:
         tab = pq.read_table(path, columns=["family", "universe", "step", "origin", *FEATURES, *LABELS],
                             filters=[("universe", "=", name), ("origin", "in", list(RANDOM_ORIGINS))])
         df = tab.to_pandas()
         for step, g in df.groupby("step", sort=True):
+            # Spearman per step of each feature, and of pure noise, with the label
             cols = {**{k: g[k].to_numpy() for k in FEATURES}, "noise": rng.normal(size=len(g))}
             for label in ("oos_phi2", "oos_sharpe"):
                 y = g[label].to_numpy()
@@ -103,6 +108,7 @@ def univariate(path, rng):
                                      label=label, feature=k, spearman=rho))
     per_step = pd.DataFrame(recs).dropna(subset=["spearman"])
 
+    # Median and IQR over steps, and the share of steps with the median's sign
     def summary(x):
         med = x.median()
         return pd.Series({"median": med, "q25": x.quantile(0.25), "q75": x.quantile(0.75),
@@ -112,19 +118,23 @@ def univariate(path, rng):
 
 def main():
     t_start = time.perf_counter()
+    # Sanity checks: VAR convention and the trading layer's self-test
     assert test_convention(), "VAR convention check failed"
     st = self_test(cfg.SEED)
     assert all(v for k, v in st.items() if k.endswith("_ok")), st
 
+    # Candidates and the leakage test use separate streams; exp04 is read for a check
     rng = np.random.default_rng(cfg.DATASET_SEED)
     check_rng = np.random.default_rng([cfg.DATASET_SEED, 1])   # leakage test: its own stream
     wf = pd.read_csv(cfg.RESULTS / "exp04_walkforward.csv")
     wf_best = wf[wf.basket == "best"].set_index(["universe", "step"])
     path = cfg.RESULTS / "exp08_dataset.parquet"
     unis = universes()
+    # One universe and one step, drawn at random, get the no-leakage test
     leak_u = int(check_rng.integers(len(unis)))
     writer, sizes, diffs, leak = None, {}, [], None
 
+    # Each universe and step: candidates, features, labels, appended to one parquet file
     for ui, (family, name, px) in enumerate(unis):
         X, cols = px.values, np.array(px.columns)
         subsets = np.array(list(combinations(range(X.shape[1]), cfg.K)))
@@ -134,6 +144,7 @@ def main():
         for s, t in enumerate(starts, 1):
             df, sup, nu_all = step_frame(X, t, subsets, rng)
             date = str(px.index[t].date())
+            # S&P 500: the best by nu must reproduce exp04's basket, nu and trade labels
             if family == "spx":
                 b = wf_best.loc[(int(name[3:]), s)]
                 best = int(np.nanargmin(nu_all))
@@ -142,10 +153,12 @@ def main():
                 assert np.isclose(nu_all[best], b.nu, rtol=1e-9), (name, s)
                 row = df.iloc[np.flatnonzero((sup == subsets[best]).all(axis=1))[0]]
                 diffs.append((abs(row.oos_sharpe - b.oos_sharpe), abs(row.oos_net_return - b.oos_net_return)))
+            # Leakage test on up to 500 candidates of the chosen step
             if s == leak_s:
                 pick = check_rng.choice(len(sup), min(500, len(sup)), replace=False)
                 leak = (name, s, date, no_leakage(X, t, sup[pick], check_rng))
                 assert leak[-1], f"features at {name} step {s} change with the future"
+            # Identifier columns first, then this step's rows go to the parquet file
             df.insert(0, "names", [" | ".join(r) for r in cols[sup]])
             df.insert(0, "assets", [" ".join(map(str, r)) for r in sup])
             df.insert(0, "decision_date", date)
@@ -161,6 +174,7 @@ def main():
               f"{len(df)} candidates at the last step, {time.perf_counter() - t_u:.0f} s", flush=True)
     writer.close()
 
+    # Report the exp04 reproduction (must agree to 1e-8) and the leakage test
     d = np.array(diffs)
     print(f"\nrows: {sizes}; parquet {path.stat().st_size / 2**20:.1f} MB")
     print(f"exp04 check over {len(d)} steps: max |Sharpe diff| {d[:, 0].max():.2e}, "
@@ -168,6 +182,7 @@ def main():
     assert d.max() < 1e-8, "best by nu does not reproduce exp04"
     print(f"no-leakage test at {leak[0]} step {leak[1]} ({leak[2]}): passed")
 
+    # Univariate check: Spearman of each feature with phi2 and Sharpe out of sample
     uni = univariate(path, rng)
     uni.to_csv(cfg.RESULTS / "exp08_univariate.csv", index=False)
     pd.set_option("display.width", 160)
@@ -179,6 +194,7 @@ def main():
             print(t[["feature", "median", "q25", "q75", "same_sign", "steps"]].to_string(
                 index=False, float_format=lambda x: f"{x:+.3f}"))
 
+    # LaTeX macros: nu's median Spearman and the strongest feature, per label and family
     numbers = Numbers()
     for label, tag in (("oos_phi2", "phi"), ("oos_sharpe", "sharpe")):
         for fam in ("spx", "sector"):

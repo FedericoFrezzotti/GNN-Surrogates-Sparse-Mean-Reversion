@@ -48,6 +48,7 @@ from src.diagnostics import phi2, basket_series
 from src.reporting import Numbers, use_thesis_style, save_figure, p_value, ACCENT, CLOUD, INK, MUTED
 
 
+# Load a sibling experiment script by file path, to reuse its functions and constants
 def _load(name):
     path = pathlib.Path(__file__).with_name(f"{name}.py")
     spec = importlib.util.spec_from_file_location(name, path)
@@ -63,6 +64,7 @@ R = cfg.WF_RANDOM
 L = cfg.Z_LOOKBACK
 SELECTIONS = ("best", "random", "fly", "insample")
 SEL_TAGS = {"best": "best", "random": "random", "fly": "fly", "insample": "insample"}
+# Caveats of the rates P&L, printed with the results
 WARNINGS = (
     "P&L from yield changes only: no carry, roll-down, financing (repo) or convexity.",
     "Constant-maturity yields are not traded instruments: each series is a rolling par-yield fit, so a "
@@ -79,12 +81,14 @@ WARNINGS = (
 )
 
 
+# Column indices and unit-norm weights of the textbook butterfly TSYTRADE_FLY
 def fly(cols):
     idx = [cols.index(c) for c, _ in cfg.TSYTRADE_FLY]
     w = np.array([x for _, x in cfg.TSYTRADE_FLY])
     return idx, w / np.linalg.norm(w)
 
 
+# The overrides without the rates-only ones (rates_*), for backtest's own functions
 def bt_overrides(ov):
     return {k: v for k, v in ov.items() if not k.startswith("rates_")}
 
@@ -95,6 +99,7 @@ def legacy_checks():
     exp04's first step of its first universe, against their CSVs."""
     st = backtest.self_test(cfg.SEED)
     flags = {k: v for k, v in st.items() if k.endswith("_ok")}
+    # exp03's first window: the N_TOP lowest-nu supports and N_TOP random ones
     prices, subsets = load_prices(), all_subsets()
     rng = np.random.default_rng(cfg.SEED)                    # exp03 = exp01's stream
     S_in, S_out, _, start = draw_window(prices, rng)
@@ -103,6 +108,7 @@ def legacy_checks():
     ok = np.isfinite(nu) & np.isfinite(f2)
     top = np.argsort(np.where(ok, nu, np.inf))[:EXP03.N_TOP]
     rand = rng.choice(np.flatnonzero(ok), EXP03.N_TOP, False)
+    # Trade them again at delay 0 and at the default delay; largest gap to exp03's CSVs
     dev03 = {}
     for delay, name in ((0, "exp03_trading_delay0.csv"), (cfg.EXEC_DELAY, "exp03_trading.csv")):
         ref = pd.read_csv(cfg.RESULTS / name)
@@ -118,6 +124,7 @@ def legacy_checks():
     S_in, S_out = X[t - cfg.T_IN:t], X[t:t + cfg.T_OUT]
     nu, W, _ = enumerate_subsets(fit_var1(S_in), covariance(S_in), subsets)
     valid = np.isfinite(nu)
+    # exp04's first step: best and R random baskets, traded in and out of sample as exp04
     picks = [int(np.argmin(np.where(valid, nu, np.inf)))] + list(rng.choice(np.flatnonzero(valid), R, replace=False))
     wf = pd.read_csv(cfg.RESULTS / "exp04_walkforward.csv")
     ref = wf[(wf.universe == 1) & (wf.step == 1)]
@@ -147,16 +154,20 @@ def walk(Y, K, rng, check=False, **ov):
         valid = np.flatnonzero(np.isfinite(nu))
         best = int(valid[np.argmin(nu[valid])])
         rand = rng.choice(valid, min(R, len(valid)), replace=False)
+        # This step's baskets: best, R random, the fixed butterfly, best again in sample
         chosen = [("best", "best", subsets[best], W[best], nu[best])]
         chosen += [("random", f"random_{j}", subsets[i], W[i], nu[i]) for j, i in enumerate(rand, 1)]
         chosen += [("fly", "fly", f_idx, f_w, np.nan)]
         chosen += [("insample", "insample", subsets[best], W[best], nu[best])]
         for sel, name, idx, w, v in chosen:
+            # In sample: warm up on the first Z_LOOKBACK days, trade the rest of the window
             warm, block = (S_in[:L], S_in[L:]) if sel == "insample" else (S_in, S_out)
             r = rates.run(warm, block, idx, w, **ov)
+            # Optional check: positions and stops must equal backtest.run's
             if check:
                 held_bt, stops_bt = rates.backtest_positions(warm, block, idx, w, **bt_overrides(ov))
                 mismatch += int(np.sum(held_bt != r["held"])) + int(stops_bt != [tr["stop"] for tr in r["trades"]])
+            # phi2 and half-life of the traded block (in-sample block for insample)
             f2 = phi2_rows(basket(block, np.asarray(idx)[None], np.asarray(w)[None]))[0]
             n_tr = r["n_trades"]
             rows.append(dict(step=s, start=str(Y.index[t].date()), selection=sel, basket=name,
@@ -197,6 +208,7 @@ def summarise(df, daily, trades, steps):
         else:
             m = whole(daily[sel], trades[sel], steps)
         out[sel] = m
+    # Per-step values (random: median of the step's R baskets); Wilcoxon on differences
     step = {sel: df[df.selection == sel].groupby("step")[["net_bp", "sharpe"]].median() for sel in SELECTIONS}
     for sel in SELECTIONS:
         out[sel].update(step_sharpe=step[sel].sharpe.median(), step_net_bp=step[sel].net_bp.median())
@@ -210,13 +222,16 @@ def summarise(df, daily, trades, steps):
     return out
 
 
+# True if the step's in- and out-of-sample days fall outside every TSY_ZLB period
 def avoids_zlb(Y, t):
     a, b = Y.index[t - cfg.T_IN], Y.index[t + cfg.T_OUT - 1]
     return all(b < pd.Timestamp(lo) or a > pd.Timestamp(hi) for lo, hi in cfg.TSY_ZLB)
 
 
+# Checks, base walk and robustness walks; tables, CSV, macros and the cumulative P&L figure
 def main(trial=False):
     t0 = time.perf_counter()
+    # Checks first: src.rates against backtest, then exp03 / exp04 recomputed unchanged
     st = rates.self_test(cfg.SEED)
     print("src.rates.self_test:")
     for k, v in st.items():
@@ -238,22 +253,26 @@ def main(trial=False):
           f"{same_nan}) ({time.perf_counter() - t1:.0f} s)", flush=True)
     assert all(flags.values()) and max(dev03.values()) < 1e-9 and dev04 < 1e-9 and same_nan
 
+    # Base walk with the position check, then one walk per robustness variant
     t2 = time.perf_counter()
     long_only = [c for c in Y.columns if c not in cfg.TSY_SHORT]
     base = walk(Y, cfg.K, np.random.default_rng(seqs[0]), check=True)
     print(f"\nbase walk: {base[0].step.nunique()} steps; positions against backtest.run on the same series: "
           f"{base[3]} mismatches ({time.perf_counter() - t2:.0f} s)", flush=True)
     assert base[3] == 0
+    # Costs and delay reuse the base stream, so the random supports are the base ones
     variants = {"base": (base, None)}
     for c in cfg.RATES_COST_GRID:
         variants[f"cost {c:g}"] = (walk(Y, cfg.K, np.random.default_rng(seqs[0]), rates_cost_bp=c), None)
     variants["delay 0"] = (walk(Y, cfg.K, np.random.default_rng(seqs[0]), exec_delay=0), None)
     variants["no 1m 3m 6m"] = (walk(Y[long_only], cfg.K, np.random.default_rng(seqs[1])), None)
+    # No zero rates: the base walk itself, restricted to the steps clear of TSY_ZLB
     keep = [s for s, t in enumerate(EXP16.steps(len(Y)), 1) if avoids_zlb(Y, t)]
     variants["no zero rates"] = (base, keep)
     variants["K = 3"] = (walk(Y, 3, np.random.default_rng(seqs[2])), None)
     print(f"robustness walks: {time.perf_counter() - t2:.0f} s", flush=True)
 
+    # Whole-period table of the base run, with macros
     df, daily, trades, _ = base
     steps = sorted(df.step.unique())
     S = summarise(df, daily, trades, steps)
@@ -268,6 +287,7 @@ def main(trial=False):
     print(f"  {'selection':<10}{'Sharpe':>8}{'per step':>9}{'t':>7}{'net bp':>9}{'per step':>9}{'trades':>8}"
           f"{'days':>6}{'win':>6}   {'p vs random':>16}   {'p vs fly':>16}")
     numbers = Numbers()
+    # One row per selection; p-values only where summarise computed them
     fmt = lambda m, k: f"{m[k]:.4f}" if k in m else "     -"
     for sel in SELECTIONS:
         m = S[sel]
@@ -290,6 +310,7 @@ def main(trial=False):
     numbers.set("tsy_trade_half_life", b.half_life.median(), 1).set("tsy_trade_steps", len(steps), 0)
     numbers.set("tsy_trade_cost_bp", cfg.RATES_COST_BP, 2).set("tsy_trade_dv", cfg.RATES_DV01, 0)
 
+    # Robustness: the same summary per variant; best against random and fly
     print(f"\nrobustness: best = minimum-nu basket; p = Wilcoxon per step on the net bp")
     print(f"  {'variant':<15}{'steps':>6}{'best Sharpe':>12}{'t':>7}{'net bp':>9}{'random Sharpe':>14}{'fly Sharpe':>11}"
           f"{'p vs random':>12}{'p vs fly':>10}")
@@ -313,12 +334,14 @@ def main(trial=False):
     print("\nwarnings:")
     for w in WARNINGS:
         print(f"  - {w}")
+    # CSV: the per-step rows of every variant
     out = pd.concat(rob, ignore_index=True)
     lead = ["variant", "step", "start", "selection", "basket"]
     out = out[lead + [c for c in out.columns if c not in lead]]
     out.to_csv(cfg.RESULTS / "exp22_treasury_trading.csv", index=False)
     numbers.write()
 
+    # Figure: cumulative net P&L in bp, best and fly against the band of the random supports
     use_thesis_style()
     first = EXP16.steps(len(Y))[0]
     dates = Y.index[first:first + len(steps) * cfg.T_OUT]

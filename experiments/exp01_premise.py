@@ -32,19 +32,23 @@ def main():
     cond_all = None
     rows, keep = [], None
 
+    # Per window: draw assets and dates, fit VAR(1) in sample, score every K-subset by nu
     for w in range(cfg.N_WINDOWS):
         S_in, S_out, cols, start = draw_window(prices, rng)
         A, G = fit_var1(S_in), covariance(S_in)
         nu, W, _ = enumerate_subsets(A, G, subsets)
 
+        # Out-of-sample: phi^2 of each basket, weights frozen at their in-sample values
         f2 = np.array([phi2(basket_series(S_out, subsets[i], W[i]))
                        for i in range(len(subsets))])
         ok = np.isfinite(nu) & np.isfinite(f2)
         order = np.argsort(np.where(ok, nu, np.inf))
         top = order[:N_TOP]
+        # Condition numbers of the Gamma0 blocks: computed once, on the first window only
         if cond_all is None:
             cond_all = condition_numbers(G, subsets)
 
+        # Spearman, and phi^2 percentiles of the top-100 vs 100 random baskets
         rows.append(dict(
             window=w + 1, start=str(start.date()),
             spearman=spearmanr(nu[ok], f2[ok]).statistic,
@@ -56,6 +60,7 @@ def main():
         ))
         print(f"  window {w+1}/{cfg.N_WINDOWS}  {start.date()}  "
               f"rho={rows[-1]['spearman']:+.3f}  pct={rows[-1]['pct_top']:.0f}", flush=True)
+        # Keep the first window's cloud for the scatter figure
         if w == 0:
             keep = (nu[ok], f2[ok], np.isin(np.flatnonzero(ok), top))
 
@@ -64,6 +69,7 @@ def main():
     df.to_csv(cfg.RESULTS / "exp01_premise.csv", index=False)
     print("\n" + df.to_string(index=False))
 
+    # Across windows: sign test on Spearman; do the top-100 beat random baskets?
     med = df.median(numeric_only=True)
     q1, q3 = np.percentile(df.spearman, [25, 75])
     pos_share, pos_p = sign_test(df.spearman)
@@ -76,6 +82,7 @@ def main():
           f"(sign test p = {below_sign_p:.4f}); Wilcoxon on random - top, "
           f"median {gap.median():+.1f} points: p = {gap_wilcoxon_p:.4f}")
 
+    # LaTeX macros for the manuscript (medians across windows, tests, design parameters)
     (Numbers()
      .set("premise_spearman", med.spearman)
      .set("premise_spearman_low_quartile", q1)
@@ -94,6 +101,7 @@ def main():
      .set("t_in", cfg.T_IN, 0).set("t_out", cfg.T_OUT, 0)
      .write())
 
+    # Figure: in-sample nu vs out-of-sample phi^2 on the first window, top-100 highlighted
     use_thesis_style()
     nu0, f20, is_top = keep
     fig, ax = plt.subplots()

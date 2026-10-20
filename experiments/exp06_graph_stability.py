@@ -41,11 +41,13 @@ def window(S, crit):
     return w, node_features(S), float(np.mean(w["coint"] > -crit))
 
 
+# Jaccard index of two collections, taken as sets
 def jaccard(a, b):
     a, b = set(a), set(b)
     return len(a & b) / len(a | b)
 
 
+# Indices of the strongest TOP_SHARE of edges (by |weight| for the signed edge types)
 def top_edges(w, signed):
     k = int(round(TOP_SHARE * len(w)))
     return np.argsort(-(np.abs(w) if signed else w))[:k]
@@ -76,6 +78,7 @@ def compare(g0, g1):
     return out
 
 
+# "median [q1, q3]" text for the console table, NaN ignored
 def iqr_text(x):
     q1, q2, q3 = np.nanpercentile(x, [25, 50, 75])
     return f"{q2:.3f} [{q1:.3f}, {q3:.3f}]"
@@ -91,6 +94,7 @@ def main():
     universes = [rng.choice(prices.columns, cfg.N_ASSETS, replace=False)
                  for _ in range(cfg.WF_UNIVERSES)]
     starts = list(range(cfg.T_IN, len(prices) - cfg.T_OUT + 1, cfg.T_OUT))
+    # EG 5% critical value at T_IN; a separate stream generates the random-walk reference
     crit = eg_critical(cfg.T_IN)
     noise_rng = np.random.default_rng(cfg.GRAPH_SEED)
     best = wf[wf.basket == "best"].set_index(["universe", "step"])
@@ -100,6 +104,7 @@ def main():
     for u, cols in enumerate(universes, 1):
         X = prices[cols].values
         baskets = wf[wf.universe == u].pivot(index="step", columns="basket", values="assets")
+        # One graph per step on the in-sample days, after checking the nu of exp04's best
         graphs = []
         for s, t in enumerate(starts, 1):
             b = best.loc[(u, s)]
@@ -110,6 +115,7 @@ def main():
             graphs.append(window(S_in, crit))
             share_real.append(graphs[-1][2])
 
+        # Consecutive steps: graph stability, basket overlap (best and each random slot)
         for s in range(1, len(starts)):
             sets0 = baskets.loc[s].str.split()
             sets1 = baskets.loc[s + 1].str.split()
@@ -120,6 +126,7 @@ def main():
                              coint_share_prev=graphs[s - 1][2], coint_share_next=graphs[s][2],
                              jaccard_basket_best=jaccard(sets0["best"], sets1["best"]),
                              jaccard_basket_random=np.mean(jr)))
+            # Noise reference: random walks, two windows shifted by T_OUT like two steps
             Z = random_walks(cfg.T_IN + cfg.T_OUT, cfg.N_ASSETS, noise_rng)
             n0 = window(Z[:cfg.T_IN], crit)
             n1 = window(Z[cfg.T_OUT:cfg.T_OUT + cfg.T_IN], crit)
@@ -132,6 +139,7 @@ def main():
     cfg.RESULTS.mkdir(parents=True, exist_ok=True)
     df.to_csv(cfg.RESULTS / "exp06_graph_stability.csv", index=False)
 
+    # Median and IQR of every stability measure, real data vs noise
     real, noise = df[df.source == "real"], df[df.source == "noise"]
     measures = [f"{a}_{k}" for k in EDGE_TYPES for a in ("spearman", "jaccard")] + \
                [f"spearman_{f}" for f in FEATURES]
@@ -149,6 +157,7 @@ def main():
           f"random {iqr_text(jac_random)}")
     print(f"EG 5% critical value (T = {cfg.T_IN}): {crit:.4f}")
 
+    # LaTeX macros: medians, real vs noise
     numbers = Numbers()
     for m in measures:
         numbers.set(f"graph_{m}_real", real[m].median(), 2)
@@ -160,11 +169,13 @@ def main():
      .set("graph_coint_share_noise", 100 * np.median(share_noise), 1)
      .write())
 
+    # Figure: Spearman (top), Jaccard of top edges and baskets (bottom left), EG share
     use_thesis_style()
     fig = plt.figure(figsize=(5.4, 5.0))
     gs = fig.add_gridspec(2, 4, hspace=0.55, wspace=0.9)
     ax_a, ax_b, ax_c = fig.add_subplot(gs[0, :]), fig.add_subplot(gs[1, :3]), fig.add_subplot(gs[1, 3])
 
+    # Paired boxplots per group: first series in accent, the reference in cloud
     def paired(ax, groups, labels):
         pos = np.arange(len(groups))
         for k, color in enumerate((ACCENT, CLOUD)):

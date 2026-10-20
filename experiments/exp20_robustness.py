@@ -42,6 +42,7 @@ from src.diagnostics import sign_test
 from src.reporting import Numbers, p_value
 
 
+# Import a sibling experiment script as a module, to reuse its functions
 def _load(name):
     path = pathlib.Path(__file__).with_name(f"{name}.py")
     spec = importlib.util.spec_from_file_location(name, path)
@@ -69,6 +70,7 @@ def enumerate_nu(S_in, subsets):
     return nu, W
 
 
+# phi2 on block O of every support with its weights, in blocks of CARD_BLOCK
 def phi2_all(O, subsets, W):
     out = np.empty(len(subsets))
     for a in range(0, len(subsets), cfg.CARD_BLOCK):
@@ -92,12 +94,14 @@ def split_half(O1, O2, sup, W):
     return spearmanr(a[ok], b[ok]).statistic if ok.sum() >= 10 else np.nan
 
 
+# exp11's split-half phi2 reliability at H = T_OUT on REL_N random supports (valid nu)
 def reliability(S_out, subsets, nu, W, rng):
     pick = rng.choice(len(subsets), min(cfg.REL_N, len(subsets)), replace=False)
     ok = np.isfinite(nu[pick])
     return split_half(S_out[:HALF], S_out[HALF:H], subsets[pick][ok], W[pick][ok])
 
 
+# Spearman-Brown full length of r and the ceiling sqrt(r_full) (0 if r_full <= 0)
 def ceiling(r):
     full = EXP11.full_length(r)
     return full, (np.sqrt(full) if full > 0 else 0.0)
@@ -114,6 +118,7 @@ def correlated_universe(px, start, rng):
     over the returns of the estimation window [start, start + T_IN)."""
     R = returns(px.values[start:start + cfg.T_IN])
     seed = int(rng.integers(px.shape[1]))
+    # Correlation of every asset with the seed; the seed itself is excluded
     Z = (R - R.mean(axis=0)) / R.std(axis=0)
     c = Z.T @ Z[:, seed] / len(Z)
     c[seed] = -np.inf
@@ -136,20 +141,25 @@ def exp11_check():
             S_in = X[t - cfg.T_IN:t]
             nu, W = support_nu(fit_var1(S_in), covariance(S_in), subsets[pick])
             ok = np.isfinite(nu)
+            # phi2 halves at H = T_OUT; keep the largest gap to exp11's r_within
             r = split_half(X[t:t + HALF], X[t + HALF:t + H], subsets[pick][ok], W[ok])
             dev, n = max(dev, abs(r - ref.loc[(name, s)])), n + 1
     return dev, n
 
 
 # ---------------------------------------------------------------- run
+# Every exp01 window: premise and reliability per K on real and noise panels, then the
+# correlated universe on the same dates. Returns (records, max gap to exp01, times)
 def run(n_windows, k6_windows, log=print):
     prices = load_prices()
     subsets = {K: np.array(list(combinations(range(cfg.N_ASSETS), K))) for K in cfg.CARD_KS}
     rng01 = np.random.default_rng(cfg.SEED)                      # exp01's generator, replayed
+    # Own streams: reliability per (source, K), noise, seed assets, part (b) reliability
     s_rel, s_noise, s_seed, s_clust = np.random.SeedSequence(cfg.CARD_SEED).spawn(4)
     rel = {(src, K): np.random.default_rng(c) for (src, K), c in
            zip([(src, K) for src in ("real", "noise") for K in cfg.CARD_KS], s_rel.spawn(2 * len(cfg.CARD_KS)))}
     noise_rng, seed_rng, clust_rng = (np.random.default_rng(x) for x in (s_noise, s_seed, s_clust))
+    # exp01's results, to check dates and Spearman; Engle-Granger 5% critical value
     ex01 = pd.read_csv(cfg.RESULTS / "exp01_premise.csv")
     crit = eg_critical(cfg.T_IN)
     rows, dev01, times = [], 0.0, {}
@@ -158,23 +168,28 @@ def run(n_windows, k6_windows, log=print):
         S_in, S_out, cols, start_date = draw_window(prices, rng01)
         start = int(prices.index.get_loc(start_date))
         assert str(start_date.date()) == ex01.start.iloc[w], (w, "exp01 window dates")
+        # Null: a panel of independent random walks with the window's shape
         Z = random_walks(cfg.T_IN + cfg.T_OUT, cfg.N_ASSETS, noise_rng)
         panels = {"real": (S_in, S_out), "noise": (Z[:cfg.T_IN], Z[cfg.T_IN:])}
         base = dict(window=w + 1, start=str(start_date.date()))
+        # (a) Cardinality; with --short-k6, K = 6 only on the first k6_windows windows
         for K in cfg.CARD_KS:
             if K == 6 and w >= k6_windows:
                 continue
             t_k = time.perf_counter()
             for src, (A_in, A_out) in panels.items():
                 sp, nu, W, ok = premise(A_in, A_out, subsets[K])
+                # Replay exp01's extra draw so the next window matches; compare Spearman
                 if src == "real" and K == cfg.K:
                     rng01.choice(np.flatnonzero(ok), EXP01.N_TOP, replace=False)   # exp01's pct_random draw
                     dev01 = max(dev01, abs(sp - ex01.spearman.iloc[w]))
                 r = reliability(A_out, subsets[K], nu, W, rel[(src, K)])
+                # Panel structure depends only on the panel: computed once, at K = cfg.K
                 coint, mcorr = structure(A_in, crit) if K == cfg.K else (np.nan, np.nan)
                 rows.append(dict(part="card", source=src, K=K, **base, supports=len(subsets[K]),
                                  valid=int(ok.sum()), spearman=sp, r_within=r, coint_share=coint, mean_corr=mcorr))
             times[K] = times.get(K, 0.0) + time.perf_counter() - t_k
+        # (b) Correlated universe on the same dates: a seed asset plus its most correlated
         t_c = time.perf_counter()
         cc, seed = correlated_universe(prices, start, seed_rng)
         X = prices.values[start:start + cfg.T_IN + cfg.T_OUT][:, cc]
@@ -189,6 +204,7 @@ def run(n_windows, k6_windows, log=print):
     return pd.DataFrame(rows), dev01, times
 
 
+# A group of windows: premise median, quartiles, sign test; reliability, full, ceiling
 def summary(g):
     share, p = sign_test(g.spearman)
     r = g.r_within.median()
@@ -201,6 +217,7 @@ def summary(g):
 
 def main(trial=False, short_k6=False):
     t0 = time.perf_counter()
+    # --trial: time a few windows, extrapolate to N_WINDOWS, write nothing
     if trial:
         n = cfg.CARD_TRIAL_WINDOWS
         df, dev01, times = run(n, n)
@@ -211,6 +228,7 @@ def main(trial=False, short_k6=False):
               f"exp01 check on {n} windows: max |dSpearman| {dev01:.1e}")
         print(df.to_string(index=False, float_format=lambda x: f"{x:.4f}"))
         return
+    # Checks: split_half must give back exp11, and K = 5 must give back exp01
     t_chk = time.perf_counter()
     dev11, n11 = exp11_check()
     print(f"exp11 check: split_half on exp11's {n11} queries, phi2 at H = {H}: max |dr| = {dev11:.1e} "
@@ -225,6 +243,7 @@ def main(trial=False, short_k6=False):
     df.to_csv(cfg.RESULTS / "exp20_robustness.csv", index=False)
     numbers = Numbers()
 
+    # (a) Table and macros per K and source (real or noise)
     print(f"\n(a) cardinality, exp01's windows; premise = Spearman(nu in sample, phi2 out of sample) over every "
           f"support (median [25%, 75%] over windows, share > 0, sign test); reliability = Spearman of phi2 "
           f"between the halves of the {H} days out of sample, {cfg.REL_N} random supports (median over windows), "
@@ -246,6 +265,7 @@ def main(trial=False, short_k6=False):
     if k6 < cfg.N_WINDOWS:
         print(f"  K = 6 on the first {k6} windows only (--short-k6)")
 
+    # (b) Correlated universes vs exp01's random universes vs noise, same windows
     print(f"\n(b) correlated universes (a seed asset at random plus the {cfg.N_ASSETS - 1} most correlated with it "
           f"over the estimation window), K = {cfg.K}, against exp01's random universes and the noise panels on "
           f"the same windows; cointegrated = share of pairs with Engle-Granger at 5% (exp06), median over windows")
@@ -258,16 +278,19 @@ def main(trial=False, short_k6=False):
         print(f"  {k:<12}{s['premise']:+.3f} [{s['q25']:+.3f}, {s['q75']:+.3f}]{100 * s['positive']:5.0f}%"
               f"{s['sign_p']:8.4f}{s['within']:+8.3f}{s['full']:+8.3f}{s['ceiling']:8.3f}"
               f"{100 * s['coint']:7.1f}%{s['mean_corr']:10.3f}")
+    # Wilcoxon paired by window: correlated vs random universes
     a = groups["correlated"].set_index("window")
     b = groups["random"].set_index("window")
     p_prem, p_rel = wilcoxon(a.spearman - b.spearman).pvalue, wilcoxon((a.r_within - b.r_within).dropna()).pvalue
     p_coint = wilcoxon(a.coint_share - b.coint_share).pvalue
+    # exp06's cointegrated shares, read back from the stored macro values
     ref = Numbers().values
     print(f"  correlated vs random, Wilcoxon paired by window: premise p = {p_prem:.4f}, reliability p = {p_rel:.4f}, "
           f"cointegrated share p = {p_coint:.4f}")
     print(f"  exp06 (exp04's universes, every step): cointegrated {ref['GraphCointShareReal']}% real, "
           f"{ref['GraphCointShareNoise']}% noise")
     print(f"  distinct seed assets: {a.seed_asset.nunique()} of {len(a)}")
+    # Macros for part (b)
     s = summ["correlated"]
     (numbers.set("clust_premise", s["premise"], 3).set("clust_premise_positive", 100 * s["positive"], 0)
      .set("clust_premise_sign_p", p_value(s["sign_p"])).set("clust_within", s["within"], 3)

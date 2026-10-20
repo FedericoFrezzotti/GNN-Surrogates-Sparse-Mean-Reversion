@@ -49,10 +49,12 @@ def trade(prefix, S_warm, S_trade, idx, w):
 
 def main():
     t_start = time.perf_counter()
+    # Sanity checks: VAR convention and the trading layer's self-test
     assert test_convention(), "VAR convention check failed"
     st = self_test(cfg.SEED)
     assert all(v for k, v in st.items() if k.endswith("_ok")), st
 
+    # Fixed random universes (own seed); out-of-sample blocks of T_OUT days tile the panel
     prices = load_prices()
     subsets = all_subsets()
     rng = np.random.default_rng(cfg.WF_SEED)
@@ -60,11 +62,13 @@ def main():
                  for _ in range(cfg.WF_UNIVERSES)]
     starts = list(range(cfg.T_IN, len(prices) - cfg.T_OUT + 1, cfg.T_OUT))
     n_steps, L, U, R = len(starts), cfg.Z_LOOKBACK, cfg.WF_UNIVERSES, cfg.WF_RANDOM
+    # Daily out-of-sample net P&L over the whole period: the best, and each random slot
     oos_best = np.zeros((U, n_steps * cfg.T_OUT))
     oos_rand = np.zeros((U, R, n_steps * cfg.T_OUT))
     labels = ["best"] + [f"random_{j}" for j in range(1, R + 1)]
     rows = []
 
+    # Walk forward: at each step fit on the T_IN days before t, trade the next T_OUT days
     for u, cols in enumerate(universes):
         X = prices[cols].values
         prev = None
@@ -72,11 +76,13 @@ def main():
             S_in, S_out = X[t - cfg.T_IN:t], X[t:t + cfg.T_OUT]
             A, G = fit_var1(S_in), covariance(S_in)
             nu, W, _ = enumerate_subsets(A, G, subsets)
+            # Best = minimum in-sample nu; R random supports drawn among the valid ones
             valid = np.isfinite(nu)
             best = int(np.argmin(np.where(valid, nu, np.inf)))
             picks = [best] + list(rng.choice(np.flatnonzero(valid), R, replace=False))
             days = slice(s * cfg.T_OUT, (s + 1) * cfg.T_OUT)
 
+            # Same frozen rule twice: in sample (first L days warm up z) and out of sample
             for j, (name, i) in enumerate(zip(labels, picks)):
                 idx, w = subsets[i], W[i]
                 m_is, _ = trade("is", S_in[:L], S_in[L:], idx, w)
@@ -85,6 +91,7 @@ def main():
                     oos_best[u, days] = daily
                 else:
                     oos_rand[u, j - 1, days] = daily
+                # Stability of the best basket: assets shared with the previous best
                 common = len(set(idx) & set(prev)) if j == 0 and prev is not None else np.nan
                 rows.append(dict(universe=u + 1, step=s + 1,
                                  oos_start=str(prices.index[t].date()), basket=name,
@@ -100,6 +107,7 @@ def main():
     cfg.RESULTS.mkdir(parents=True, exist_ok=True)
     df.to_csv(cfg.RESULTS / "exp04_walkforward.csv", index=False)
 
+    # Medians over universes x steps: in vs out of sample, best vs every random basket
     best, rnd = df[df.basket == "best"], df[df.basket != "best"]
     cols = ["is_sharpe", "oos_sharpe", "is_half_life", "oos_half_life", "is_net_return",
             "oos_net_return", "is_n_trades", "oos_n_trades"]
@@ -107,12 +115,14 @@ def main():
     print("\nmedians over universes x steps (random: every random basket)")
     print(medians.to_string(float_format=lambda x: f"{x:.3f}"))
 
+    # Per step: does the best beat the median random basket out of sample?
     rnd_med = rnd.groupby(["universe", "step"]).oos_sharpe.median()
     beats = best.set_index(["universe", "step"]).oos_sharpe > rnd_med
     print(f"\nsteps where the best beats the median random out of sample: "
           f"{100 * beats.mean():.1f}%  ({beats.sum()} of {len(beats)}; "
           f"best Sharpe NaN in {best.oos_sharpe.isna().sum()})")
 
+    # Whole period per universe: Sharpe of the chained daily P&L, best vs the random slots
     sh_best = np.array([sharpe(oos_best[u]) for u in range(U)])
     sh_rand = np.array([[sharpe(oos_rand[u, j]) for j in range(R)] for u in range(U)])
     pct = np.array([percentile_of(sh_best[u:u + 1], sh_rand[u]) for u in range(U)])
@@ -130,6 +140,7 @@ def main():
     common = best.common_prev.median()
     print(f"\nassets in common with the previous step (best): median {common:g} of {cfg.K}")
 
+    # LaTeX macros for the manuscript
     (Numbers()
      .set("wf_universes", U, 0)
      .set("wf_steps", n_steps, 0)
@@ -148,6 +159,7 @@ def main():
      .set("wf_ann_return_random", np.median(ann_rand), 2)
      .write())
 
+    # Figure 1: in- vs out-of-sample Sharpe of every traded basket and step
     use_thesis_style()
     fig, ax = plt.subplots()
     ax.scatter(rnd.is_sharpe, rnd.oos_sharpe, s=1, c=CLOUD, lw=0, rasterized=True)
@@ -163,6 +175,7 @@ def main():
               loc="upper left")
     print("\nfigure:", save_figure(fig, "walkforward_is_vs_oos"))
 
+    # Figure 2: cumulative out-of-sample P&L, best per universe vs the random-basket band
     dates = prices.index[starts[0]:starts[0] + n_steps * cfg.T_OUT]
     cum_rand = np.cumsum(oos_rand.reshape(U * R, -1), axis=1)
     lo, mid, hi = np.percentile(cum_rand, [5, 50, 95], axis=0)
@@ -211,15 +224,18 @@ def alt_measures(S_in, S_out, sups):
     from src.features import support_nu, basket, phi2_rows, half_life_rows
     c, A = var1_with_constant(S_in)
     assert np.allclose(A, fit_var1(S_in), rtol=0, atol=1e-12)
+    # In-sample min-nu weights, scattered into full-length weight vectors (rows of X)
     W = support_nu(A, covariance(S_in), sups)[1]
     X = np.zeros((len(sups), S_in.shape[1]))
     np.put_along_axis(X, sups, W, axis=1)
+    # One-step-ahead predictions out of sample; the first lag is the last in-sample day
     prev = np.vstack([S_in[-1:], S_out[:-1]])
     Y, P = S_out @ X.T, (c + prev @ A.T) @ X.T
     r2 = 1 - ((Y - P) ** 2).mean(0) / Y.var(0)
     Y0 = prev @ X.T                                    # x's_{t-1}
     dY, dP = Y - Y0, P - Y0                            # the changes and their prediction
     r2d = 1 - ((dY - dP) ** 2).sum(0) / ((dY - dY.mean(0)) ** 2).sum(0)
+    # Weights re-estimated on the out-of-sample days themselves, same supports
     W_re = support_nu(fit_var1(S_out), covariance(S_out), sups)[1]
     p2 = phi2_rows(basket(S_out, sups, W_re))
     return r2, p2, half_life_rows(p2), r2d
@@ -238,6 +254,7 @@ def alt_labels():
     t0 = time.perf_counter()
     prices = load_prices()
     wf = pd.read_csv(cfg.RESULTS / "exp04_walkforward.csv")
+    # Rebuild exp04's universes and steps (same seed); the baskets come from its CSV
     rng = np.random.default_rng(cfg.WF_SEED)
     universes = [rng.choice(prices.columns, cfg.N_ASSETS, replace=False) for _ in range(cfg.WF_UNIVERSES)]
     starts = list(range(cfg.T_IN, len(prices) - cfg.T_OUT + 1, cfg.T_OUT))
@@ -251,6 +268,7 @@ def alt_labels():
             r2, p2, hl, r2d = alt_measures(X[t - cfg.T_IN:t], X[t:t + cfg.T_OUT], sups)
             rows += [dict(dataset="spx", universe=u, step=s, basket=b, r2_oos=a, phi2_re=c, half_life_re=d, r2_delta=e)
                      for b, a, c, d, e in zip(g.basket, r2, p2, hl, r2d)]
+    # Control: Treasury yields, every K-subset; min-nu basket plus exp22's random supports
     Y = load_yields().values
     sub = np.array(list(combinations(range(Y.shape[1]), cfg.K)))
     rng22 = np.random.default_rng(np.random.SeedSequence(cfg.TSYTRADE_SEED).spawn(3)[0])   # exp22's draws
@@ -268,6 +286,7 @@ def alt_labels():
     df = pd.DataFrame(rows)
     df.to_csv(cfg.RESULTS / "exp04_alt_labels.csv", index=False)
 
+    # Per dataset and label: min-nu basket vs the median random of each step, Wilcoxon
     numbers = Numbers()
     print("alternative labels: medians over the steps (random: median over the random baskets of each step, then over "
           "the steps); 'better' = share of steps where the minimum-nu basket beats the median random basket of its "

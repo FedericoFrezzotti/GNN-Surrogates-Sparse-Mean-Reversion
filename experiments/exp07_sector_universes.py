@@ -35,15 +35,18 @@ LABELS = {"utilities": "Utilities", "banks": "Banks", "technology": "Technology"
           "energy": "Energy", "industrials": "Industrials", "eurostoxx": "Euro Stoxx 50"}
 
 
+# True if all weights are (numerically) equal: no ranking to compare, as in exp06
 def flat(w):
     return np.ptp(w) <= 1e-12 * max(1.0, np.abs(w).max())
 
 
+# Jaccard index of two collections, taken as sets
 def jaccard(a, b):
     a, b = set(a), set(b)
     return len(a & b) / len(a | b)
 
 
+# Indices of the strongest TOP_SHARE of edges (by |weight| for corr)
 def top_edges(w, signed):
     k = int(round(TOP_SHARE * len(w)))
     return np.argsort(-(np.abs(w) if signed else w))[:k]
@@ -61,6 +64,7 @@ def walk(X, crit):
         wins.append({k: upper(E[k]) for k in EDGE_TYPES})
     coint = np.array([w["coint"] > -crit for w in wins])      # (windows, pairs)
     share = coint.mean(axis=1)
+    # Consecutive windows: Spearman and top-edge Jaccard per edge type, as in exp06
     rows = []
     for s in range(1, len(wins)):
         row = dict(step=s, coint_share_prev=share[s - 1], coint_share_next=share[s])
@@ -75,6 +79,7 @@ def walk(X, crit):
     return rows, share, coint.sum(axis=0)
 
 
+# "median [q1, q3]" of a share, in percent, for the console table
 def q(x):
     q1, q2, q3 = np.nanpercentile(x, [25, 50, 75])
     return f"{100 * q2:.1f} [{100 * q1:.1f}, {100 * q3:.1f}]"
@@ -82,10 +87,12 @@ def q(x):
 
 def main():
     t_start = time.perf_counter()
+    # EG 5% critical value at T_IN; one seed stream for every noise panel
     crit = eg_critical(cfg.T_IN)
     rng = np.random.default_rng(cfg.SECTOR_SEED)
     rows, groups, tops, pair_rows = [], [], [], []
 
+    # Each sheet: the real panel through the exp04 steps, then same-size random walks
     for sheet, key in cfg.SECTOR_SHEETS.items():
         px = load_prices(universe=sheet)        # complete, no stale stretch
         X, n = px.values, px.shape[1]
@@ -95,6 +102,7 @@ def main():
         real, share, counts = walk(X, crit)
         rows += [dict(source="real", panel=0, **tag, oos_start=str(px.index[starts[r["step"] - 1]].date()),
                       **r) for r in real]
+        # Reference: random-walk panels with the same days and series, same steps
         noise_share, noise_max = [], []
         for panel in range(1, cfg.SECTOR_NOISE_PANELS + 1):
             noise, sh, cnt = walk(random_walks(len(X), n, rng), crit)
@@ -105,6 +113,7 @@ def main():
         groups.append(dict(key=key, label=LABELS[key], n=n, share_real=share,
                            share_noise=np.array(noise_share), noise_max=np.median(noise_max)))
 
+        # Rank pairs by windows cointegrated; the top 5 are kept for the console
         iu, names = np.triu_indices(n, k=1), list(px.columns)
         order = np.argsort(-counts, kind="stable")
         pair_rows += [dict(sheet=sheet, asset_a=names[iu[0][i]], asset_b=names[iu[1][i]],
@@ -128,12 +137,14 @@ def main():
                        share_noise=np.concatenate([n6.coint_share_prev, n6.coint_share_next]),
                        noise_max=np.nan))
 
+    # Real and noise stability rows of a group (the S&P 500 ones come from exp06)
     def measures(g):
         if g["key"] == "spx":
             return r6, n6
         sub = df[df.sheet == {v: k for k, v in cfg.SECTOR_SHEETS.items()}[g["key"]]]
         return sub[sub.source == "real"], sub[sub.source == "noise"]
 
+    # Console table: cointegration share and stability per universe, real vs noise
     table = []
     for g in groups:
         real, noise = measures(g)
@@ -154,6 +165,7 @@ def main():
         for a, b, pct in best:
             print(f"      {pct:5.1f}%  {a}  -  {b}")
 
+    # LaTeX macros for the sector universes (the S&P 500 group, last, is left out)
     numbers = Numbers()
     for g in groups[:-1]:
         real, noise = measures(g)
@@ -165,10 +177,12 @@ def main():
          .set(f"sector_{k}_spearman_coint_noise", noise.spearman_coint.median(), 2))
     numbers.write()
 
+    # Figure: share of cointegrated pairs (top) and its stability (bottom), real vs noise
     use_thesis_style()
     fig, (ax1, ax2) = plt.subplots(2, 1, figsize=(5.4, 4.6), sharex=True)
     pos = np.arange(len(groups))
 
+    # Paired boxplots at each group's position: real in accent, noise in cloud
     def paired(ax, pairs):
         for k, color in enumerate((ACCENT, CLOUD)):
             data = [np.asarray(p[k], float) for p in pairs]

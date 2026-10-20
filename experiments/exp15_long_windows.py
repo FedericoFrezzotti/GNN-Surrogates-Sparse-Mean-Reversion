@@ -33,6 +33,7 @@ from src.diagnostics import percentile_of, sign_test
 from src.reporting import Numbers, use_thesis_style, save_figure, p_value, ACCENT, INK, MUTED
 
 
+# Import a sibling experiment script as a module, to reuse its functions
 def _load(name):
     path = pathlib.Path(__file__).with_name(f"{name}.py")
     spec = importlib.util.spec_from_file_location(name, path)
@@ -44,9 +45,11 @@ def _load(name):
 FAMILIES = ("spx30", "sector", "spx10")
 FAM_TAGS = {"spx30": "spxthirty", "sector": "sector", "spx10": "spxten"}
 T_TAGS = {250: "oneyear", 500: "twoyears", 1000: "fouryears"}
+# Steps with t >= SHARED_FROM exist for every T_IN: the like-for-like comparison
 SHARED_FROM = max(cfg.LONG_T_INS)
 
 
+# exp08's S&P 500 and sector universes, plus LONG_UNIVERSES of LONG_N_SMALL assets
 def universes(rng):
     base = _load("exp08_dataset").universes()
     out = [("spx30", name, px) for fam, name, px in base if fam == "spx"]
@@ -67,16 +70,19 @@ def walk(family, name, px, T, rng):
         nu, W = support_nu(fit_var1(S_in), covariance(S_in), subsets)
         valid = np.flatnonzero(np.isfinite(nu))
         best = valid[np.argmin(nu[valid])]
+        # Many supports: score DATASET_RANDOM random plus the DATASET_TOP best (as exp08)
         if len(subsets) > cfg.DATASET_MAX_ALL:
             ref = rng.choice(valid, cfg.DATASET_RANDOM, replace=False)
             top = valid[np.argsort(nu[valid], kind="stable")[:cfg.DATASET_TOP]]
             cand = np.union1d(ref, top)
         else:
             ref = cand = valid
+        # Out-of-sample phi2 of the candidates; pick out the random reference and the best
         f2 = phi2_rows(basket(X[t:t + cfg.T_OUT], subsets[cand], W[cand]))
         f2_ref = f2[np.searchsorted(cand, ref)]
         f2_best = f2[np.searchsorted(cand, best)]
         ok = np.isfinite(f2)
+        # Overlap with the previous step's best; K^2 / N is the expected overlap by chance
         rows.append(dict(family=family, T_in=T, universe=name, n_assets=X.shape[1], step=s, t=t,
                          date=str(px.index[t].date()), shared=t >= SHARED_FROM,
                          candidates=len(cand), spearman=spearmanr(nu[cand][ok], f2[ok]).statistic,
@@ -89,6 +95,7 @@ def walk(family, name, px, T, rng):
     return rows
 
 
+# One family and T_IN: sign test on the Spearman, quartiles of the per-step metrics
 def summary(g):
     share, p = sign_test(g.spearman)
     q = lambda c: np.nanpercentile(g[c], [50, 25, 75])
@@ -100,6 +107,7 @@ def summary(g):
 
 def main():
     t_start = time.perf_counter()
+    # Separate streams for the new universes and for the candidate draws
     rng_u, rng_c = (np.random.default_rng(s) for s in np.random.SeedSequence(cfg.LONG_SEED).spawn(2))
     rows = []
     for family, name, px in universes(rng_u):
@@ -111,6 +119,7 @@ def main():
     cfg.RESULTS.mkdir(parents=True, exist_ok=True)
     df.to_csv(cfg.RESULTS / "exp15_long_windows.csv", index=False)
 
+    # Tables and macros on all steps, then only on the steps shared by every T_IN
     numbers = Numbers()
     fmt = lambda a: f"{a[0]:+.3f} [{a[1]:+.3f}, {a[2]:+.3f}]"
     summ = {}
@@ -141,6 +150,7 @@ def main():
                  .set(f"{key}_common_chance", r["chance"], 2))
     numbers.write()
 
+    # Figure vs T_IN: median Spearman (left), mean overlap with previous best (right)
     use_thesis_style()
     colors = {"spx30": INK, "sector": ACCENT, "spx10": MUTED}
     marks = {"spx30": "o", "sector": "D", "spx10": "s"}
@@ -152,6 +162,7 @@ def main():
             kw = dict(color=colors[family], marker=marks[family], ms=3.5, lw=1.0, ls=ls)
             axes[0].plot(cfg.LONG_T_INS, sp, label=family if subset == "all" else None, **kw)
             axes[1].plot(cfg.LONG_T_INS, cm, **kw)
+        # Chance overlap K^2 / N of this family, dotted
         axes[1].axhline(summ[("all", family, cfg.LONG_T_INS[0])]["chance"], color=colors[family],
                         lw=0.7, ls=":")
     axes[0].axhline(0, color=INK, lw=0.5)

@@ -6,6 +6,7 @@ import config as cfg
 from src.estimation import predictability_matrix
 
 
+# cfg.NU_NUMERATOR checked at each call: a typo must not fall back silently to one mode.
 def _numerator_mode():
     mode = cfg.NU_NUMERATOR
     if mode not in ("full", "block"):
@@ -13,6 +14,7 @@ def _numerator_mode():
     return mode
 
 
+# The numerator x' M x of nu restricted to the support; see the docstring for the two modes.
 def _numerator(A, G, idx, M=None):
     """Numerator of nu on the support idx (K x K).
 
@@ -29,6 +31,7 @@ def _numerator(A, G, idx, M=None):
     return predictability_matrix(A[ix], G[ix])
 
 
+# nu(x) = x' M x / x' Gamma_0 x on the support; its minimum is the smallest generalised eigenvalue.
 def nu_weights(A, G, idx, M=None):
     """Plain Box-Tiao: minimise the Rayleigh quotient on the given support.
     Returns (nu, weights) with ||weights||_2 = 1. One generalised eigenproblem.
@@ -36,11 +39,14 @@ def nu_weights(A, G, idx, M=None):
     Gs = G[np.ix_(idx, idx)]
     M = _numerator(A, G, idx, M)
     Gs = (Gs + Gs.T) / 2
+    # Generalised symmetric problem M x = nu Gamma_0 x, smallest eigenpair only; scipy returns x with
+    # x' Gamma_0 x = 1, rescaled here to unit L2 norm (nu does not depend on the scale).
     w, V = eigh(M, Gs, subset_by_index=[0, 0])
     x = V[:, 0]
     return float(w[0]), x / np.linalg.norm(x)
 
 
+# The variance floor rules out baskets that are predictable only because they barely move.
 def nu_weights_floored(A, G, idx, floor, n_bisect=30, M=None):
     """Cuturi & d'Aspremont (P1): minimise x'Mx with ||x||_2 = 1 and
     x'Gamma_0 x >= floor. Falls back to the cheap path when the floor is slack.
@@ -53,11 +59,14 @@ def nu_weights_floored(A, G, idx, floor, n_bisect=30, M=None):
     M = _numerator(A, G, idx, M)
     Gs = (Gs + Gs.T) / 2
 
+    # Unconstrained minimum of x'Mx on the unit sphere: if its variance clears the floor, done.
     w, V = eigh(M, subset_by_index=[0, 0])          # ordinary: ||x||_2 = 1
     x = V[:, 0]
     if x @ Gs @ x >= floor:
         return float(x @ M @ x), x, False
 
+    # Otherwise the floor binds: minimise x'(M - lam Gamma_0)x on the sphere (a larger lam favours
+    # higher variance); double hi until x'Gamma_0 x >= floor, then bisect lam in [lo, hi].
     lo, hi = 0.0, 1.0
     while eigh(M - hi * Gs, subset_by_index=[0, 0])[1][:, 0] @ Gs @ \
           eigh(M - hi * Gs, subset_by_index=[0, 0])[1][:, 0] < floor:
@@ -71,10 +80,12 @@ def nu_weights_floored(A, G, idx, floor, n_bisect=30, M=None):
             lo = mid
         else:
             hi = mid
+    # hi is the feasible end of the bracket: its minimiser meets the floor.
     x = eigh(M - hi * Gs, subset_by_index=[0, 0])[1][:, 0]
     return float(x @ M @ x), x, True
 
 
+# C(N, K) supports: 142,506 for N = 30, K = 5 (the exhaustive search).
 def all_subsets(n_assets=None, k=None):
     """Every k-subset of range(n_assets), as a list of lists."""
     n_assets = n_assets or cfg.N_ASSETS
@@ -82,6 +93,7 @@ def all_subsets(n_assets=None, k=None):
     return [list(c) for c in combinations(range(n_assets), k)]
 
 
+# The exhaustive benchmark: every support scored, the caller takes the minimum.
 def enumerate_subsets(A, G, subsets=None, floor=None):
     """Score every candidate. Returns (objective, weights, binding_mask).
 
@@ -95,6 +107,7 @@ def enumerate_subsets(A, G, subsets=None, floor=None):
     subsets = subsets if subsets is not None else all_subsets()
     M = predictability_matrix(A, G) if _numerator_mode() == "full" else None
     floor = cfg.NU_FLOOR if floor is None else floor
+    # The floor is relative: a multiple of the median asset variance (diagonal of Gamma_0).
     if floor > 0:
         floor = floor * np.median(np.diag(G))
 
@@ -102,6 +115,7 @@ def enumerate_subsets(A, G, subsets=None, floor=None):
     obj = np.full(len(subsets), np.nan)
     W = np.zeros((len(subsets), k))
     binding = np.zeros(len(subsets), dtype=bool)
+    # A support whose eigenproblem fails (e.g. a singular Gamma_0 block) stays NaN.
     for i, idx in enumerate(subsets):
         try:
             if floor > 0:

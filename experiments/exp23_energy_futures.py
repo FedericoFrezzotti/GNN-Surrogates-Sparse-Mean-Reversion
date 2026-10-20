@@ -45,6 +45,7 @@ from src.diagnostics import sign_test
 from src.reporting import Numbers, use_thesis_style, save_figure, p_value, ACCENT, CLOUD, INK, MUTED
 
 
+# Load a sibling experiment script by file path, to reuse its functions and constants
 def _load(name):
     path = pathlib.Path(__file__).with_name(f"{name}.py")
     spec = importlib.util.spec_from_file_location(name, path)
@@ -58,24 +59,29 @@ EXP11 = _load("exp11_target_reliability")    # full_length
 EXP14 = _load("exp14_treasury")              # walk, MEASURES
 COMMODITIES = tuple(cfg.FUT_SERIES)
 R, L = cfg.WF_RANDOM, cfg.Z_LOOKBACK
+# Macro-name tags, and the base costs passed to every backtest
 K_TAGS = {5: "five", 3: "three"}
 H_TAGS = {125: "halfyear", 250: "year"}
 BASE = dict(cost_bps=cfg.ENERGY_COST_BPS, cost_fixed_leg=cfg.ENERGY_COST_FIXED)
 
 
+# Commodity of a series: its name without the trailing contract number
 def commodity(col):
     return col.rstrip("0123456789")
 
 
+# Decision days: every T_OUT days after T_IN, each with a full out-of-sample block
 def steps(n_days):
     return list(range(cfg.T_IN, n_days - cfg.T_OUT + 1, cfg.T_OUT))
 
 
+# Median, 25th and 75th percentiles, ignoring NaN
 def q3(x):
     return np.nanpercentile(x, [50, 25, 75])
 
 
 # ---------------------------------------------------------------- 0
+# Part 0: load the futures and report the data checks; returns corrected, raw, roll days
 def part0(numbers):
     X, d = load_futures(details=True)
     raw, rolls, rolls_data = d["raw"], d["rolls"], d["rolls_data"]
@@ -86,6 +92,7 @@ def part0(numbers):
           f"no stale-price rule")
     print("days kept per year: " + ", ".join(f"{y} {n}" for y, n in X.index.year.value_counts().sort_index().items()))
     print("\nroll days per year (NYMEX calendar; the data criterion of futures_rolls in brackets, for comparison)")
+    # Roll days per year and commodity: the NYMEX calendar, the data criterion in brackets
     by_year = rolls.groupby(rolls.index.year).sum()
     by_year_d = rolls_data.groupby(rolls_data.index.year).sum()
     print("  " + " " * 5 + "".join(f"{y:>10}" for y in by_year.index))
@@ -96,6 +103,7 @@ def part0(numbers):
     print("  per year over the whole period: " + ", ".join(
         f"{c} {rolls[c].sum() / yrs:.1f} (data criterion {rolls_data[c].sum() / yrs:.0f})" for c in COMMODITIES))
     print("\nmean |daily log return| on the roll days vs the other days, contracts 1-4: raw -> corrected")
+    # Roll jumps: mean |return| on roll days, raw vs corrected, against the other days
     for c in COMMODITIES:
         cols = [f"{c}{k}" for k in range(1, 5)]
         on = rolls[c].values[1:]
@@ -104,6 +112,7 @@ def part0(numbers):
               + "   other days: " + " ".join(f"{a:.4f}" for a in ra[~on].mean(0)))
         numbers.set(f"energy_jump_{c}_raw", 100 * rr[on, 0].mean(), 2).set(f"energy_jump_{c}_corrected", 100 * ra[on, 0].mean(), 2)
         numbers.set(f"energy_jump_{c}_other", 100 * ra[~on, 0].mean(), 2)
+    # The five largest corrected returns, flagged when on a roll day of their commodity
     r = X.diff().iloc[1:]
     top = r.abs().stack().sort_values(ascending=False).head(5)
     print("\nlargest |corrected daily log return|:")
@@ -127,6 +136,7 @@ def composition(X, cols, K, source):
         b = int(valid[np.argmin(nu[valid])])
         idx, w = subsets[b], W[b] * np.sign(W[b][np.argmax(np.abs(W[b]))])   # largest weight > 0
         f2 = phi2_rows(basket(X[t:t + cfg.T_OUT], idx[None], w[None]))[0]
+        # Legs per commodity, and the commodities with legs of both signs (spreads inside)
         names = [cols[i] for i in idx]
         cnt = Counter(commodity(n) for n in names)
         both = [c for c in cnt if len({np.sign(wi) for n, wi in zip(names, w) if commodity(n) == c}) == 2]
@@ -138,11 +148,14 @@ def composition(X, cols, K, source):
     return rows
 
 
+# Part A: exp14's walk on corrected, raw and noise panels, then the composition of the
+# minimum-nu basket; prints, stores macros, returns all the rows
 def persistence(Xc, Xr, rng, numbers):
     rows = []
     for src, X in (("corrected", Xc.values), ("raw", Xr.values)):
         for K in cfg.ENERGY_KS:
             rows += EXP14.walk(X, K, cfg.ENERGY_HORIZONS, True, dict(source=src, panel=0))
+    # Noise panels: random walks with the median daily std of the corrected log returns
     vol = float(np.median(np.diff(Xc.values, axis=0).std(axis=0, ddof=1)))
     for p in range(1, cfg.TSY_NOISE_PANELS + 1):
         Z = random_walks(len(Xc), Xc.shape[1], rng, vol=vol, drift=0.0, level=float(np.median(Xc.values)))
@@ -155,6 +168,8 @@ def persistence(Xc, Xr, rng, numbers):
           f"(median over steps), full length and ceiling sqrt(r_full)")
     print(f"  {'source':<10}{'K':>2}{'supports':>9}{'steps':>6}  {'premise':>25}{'> 0':>6}{'sign p':>8}{'pct best':>9}"
           + "".join(f"{'H=' + str(h) + ' r':>9}{'full':>7}{'ceil':>6}" for h in cfg.ENERGY_HORIZONS))
+    # Per source and K: premise with sign test, then the split-half r per horizon,
+    # its full-length (Spearman-Brown) value and the ceiling sqrt(full)
     for (src, K), g in df.groupby(["source", "K"], sort=False):
         pr = g[g.measure == "premise"]
         m, lo, hi = q3(pr.value)
@@ -175,6 +190,7 @@ def persistence(Xc, Xr, rng, numbers):
         print(line)
     numbers.set("energy_steps", df[(df.source == "corrected") & (df.measure == "premise")].step.nunique(), 0)
 
+    # Composition of the minimum-nu basket per step, corrected and raw, every K
     comp = []
     for src, X in (("corrected", Xc), ("raw", Xr)):
         for K in cfg.ENERGY_KS:
@@ -192,6 +208,7 @@ def persistence(Xc, Xr, rng, numbers):
         (numbers.set(f"{key}_commodities", g.n_commodities.median(), 0).set(f"{key}_max_same", g.max_same.median(), 0)
          .set(f"{key}_spread_within", 100 * g.spread_within.mean(), 0).set(f"{key}_half_life", g.half_life_oos.median(), 1)
          .set(f"{key}_single", 100 * (g.n_commodities == 1).mean(), 0))
+    # Every step's basket listed, corrected data at K = cfg.K
     g = C[(C.source == "corrected") & (C.K == cfg.K)]
     print(f"\n  corrected, K = {cfg.K}, every step:")
     for r in g.itertuples():
@@ -210,6 +227,7 @@ def trade_one(S_in, S_out, idx, w, RM, ov):
     r = backtest.run(S_in, S_out, idx, w, **ov)
     p = backtest._params(ov)
     rate, fixed = p["cost_bps"] / 1e4, p["cost_fixed_leg"]
+    # Prices and capital per leg, to rebuild the shares of every round trip
     P = np.exp(S_out[:, idx])
     unit = p["capital"] * w / np.abs(w).sum()
     legs = np.count_nonzero(w)
@@ -218,8 +236,10 @@ def trade_one(S_in, S_out, idx, w, RM, ov):
     for tr in r["trades"]:
         a, b = tr["entry"], tr["exit"]
         sh = tr["side"] * unit / P[a]
+        # Net P&L of the round trip before rolls; summed into check against run's total
         net = sh @ (P[b] - P[a]) - rate * (np.abs(sh * P[a]).sum() + np.abs(sh * P[b]).sum()) - 2 * legs * fixed
         check += net
+        # Roll day while open: one more round trip on the rolled legs, at d - 1's close
         for d in range(a + 1, b + 1):
             on = RM[d, idx]
             if on.any():
@@ -249,6 +269,7 @@ def trade_walk(X, cols, RM, rng, n_steps=None, **ov):
         best = int(valid[np.argmin(nu[valid])])
         picks = [("best", best)] + [(f"random_{j}", int(i)) for j, i in
                                     enumerate(rng.choice(valid, min(R, len(valid)), replace=False), 1)]
+        # Trade each pick on the out-of-sample block with the roll mask of those days
         for name, i in picks:
             m, d, ns, e = trade_one(S_in, S_out, subsets[i], W[i], RM[t:t + cfg.T_OUT], {**BASE, **ov})
             err = max(err, e)
@@ -258,8 +279,10 @@ def trade_walk(X, cols, RM, rng, n_steps=None, **ov):
     return pd.DataFrame(rows), daily, nets, err
 
 
+# Best vs random: whole-period and per-step measures, roll costs, Wilcoxon per step
 def trading_summary(df, daily, nets):
     st = sorted(df.step.unique())
+    # Whole period of one basket series: Sharpe, net P&L, annualised return, win share
     def whole(k):
         d = np.concatenate([daily[k][s] for s in st])
         tr = [x for s in st for x in nets[k][s]]
@@ -267,6 +290,7 @@ def trading_summary(df, daily, nets):
                     win=np.mean(np.array(tr) > 0) if tr else np.nan)
     rnd = [k for k in daily if k.startswith("random_")]
     out = {"best": whole("best"), "random": pd.DataFrame([whole(k) for k in rnd]).median().to_dict()}
+    # Per step: the best basket's row against the median over that step's random baskets
     per = {"best": df[df.basket == "best"].set_index("step"),
            "random": df[df.basket != "best"].groupby("step").median(numeric_only=True)}
     for k in ("best", "random"):
@@ -280,8 +304,10 @@ def trading_summary(df, daily, nets):
     return out
 
 
+# Part B: base walk and variants (costs, delay 0, oil only); accounting check, table, macros
 def trading(X, rolls, rng_all, rng_oil, numbers, n_steps=None):
     cols = list(X.columns)
+    # Roll mask (day x series) from each series' commodity, all series and oil only
     RM = np.column_stack([rolls[commodity(c)].values for c in cols])
     oil = [c for c in cols if commodity(c) != "ng"]
     RMo = np.column_stack([rolls[commodity(c)].values for c in oil])
@@ -302,6 +328,7 @@ def trading(X, rolls, rng_all, rng_oil, numbers, n_steps=None):
     print(f"  {'variant':<12}{'basket':<8}{'Sharpe':>8}{'per step':>9}{'net $':>10}{'ann. %':>8}{'trades':>8}{'days':>6}"
           f"{'win':>6}{'rolls':>7}{'roll cost':>10}   p vs random")
     tags = {"base": "base", "cost 1 bp": "costlow", "cost 5 bp": "costhigh", "delay 0": "delayzero", "oil only": "oil"}
+    # One line per variant and basket (best, median random), with the macros
     rows = []
     for name, (df, daily, nets, _) in variants.items():
         S = trading_summary(df, daily, nets)
@@ -324,6 +351,8 @@ def trading(X, rolls, rng_all, rng_oil, numbers, n_steps=None):
 
 
 # ---------------------------------------------------------------- figures
+# Figure: split-half Spearman per measure (median and IQR) at K = cfg.K, per horizon;
+# energy corrected and raw, Treasury from exp14's CSV, noise
 def figure_reliability(P):
     use_thesis_style()
     tsy = pd.read_csv(cfg.RESULTS / "exp14_treasury.csv")
@@ -347,6 +376,8 @@ def figure_reliability(P):
     return save_figure(fig, "energy_reliability")
 
 
+# Figure: cumulative net P&L (USD) of the minimum-nu basket, 16 series and oil only,
+# against the 5th-95th percentile band of the random supports
 def figure_equity(X, variants):
     use_thesis_style()
     df, daily, _, _ = variants["base"]
@@ -368,12 +399,15 @@ def figure_equity(X, variants):
     return save_figure(fig, "energy_equity")
 
 
+# Part 0, then A and B (or a timed trial); CSVs, macros and the two figures
 def main(trial=False):
     t0 = time.perf_counter()
     numbers = Numbers()
     print("=================== 0. data", flush=True)
     Xc, Xr, rolls = part0(numbers)
+    # Separate streams: noise panels, random supports (16 series), oil-only supports
     s_noise, s_all, s_oil = np.random.SeedSequence(cfg.ENERGY_SEED).spawn(3)
+    # Trial: A on the first n days, B on ENERGY_TRIAL_STEPS steps; timed, writes nothing
     if trial:
         n = cfg.T_IN + cfg.T_OUT * cfg.ENERGY_TRIAL_STEPS + max(cfg.ENERGY_HORIZONS)
         full_steps = len(steps(len(Xc)))
@@ -395,6 +429,7 @@ def main(trial=False):
     print("\n=================== B. trading", flush=True)
     variants, T = trading(Xc, rolls, np.random.default_rng(s_all), np.random.default_rng(s_oil), numbers)
     print(f"({time.perf_counter() - t2:.0f} s)", flush=True)
+    # Outputs: the two CSVs, the macros, the two figures
     P.to_csv(cfg.RESULTS / "exp23_energy_persistence.csv", index=False)
     lead = ["variant", "step", "basket", "legs"]
     T[lead + [c for c in T.columns if c not in lead]].to_csv(cfg.RESULTS / "exp23_energy_trading.csv", index=False)

@@ -39,6 +39,7 @@ def threshold(half_lives, share, level=0.5):
 
 def main():
     t_start = time.perf_counter()
+    # Sanity checks: VAR convention and the simulator's self-test
     assert test_convention(), "VAR convention check failed"
     st = self_test()
     assert all(v for k, v in st.items() if k.endswith("_ok")), st
@@ -46,12 +47,14 @@ def main():
     for k, v in st.items():
         print(f"  {k:20s} {v}")
 
+    # Own seed stream; `position` maps a sorted support to its index in the enumeration
     rng = np.random.default_rng(cfg.PLANTED_SEED)
     subsets = all_subsets()
     position = {tuple(s): i for i, s in enumerate(subsets)}
     R = cfg.PLANTED_REPS
     rows = []
 
+    # Each half-life x replica: simulate, fit on the first T_IN days, rank supports by nu
     for h in cfg.PLANTED_HALF_LIVES:
         for rep in range(R):
             X, S, w = planted_universe(cfg.N_ASSETS, cfg.K, cfg.T_IN + cfg.T_OUT, h, rng)
@@ -62,12 +65,15 @@ def main():
             order = np.argsort(score)
             rank = np.empty(len(subsets), int)
             rank[order] = np.arange(1, len(subsets) + 1)
+            # p = planted support, b = best by nu; `others` excludes the planted one
             p, b = position[tuple(S.tolist())], order[0]
             others = score.copy()
             others[p] = np.inf
+            # Best basket's weights on all N assets, to compare with the true w
             w_best = np.zeros(cfg.N_ASSETS)
             w_best[subsets[b]] = W[b]
             M = predictability_matrix(A, G)
+            # Planted rank, overlap with the best, cosines with true w, nu vs true phi^2
             rows.append(dict(
                 half_life=h, rep=rep + 1,
                 planted=" ".join(map(str, S)), best=" ".join(map(str, subsets[b])),
@@ -85,6 +91,7 @@ def main():
         print(f"  half-life {h:>4g}  found {done.found.sum():2d}/{R}  "
               f"median rank {done.planted_rank.median():g}  "
               f"common {done.common_best.median():g}/{cfg.K}", flush=True)
+        # Guard: at the shortest half-life recovery must reach MIN_RECOVERY_FASTEST
         if h == min(cfg.PLANTED_HALF_LIVES):
             assert done.found.mean() >= MIN_RECOVERY_FASTEST, (
                 f"planted support found in {done.found.sum()}/{R} replicas at half-life "
@@ -94,6 +101,7 @@ def main():
     cfg.RESULTS.mkdir(parents=True, exist_ok=True)
     df.to_csv(cfg.RESULTS / "exp05_planted.csv", index=False)
 
+    # Medians over replicas per half-life; nu_excess = bias of nu over the true phi^2
     summary = df.groupby("half_life").agg(
         found=("found", "mean"), common_best=("common_best", "median"),
         planted_rank=("planted_rank", "median"), nu_planted=("nu_planted", "median"),
@@ -106,16 +114,19 @@ def main():
     print("\n" + summary.to_string(float_format=lambda x: f"{x:.3f}"))
     print(f"nu_excess = median(nu_planted - true phi^2); "
           f"N_ASSETS / (T_IN - 1) = {cfg.N_ASSETS / (cfg.T_IN - 1):.3f}")
+    # Half-life at which recovery falls below 50%
     hl = summary.index.values.astype(float)
     thr = threshold(hl, summary.found.values)
     print(f"\nrecovery drops below 50% at half-life {thr:.2f} days (log-interpolated)")
 
+    # LaTeX macros: recovery at a few half-lives and the 50% threshold
     numbers = Numbers().set("planted_reps", R, 0)
     for h, name in SPELLED.items():
         numbers.set(f"planted_recovery_{name}", 100 * summary.found.loc[h], 0)
     numbers.set("planted_half_life_threshold", thr if np.isfinite(thr) else "n/a", 1)
     numbers.write()
 
+    # Figure: recovery (left) and median in-sample nu vs the true phi^2 (right)
     use_thesis_style()
     fig, (ax1, ax2) = plt.subplots(1, 2, figsize=(5.4, 3.1), sharex=True)
     ax1.plot(hl, summary.found, color=ACCENT, marker="D", ms=3.5, lw=1.2,

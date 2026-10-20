@@ -17,6 +17,7 @@ from scipy.signal import lfilter
 import config as cfg
 
 
+# The null: no basket of these series is predictable.
 def random_walks(t, n, rng, vol=None, drift=None, level=None):
     """t x n log prices: n independent random walks, daily increments
     N(drift, vol^2), shifted by `level` (default log(SIM_PRICE0))."""
@@ -26,15 +27,18 @@ def random_walks(t, n, rng, vol=None, drift=None, level=None):
     return np.cumsum(rng.normal(drift, vol, (t, n)), axis=0) + level
 
 
+# Started stationary, so the first days are not a transient.
 def ar1(t, phi, rng, vol=None):
     """AR(1) z_t = phi z_{t-1} + e_t, e_t ~ N(0, vol^2), started from its
     stationary distribution N(0, vol^2 / (1 - phi^2))."""
     vol = cfg.SIM_VOL if vol is None else vol
     z0 = rng.normal(0.0, vol / np.sqrt(1 - phi ** 2))
     e = np.concatenate([[z0], rng.normal(0.0, vol, t - 1)])
+    # lfilter([1], [1, -phi]) runs the recursion z_t = phi z_{t-1} + e_t, with z_0 = e_0.
     return lfilter([1.0], [1.0, -phi], e)
 
 
+# A universe with a known answer (S, w): does a selector recover the planted basket?
 def planted_universe(n, k, t, half_life, rng):
     """n log-price series over t days, k of which hide a mean-reverting basket.
 
@@ -55,6 +59,7 @@ def planted_universe(n, k, t, half_life, rng):
     Draw order: S, signs of w, moduli of w, the walks outside S, z, u.
     Returns (log prices t x n, S, w).
     """
+    # The draw order is part of the contract (docstring): reordering changes every seeded result.
     S = np.sort(rng.choice(n, k, replace=False))
     g = rng.choice([-1.0, 1.0], k) * rng.uniform(0.5, 1.0, k)
     wS = g / np.linalg.norm(g)
@@ -64,6 +69,7 @@ def planted_universe(n, k, t, half_life, rng):
     X[:, others] = random_walks(t, n - k, rng)
     z = ar1(t, 2.0 ** (-1.0 / half_life), rng)
     u = random_walks(t, k, rng, level=0.0)
+    # Along w the AR(1) z; the random walks u, projected off w, fill the other k - 1 directions.
     X[:, S] = np.outer(z, wS) + u @ (np.eye(k) - np.outer(wS, wS)) + np.log(cfg.SIM_PRICE0)
 
     w = np.zeros(n)
@@ -71,6 +77,7 @@ def planted_universe(n, k, t, half_life, rng):
     return X, S, w
 
 
+# Non-stationary version: the right answer changes from one regime to the next.
 def planted_regimes(n, k, t, half_life, regime_len, rng):
     """n log-price series over t days whose planted basket changes by regime.
 
@@ -90,6 +97,7 @@ def planted_regimes(n, k, t, half_life, regime_len, rng):
     support per day (t x k), active weights per day (t x n)).
     """
     eps = rng.normal(cfg.SIM_DRIFT, cfg.SIM_VOL, (t, n))
+    # Random phase: the regime changes do not fall on the same days in every simulation.
     if regime_len is None:
         bounds = [0, t]
     else:
@@ -106,12 +114,14 @@ def planted_regimes(n, k, t, half_life, regime_len, rng):
         w = np.zeros(n)
         w[S] = g / np.linalg.norm(g)
         z = ar1(b - a + 1, phi, rng)          # one extra point: the first increment has no jump
+        # Random-walk increments with the w_r direction removed, plus the AR increments along w_r.
         dS[a:b] = eps[a:b] @ (np.eye(n) - np.outer(w, w)) + np.outer(np.diff(z), w)
         supports[r], weights[r], regime[a:b] = S, w, r
     X = np.log(cfg.SIM_PRICE0) + np.cumsum(dS, axis=0)
     return X, regime, supports[regime], weights[regime]
 
 
+# Run after any change to the simulators.
 def self_test(seed=None, t=200_000, half_lives=(1, 5, 20), tol=0.01):
     """On long series: the lag-1 autocorrelation of w's_S is phi within `tol`
     for each half-life, and the increments of the assets outside S have std
@@ -119,6 +129,7 @@ def self_test(seed=None, t=200_000, half_lives=(1, 5, 20), tol=0.01):
     rng = np.random.default_rng(cfg.SEED if seed is None else seed)
     out, vol_err = {}, 0.0
     for h in half_lives:
+        # planted_universe: autocorrelation of the planted basket against phi = 2^(-1/h); vol outside S.
         X, S, w = planted_universe(cfg.N_ASSETS, cfg.K, t, h, rng)
         p = X @ w
         a, b = p[:-1] - p.mean(), p[1:] - p.mean()
@@ -139,6 +150,7 @@ def self_test(seed=None, t=200_000, half_lives=(1, 5, 20), tol=0.01):
         acf = float(a @ b / (a @ a))
         out[f"regime_acf_h{h}"] = acf
         out[f"regime_acf_h{h}_ok"] = bool(abs(acf - 2.0 ** (-1.0 / h)) < tol)
+    # Finite regimes: the increments into the first day of a regime look like any other (no jumps).
     X, regime, _, _ = planted_regimes(cfg.N_ASSETS, cfg.K, t, 5, 250, rng)
     d = np.abs(np.diff(X, axis=0))
     at = np.flatnonzero(np.diff(regime) != 0)         # increment into the first day of a regime

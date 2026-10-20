@@ -23,11 +23,13 @@ def main():
     rng = np.random.default_rng(cfg.SEED)
     subsets = all_subsets()
     rows = []
+    # Each rep: fresh independent random walks, the size of an exp01 in-sample window
     for rep in range(N_REPS):
         S = random_walks(cfg.T_IN, cfg.N_ASSETS, rng)
         A, G = fit_var1(S), covariance(S)
         nu, _, _ = enumerate_subsets(A, G, subsets)
         ok = np.isfinite(nu)
+        # The best nu found here is pure selection bias: there is nothing to find
         rows.append(dict(rep=rep + 1, nu_best=nu[ok].min(), nu_median=np.median(nu[ok]),
                          half_life_best=half_life(nu[ok].min())))
         print(f"  rep {rep+1}/{N_REPS}  nu_best={rows[-1]['nu_best']:.4f}  "
@@ -38,6 +40,7 @@ def main():
     df.to_csv(cfg.RESULTS / "exp02_pure_noise.csv", index=False)
     print("\n" + df.to_string(index=False))
 
+    # LaTeX macros: medians across reps
     med = df.median(numeric_only=True)
     (Numbers()
      .set("noise_nu_best", med.nu_best, 4)

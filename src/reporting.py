@@ -22,6 +22,7 @@ INK = "#16181d"
 MUTED = "#6c717a"
 
 
+# One matplotlib style for every figure of the thesis (call it before plotting).
 def use_thesis_style():
     plt.rcParams.update({
         "figure.figsize": (5.4, 3.4),     # fits \textwidth at 11pt, a4, 2.3cm margins
@@ -50,6 +51,7 @@ def use_thesis_style():
     })
 
 
+# figures/<name>.pdf (and .png on request); the figure is closed to free memory.
 def save_figure(fig, name, also_png=False):
     cfg.FIGURES.mkdir(parents=True, exist_ok=True)
     path = cfg.FIGURES / f"{name}.pdf"
@@ -60,10 +62,13 @@ def save_figure(fig, name, also_png=False):
     return path
 
 
+# Macro name from a snake_case key: split on non-alphanumerics, capitalise, join.
 def _camel(name):
     return "".join(w.capitalize() for w in re.split(r"[^0-9a-zA-Z]+", name) if w)
 
 
+# Text as is; integers (and integral floats >= 1000) with a thousands separator; other numbers
+# with `decimals` digits; decimal comma if cfg.DECIMAL_COMMA.
 def _fmt(value, decimals):
     if isinstance(value, str):
         return value
@@ -79,6 +84,7 @@ class Numbers:
     """Collects values and writes them as LaTeX macros. Values persist across
     runs of different experiments: the store is a json file next to numbers.tex."""
 
+    # The existing store is loaded, so a run adds or updates its own macros only.
     def __init__(self, store=None, tex=None):
         self.tex = tex or cfg.NUMBERS_TEX
         self.store = store or self.tex.with_suffix(".json")
@@ -86,10 +92,12 @@ class Numbers:
         if self.store.exists():
             self.values = json.loads(self.store.read_text())
 
+    # Formatted now, as the manuscript will print it; returns self so that calls can be chained.
     def set(self, name, value, decimals=3):
         self.values[_camel(name)] = _fmt(value, decimals)
         return self
 
+    # Rewrites the json store and the whole numbers.tex (macros sorted), other experiments' values included.
     def write(self):
         self.tex.parent.mkdir(parents=True, exist_ok=True)
         self.store.write_text(json.dumps(self.values, indent=2, ensure_ascii=False))
@@ -100,6 +108,7 @@ class Numbers:
         return self.tex
 
 
+# Floor at 0.001: smaller p-values are printed as <0.001, never as 0.000.
 def p_value(p):
     """A p-value as the manuscript prints it: three decimals, or "<0.001"
     (wrapped in ensuremath, so the sign is right in text and in math mode)."""

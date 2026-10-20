@@ -47,6 +47,7 @@ from src.graph import edges, node_features, eg_tstats
 from src.reporting import Numbers, p_value
 
 
+# Import a sibling experiment script as a module, to reuse its functions
 def _load(name):
     path = pathlib.Path(__file__).with_name(f"{name}.py")
     spec = importlib.util.spec_from_file_location(name, path)
@@ -55,6 +56,7 @@ def _load(name):
     return mod
 
 
+# Earlier experiments reused; predictors: exp10's plus the smallest pair-spread variance
 EXP18 = _load("exp18_gnn")                   # Relational, EdgeGAT, COINT_CENTER
 EXP20 = _load("exp20_robustness")            # enumerate_nu, phi2_all, EXP01 (N_TOP)
 EXP08 = _load("exp08_dataset")               # sharpe
@@ -62,13 +64,16 @@ PRED = list(_load("exp10_baselines").PREDICTORS)
 FEATS = PRED + ["spread_var_min"]
 P = cfg.GNN_PARAMS
 ARCHS = ("gcn", "sage", "gat")
+# Common split ratios, to label the large jumps of the adjusted prices in data_checks
 SPLITS = {"2": 2, "3": 3, "4": 4, "5": 5, "7": 7, "10": 10, "20": 20, "3/2": 1.5,
           "1/2": 1 / 2, "1/3": 1 / 3, "1/5": 1 / 5, "1/10": 1 / 10, "1/20": 1 / 20}
 PREREG = cfg.RESULTS / "exp28_preregistration.md"
+# All K-subsets of the N_ASSETS positions, the same for every window
 SUBSETS = np.array(list(combinations(range(cfg.N_ASSETS), cfg.K)))
 SCORERS = ("lgbm", "gcn", "sage", "gat", "single", "nu", "min_var", "lgbm_perm", "gcn_perm")
 
 
+# --download: both classes of every pair from Yahoo, one CSV per ticker in DUAL_DIR
 def download():
     import yfinance as yf
     cfg.DUAL_DIR.mkdir(parents=True, exist_ok=True)
@@ -82,6 +87,8 @@ def download():
 
 
 # ---------------------------------------------------------------- data checks
+# Yahoo series on the panel's days: jumps vs splits, missing days, per-pair spread stats.
+# Returns the log Adj Close prices and the table of the checks.
 def data_checks(px, numbers):
     days = px.index
     adj, rep = load_dual_class(days)
@@ -89,6 +96,7 @@ def data_checks(px, numbers):
     print(f"Yahoo series on the panel's days; US holidays (absent from Yahoo, the panel repeats the price) "
           f"filled with the last price: {min(rep.values())}-{max(rep.values())} days per series")
     rows = []
+    # Per series: log jumps over 0.2 (a split ratio within 2%? does the level stay?)
     for t in adj:
         lp = np.log(adj[t])
         d = lp.diff()
@@ -121,6 +129,7 @@ def data_checks(px, numbers):
         r = x.diff().dropna()
         sp = x[a] - x[b]
         p2 = phi2_rows(sp.to_numpy()[None])[0]
+        # Adj Close / Close on the first day: below 1 when dividends were paid since
         f_a = (adj[a] / close[a]).loc[x.index[0]]
         f_b = (adj[b] / close[b]).loc[x.index[0]]
         pr.append(dict(part="pairs", pair=pair, first=str(x.index[0].date()), last=str(x.index[-1].date()), days=len(x),
@@ -146,6 +155,7 @@ def exp01_windows(px):
     for w in range(cfg.N_WINDOWS):
         S_in, S_out, cols, start = draw_window(px, rng)
         assert str(start.date()) == ex01.start.iloc[w]
+        # Redo exp01's draw of N_TOP supports, only to move the generator as exp01 did
         nu, W = EXP20.enumerate_nu(S_in, SUBSETS)
         f2 = EXP20.phi2_all(S_out, SUBSETS, W)
         ok = np.isfinite(nu) & np.isfinite(f2)
@@ -160,6 +170,7 @@ def assign(wins, logadj, px):
     ties by a seeded order; classes already in the universe replaced first; 2
     titles drawn to make room."""
     L = cfg.T_IN + cfg.T_OUT
+    # Days on which both classes of each pair have a price
     avail = {p: (logadj[a].notna() & logadj[b].notna()).to_numpy() for p, (a, b, _) in cfg.DUAL_PAIRS.items()}
     dual_names = {n for v in cfg.DUAL_IN_PANEL.values() for n in v}
     rng = np.random.default_rng(np.random.SeedSequence(cfg.DUAL_SEED).spawn(4)[0])
@@ -168,15 +179,18 @@ def assign(wins, logadj, px):
         split = "train" if k < cfg.N_WINDOWS // 2 else "test"
         pool = [p for p in (cfg.DUAL_TRAIN_PAIRS if split == "train" else cfg.DUAL_TEST_PAIRS)
                 if avail[p][w["i0"]:w["i0"] + L].all()]
+        # Least-used pair so far; min keeps the first of a seeded permutation on ties
         pair = min(list(rng.permutation(pool)), key=lambda p: uses.get(p, 0))
         uses[pair] = uses.get(pair, 0) + 1
         cols, swapped = list(w["cols"]), []
+        # A class already in the universe is first swapped for another panel title
         for name in cfg.DUAL_IN_PANEL[pair]:
             if name in cols:
                 pool_t = [c for c in px.columns if c not in cols and c not in dual_names]
                 new = pool_t[int(rng.integers(len(pool_t)))]
                 swapped.append(f"{name} -> {new}")
                 cols[cols.index(name)] = new
+        # Two random positions receive the two classes of the pair
         pos = sorted(rng.choice(len(cols), 2, replace=False).tolist())
         removed = [cols[i] for i in pos]
         a, b, _ = cfg.DUAL_PAIRS[pair]
@@ -188,6 +202,7 @@ def assign(wins, logadj, px):
 
 def check_prereg(rows):
     """The assignment must be the preregistered table."""
+    # Table rows of the preregistration (they start with the order number), cell by cell
     lines = [l for l in PREREG.read_text(encoding="utf-8").splitlines() if l.startswith("| ") and l[2].isdigit()]
     ref = [[c.strip() for c in l.strip("|").split("|")] for l in lines]
     mine = [[str(r["order"]), str(r["window"]), r["start"], r["split"], r["pair"], r["removed"], r["swapped"]] for r in rows]
@@ -195,6 +210,7 @@ def check_prereg(rows):
 
 
 # ---------------------------------------------------------------- one window
+# Smallest eigenvalue of Gamma_0 on every support and its unit eigenvector, in blocks
 def min_variance_all(G):
     lam, W = np.empty(len(SUBSETS)), np.empty(SUBSETS.shape)
     for a in range(0, len(SUBSETS), cfg.CARD_BLOCK):
@@ -205,6 +221,7 @@ def min_variance_all(G):
     return lam, W
 
 
+# phi2 and half-life of a basket in sample and out of sample
 def describe(S_in, S_out, sup, w):
     b_in, b_out = basket(S_in, sup[None], w[None])[0], basket(S_out, sup[None], w[None])[0]
     p_in, p_out = phi2_rows(b_in[None])[0], phi2_rows(b_out[None])[0]
@@ -212,6 +229,7 @@ def describe(S_in, S_out, sup, w):
                 hl_oos=half_life_rows(np.array([p_out]))[0])
 
 
+# Frozen-rule backtest of one basket: net, gross, costs, trades, Sharpe of the daily net
 def trade(S_in, S_out, sup, w):
     r = backtest.run(S_in, S_out, sup, w)
     return dict(net=r["net_pnl"], gross=r["gross_pnl"], costs=r["costs"], trades=r["n_trades"],
@@ -223,22 +241,26 @@ def analyse_window(px, logadj, a, rng):
     cols = a["cols"]
     i0 = a["i0"]
     L = cfg.T_IN + cfg.T_OUT
+    # Levels: Yahoo's log Adj Close for the dual-class tickers, the panel's for the others
     X = np.column_stack([logadj[c].to_numpy()[i0:i0 + L] if c in logadj else px[c].to_numpy()[i0:i0 + L] for c in cols])
     assert np.isfinite(X).all()
     S_in, S_out = X[:cfg.T_IN], X[cfg.T_IN:]
     ia, ib = a["pos_a"], a["pos_b"]
+    # (a) every support scored by nu and by min variance; has = holds both classes
     A, G = fit_var1(S_in), covariance(S_in)
     nu, Wn = EXP20.enumerate_nu(S_in, SUBSETS)
     lam, Wv = min_variance_all(G)
     has = (SUBSETS == ia).any(axis=1) & (SUBSETS == ib).any(axis=1)
     i_nu = int(np.nanargmin(np.where(np.isfinite(nu), nu, np.inf)))
     i_var = int(np.argmin(lam))
+    # Reference: most cointegrated pair (most negative EG t), min nu among its supports
     T = eg_tstats(S_in)
     co = -np.fmin(T, T.T)
     np.fill_diagonal(co, -np.inf)
     p, q = np.unravel_index(int(np.argmax(co)), co.shape)
     hold = (SUBSETS == p).any(axis=1) & (SUBSETS == q).any(axis=1)
     i_ref = int(np.flatnonzero(hold)[np.nanargmin(np.where(np.isfinite(nu[hold]), nu[hold], np.inf))])
+    # The pair's own spread, in sample and out of sample
     sp_in, sp_out = S_in[:, ia] - S_in[:, ib], S_out[:, ia] - S_out[:, ib]
     sp = {"phi2_is": phi2_rows(sp_in[None])[0], "phi2_oos": phi2_rows(sp_out[None])[0]}
     sp.update(hl_is=half_life_rows(np.array([sp["phi2_is"]]))[0], hl_oos=half_life_rows(np.array([sp["phi2_oos"]]))[0])
@@ -257,9 +279,11 @@ def analyse_window(px, logadj, a, rng):
     sc = SUBSETS[cand]
     f["spread_var_min"] = Vp[sc[:, i], sc[:, j]].min(axis=1)
     Xf = np.column_stack([f[k] for k in FEATS]).astype(np.float32)
+    # Random reference of (b): the first WF_RANDOM candidates; phi2 OOS over all of them
     ref = [describe(S_in, S_out, SUBSETS[c], Wc[k]) for k, c in enumerate(cand[:cfg.WF_RANDOM])]
     rnd_phi = phi2_rows(basket(S_out, SUBSETS[cand], Wc))
     rnd_tr = [trade(S_in, S_out, SUBSETS[c], Wc[k]) for k, c in enumerate(cand[:cfg.WF_RANDOM])]
+    # Query of (c): candidates, features, labels, graph (node features, signed edges)
     E, Fn = edges(S_in), node_features(S_in)
     q_ = dict(window=a["window"], split=a["split"], cand=SUBSETS[cand], feats=Xf.astype(np.float64),
               label=has[cand].astype(float), nodes=np.column_stack([Fn["vol"], Fn["beta"], Fn["avg_corr"]]),
@@ -267,6 +291,7 @@ def analyse_window(px, logadj, a, rng):
               nu=nu[cand], lam=lam[cand], Wc=Wc, S_in=S_in, S_out=S_out)
     rec.update(candidates_with_pair=int(has[cand].sum()), random_phi2_oos=float(np.nanmedian(rnd_phi)),
                random_hl_oos=float(np.nanmedian(half_life_rows(rnd_phi))))
+    # (b) the chosen baskets, the spread and the random medians, in and out of sample
     out = {name: {**describe(S_in, S_out, s, w), **trade(S_in, S_out, s, w), "assets": " ".join(cols[k] for k in s),
                   "has": bool(ia in s and ib in s)} for name, (s, w) in sel.items()}
     out["spread"] = {**sp, "has": True}
@@ -277,6 +302,8 @@ def analyse_window(px, logadj, a, rng):
 
 
 # ---------------------------------------------------------------- surrogate
+# LightGBM ranker (LGBM_PARAMS, lambdarank), one query group per window; perm_rng, if
+# given, shuffles the labels inside each window
 def fit_lgbm(qs, perm_rng=None):
     X = np.vstack([q["feats"] for q in qs]).astype(np.float32)
     y = np.concatenate([perm_rng.permutation(q["label"]) if perm_rng is not None else q["label"] for q in qs]).astype(int)
@@ -313,6 +340,8 @@ class DualGNN(nn.Module):
         self.drop = nn.Dropout(P["dropout"])
         self.head = nn.Sequential(nn.Linear(2 * h + len(FEATS), h), nn.ReLU(), nn.Dropout(P["dropout"]), nn.Linear(h, 1))
 
+    # Message passing over the assets, then each candidate scored from the embeddings of
+    # its K assets (sum and max) and its own features
     def forward(self, b):
         H = b["nodes"]
         for layer in self.layers:
@@ -334,11 +363,13 @@ def gnn_tensors(train_q, qs):
     f_mu, f_sd = np.nanmean(fe, 0), np.nanstd(fe, 0)
     f_mu, f_sd = np.nan_to_num(f_mu), np.where(np.isfinite(f_sd) & (f_sd > 0), f_sd, 1.0)
     eye = np.eye(cfg.N_ASSETS)
+    # Per window: edge weights |corr|, |pcorr|, sigmoid of cointegration; no self-loops
     for q in qs:
         c = q["signed"]
         W = np.stack([np.abs(c[..., 0]), np.abs(c[..., 1]),
                       1 / (1 + np.exp(-(c[..., 2] - EXP18.COINT_CENTER) / cfg.GNN_COINT_SCALE))])
         W[:, eye.astype(bool)] = 0.0
+        # GCN: symmetric normalisation with self-loops; SAGE: row-normalised weights
         Wl = W + eye
         d = 1 / np.sqrt(Wl.sum(-1))
         rs = W.sum(-1, keepdims=True)
@@ -351,6 +382,7 @@ def gnn_tensors(train_q, qs):
                  t_feat=torch.tensor(np.nan_to_num((q["feats"] - f_mu) / f_sd), dtype=torch.float32))
 
 
+# Stack the windows' tensors into one batch; pos marks the candidates that hold the pair
 def collate(qs, labels):
     return dict(nodes=torch.stack([q["t_nodes"] for q in qs]), gcn=torch.stack([q["t_gcn"] for q in qs]),
                 sage=torch.stack([q["t_sage"] for q in qs]), edge=torch.stack([q["t_edge"] for q in qs]),
@@ -365,6 +397,7 @@ def loss_fn(out, b):
     return -torch.logsumexp(logp.masked_fill(~b["pos"], float("-inf")), dim=1).mean()
 
 
+# Train one GNN (Adam, early stopping on the validation loss), returned at its best epoch
 def fit_gnn(arch, fit_q, val_q, labels, seed, max_epochs=None):
     torch.manual_seed(seed)
     rng = np.random.default_rng(seed)
@@ -382,6 +415,7 @@ def fit_gnn(arch, fit_q, val_q, labels, seed, max_epochs=None):
             opt.zero_grad()
             loss.backward()
             opt.step()
+        # Keep the best weights on validation; stop after `patience` epochs with no gain
         model.eval()
         with torch.no_grad():
             vl = float(loss_fn(model(vb), vb))
@@ -398,6 +432,8 @@ def fit_gnn(arch, fit_q, val_q, labels, seed, max_epochs=None):
     return model, log
 
 
+# Test-window scores of one architecture, mean over the seeds; the last DUAL_VAL_WINDOWS
+# training windows are held out for early stopping
 def gnn_scores(arch, train_q, test_q, labels, seeds, max_epochs=None):
     if len(train_q) > cfg.DUAL_VAL_WINDOWS:
         fit_q, val_q = train_q[:-cfg.DUAL_VAL_WINDOWS], train_q[-cfg.DUAL_VAL_WINDOWS:]
@@ -421,6 +457,7 @@ def ranking(score, label):
     return dict(top1=bool(lab[0]), first_rank=int(np.argmax(lab) + 1) if lab.any() else np.nan, p_at_10=float(lab[:10].mean()))
 
 
+# The whole experiment; trial=True runs two windows with 2-epoch GNNs and writes nothing
 def main(trial=False):
     t0 = time.perf_counter()
     torch.set_num_threads(8)
@@ -428,6 +465,7 @@ def main(trial=False):
     px = load_prices()
     print("=================== data", flush=True)
     logadj, checks = data_checks(px, numbers)
+    # exp01's windows and the pair assignment, which must equal the preregistered table
     t1 = time.perf_counter()
     wins = exp01_windows(px)
     rows = assign(wins, logadj, px)
@@ -439,10 +477,12 @@ def main(trial=False):
               f"{r['removed']}{(' (first ' + r['swapped'] + ')') if r['swapped'] else ''}")
     if trial:
         rows = [rows[0], rows[-1]]
+    # Seeds: candidates, GNN seeds, permutations (child 0 of DUAL_SEED went to assign)
     s_cand, s_gnn, s_perm = np.random.SeedSequence(cfg.DUAL_SEED).spawn(4)[1:]
     rng_c = np.random.default_rng(s_cand)
     t1 = time.perf_counter()
     recs, sels, qs = [], [], []
+    # Per window: recovery (a), the baskets of (b) and the candidate query of (c)
     for r in rows:
         t_w = time.perf_counter()
         rec, out, q = analyse_window(px, logadj, r, rng_c)
@@ -454,6 +494,7 @@ def main(trial=False):
     W = pd.DataFrame(recs)
     t_win = time.perf_counter() - t1
     print(f"windows: {t_win / 60:.1f} min", flush=True)
+    # (c) fit the surrogates on the training windows, score the test windows' candidates
     train_q, test_q = [q for q in qs if q["split"] == "train"], [q for q in qs if q["split"] == "test"]
     labels = {q["window"]: q["label"] for q in qs}
     seeds = [int(x) for x in s_gnn.generate_state(P["seeds"])]
@@ -464,6 +505,7 @@ def main(trial=False):
     gain = pd.Series(lg.feature_importance("gain"), index=FEATS)
     name, sign, auc = best_single(train_q)
     scores["single"] = {q["window"]: sign * q["feats"][:, FEATS.index(name)] for q in test_q}
+    # Classical scorers on the same candidates: lowest nu or lowest variance ranks first
     scores["nu"] = {q["window"]: -q["nu"] for q in test_q}
     scores["min_var"] = {q["window"]: -q["lam"] for q in test_q}
     gnn_logs = {}
@@ -472,18 +514,21 @@ def main(trial=False):
         scores[arch], gnn_logs[arch] = gnn_scores(arch, train_q, test_q, labels, seeds, 2 if trial else None)
         print(f"  {arch}: stop epochs {[l['stop_epoch'] for l in gnn_logs[arch]]}, best {[l['best_epoch'] for l in gnn_logs[arch]]} "
               f"({time.perf_counter() - t1:.0f} s)", flush=True)
+    # Permutation test: LightGBM, GCN refit on labels shuffled within each training window
     rng_p = np.random.default_rng(s_perm)
     perm_labels = {**labels, **{q["window"]: rng_p.permutation(q["label"]) for q in train_q}}
     lgp = fit_lgbm([dict(q, label=perm_labels[q["window"]]) for q in train_q])
     scores["lgbm_perm"] = {q["window"]: lgp.predict(q["feats"].astype(np.float32)) for q in test_q}
     scores["gcn_perm"], gnn_logs["gcn_perm"] = gnn_scores("gcn", train_q, test_q, perm_labels, seeds, 2 if trial else None)
     print(f"surrogates: {(time.perf_counter() - t1) / 60:.1f} min", flush=True)
+    # Trial: extrapolate the full run time from the two windows, then stop
     if trial:
         t_s = time.perf_counter() - t1
         print(f"\ntrial: windows {t_win:.0f} s for 2, surrogates {t_s:.0f} s with 2-epoch GNNs on 1 training window; "
               f"estimate: 40 windows {40 / 2 * t_win / 60:.0f} min, surrogates on 20 training windows with early "
               f"stopping (about 20 epochs) at most {t_s * 20 * 10 / 60:.0f} min")
         return
+    # Ranking measures of every scorer on every test window
     M = []
     for q in test_q:
         for sc in SCORERS:
@@ -499,6 +544,7 @@ def main(trial=False):
                              **describe(q["S_in"], q["S_out"], sup, w), **trade(q["S_in"], q["S_out"], sup, w),
                              assets=" ".join(r["cols"][j] for j in sup), has=bool(q["label"][k])))
     Sx = pd.DataFrame(sels)
+    # Print the report, then one CSV with every part and the LaTeX macros
     report(W, Sx, M, gain, (name, sign, auc), gnn_logs, numbers)
     out = pd.concat([checks, W.assign(part="windows"), Sx.assign(part="selection"), M.assign(part="ranking")],
                     ignore_index=True)
@@ -508,6 +554,7 @@ def main(trial=False):
     print(f"total time: {(time.perf_counter() - t0) / 60:.1f} min")
 
 
+# Print the tables of (a), (b) and (c) and store their numbers as LaTeX macros
 def report(W, Sx, M, gain, single, gnn_logs, numbers):
     print(f"\n(a) recovery over all {len(SUBSETS):,} supports: share of windows whose chosen support holds the pair "
           f"(chance 2.30%), median rank of the best support holding it; reference = minimum nu among the supports "
@@ -533,6 +580,7 @@ def report(W, Sx, M, gain, single, gnn_logs, numbers):
           f"over the windows in % of capital")
     print(f"  {'basket':<11}{'windows':>8}{'phi2 in':>8}{'phi2 out':>9}{'hl in':>7}{'hl out':>7}{'below random':>13}"
           f"{'net %':>8}{'gross %':>8}{'costs %':>8}")
+    # Each basket's OOS phi2 against the random candidates' median, window by window
     rnd = Sx[Sx.selector == "random"].set_index("window").phi2_oos
     for sel in ("spread", "nu_min", "min_var", "reference", "lgbm", *ARCHS, "random"):
         g = Sx[Sx.selector == sel]
@@ -553,6 +601,7 @@ def report(W, Sx, M, gain, single, gnn_logs, numbers):
           f"rank of the first candidate that holds it; p@10 = precision in the first 10 (mean); p = Wilcoxon per window "
           f"on that rank against minimum variance")
     print(f"  {'scorer':<11}{'first':>7}{'rank':>7}{'p@10':>7}{'p vs min var':>14}")
+    # Paired Wilcoxon on the first-hit rank: each scorer against minimum variance
     mv = M[M.scorer == "min_var"].set_index("window").first_rank
     for sc in SCORERS:
         g = M[M.scorer == sc].set_index("window")

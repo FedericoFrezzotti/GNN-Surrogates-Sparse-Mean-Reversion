@@ -53,6 +53,7 @@ HALF = cfg.T_OUT // 2
 DATA = cfg.RESULTS / "exp08_dataset.parquet"
 
 
+# exp08 rows of one family without the "top" candidates: (frame, supports array)
 def read_rows(family):
     cols = ["universe", "step", "decision_date", "assets", "origin", "nu", *LABELS]
     df = pq.read_table(DATA, columns=cols, filters=[("family", "=", family)]).to_pandas()
@@ -75,6 +76,7 @@ def null_draws(df, sup, n_assets, rng):
     array (reps, steps)."""
     out = {l: [] for l in LABELS}
     for (u, s), idx in df.groupby(["universe", "step"], sort=True).indices.items():
+        # Noise drawn per asset and averaged over each support: shared assets share noise
         Z = rng.normal(size=(cfg.DIAG_NULL_REPS, n_assets[u]))
         F = Z[:, sup[idx]].mean(axis=2)
         for l in LABELS:
@@ -97,10 +99,12 @@ def reliability(df, sup, unis, rng):
         px = unis[u]
         X, t = px.values, cfg.T_IN + (s - 1) * cfg.T_OUT
         assert str(px.index[t].date()) == df.decision_date.iloc[idx[0]], (u, s)
+        # Random subsample of the step's candidates; nu recomputed, checked against exp08
         pick = idx[rng.choice(len(idx), min(cfg.DIAG_RELIABILITY_N, len(idx)), replace=False)]
         S_in, O = X[t - cfg.T_IN:t], X[t:t + cfg.T_OUT]
         nu, W = support_nu(fit_var1(S_in), covariance(S_in), sup[pick])
         assert np.allclose(nu, df.nu.to_numpy()[pick], rtol=1e-10), (u, s)
+        # phi2 and Sharpe per half, in-sample weights; half 2's z warms up on half 1
         p1, p2 = phi2_rows(basket(O[:HALF], sup[pick], W)), phi2_rows(basket(O[HALF:], sup[pick], W))
         sh = np.array([(EXP08.sharpe(run(S_in, O[:HALF], c, w)["daily_net_pnl"]),
                         EXP08.sharpe(run(O[:HALF], O[HALF:], c, w)["daily_net_pnl"]))
@@ -121,9 +125,11 @@ def noise_family(path, dates, rng_walks, rng_cands):
     starts = list(range(cfg.T_IN, len(dates) - cfg.T_OUT + 1, cfg.T_OUT))
     writer, rows = None, 0
     for u in range(1, cfg.DIAG_NOISE_UNIVERSES + 1):
+        # A fresh random-walk universe through exp08's step_frame, same steps as the data
         X = random_walks(len(dates), cfg.N_ASSETS, rng_walks)
         for s, t in enumerate(starts, 1):
             df, sup, _ = EXP08.step_frame(X, t, subsets, rng_cands)
+            # Same columns as exp08's parquet
             df.insert(0, "names", [" | ".join(r) for r in names[sup]])
             df.insert(0, "assets", [" ".join(map(str, r)) for r in sup])
             df.insert(0, "decision_date", str(dates[t].date()))
@@ -142,8 +148,10 @@ def noise_family(path, dates, rng_walks, rng_cands):
 
 def main():
     t_start = time.perf_counter()
+    # Four independent streams: null draws, reliability sample, walks, noise candidates
     seeds = np.random.SeedSequence(cfg.DIAG_SEED).spawn(4)
     rng_null, rng_rel, rng_walks, rng_cands = (np.random.default_rng(s) for s in seeds)
+    # exp08's universes, and its univariate results to be judged against the null
     unis = {name: px for _, name, px in EXP08.universes()}
     n_assets = {name: px.shape[1] for name, px in unis.items()}
     uni = pd.read_csv(cfg.RESULTS / "exp08_univariate.csv")
@@ -153,6 +161,7 @@ def main():
     for family in ("spx", "sector"):
         t_f = time.perf_counter()
         df, sup = read_rows(family)
+        # (a) Pass if |median| and same-sign share both beat the null's 95th percentiles
         rho = null_draws(df, sup, n_assets, rng_null)
         for l in LABELS:
             med, share = summaries(rho[l])
@@ -166,6 +175,7 @@ def main():
             numbers.set(f"diag_passing_{family}_{TAG[l]}", int(t[t.feature != "noise"].passes.sum()), 0)
         print(f"  {family}: null done ({time.perf_counter() - t_f:.0f} s)", flush=True)
         t_f = time.perf_counter()
+        # (b) Split-half reliability, Spearman-Brown to full length, ceiling sqrt(r_full)
         rel = reliability(df, sup, unis, rng_rel)
         rel.insert(0, "family", family)
         rel_all.append(rel)
@@ -177,6 +187,7 @@ def main():
             numbers.set(f"diag_ceiling_{family}_{name}", np.sqrt(r_full) if r_full > 0 else 0.0, 3)
         print(f"  {family}: reliability done ({time.perf_counter() - t_f:.0f} s)", flush=True)
 
+    # Save both diagnostics, then print them
     table = pd.concat(tables, ignore_index=True)
     table.to_csv(cfg.RESULTS / "exp09_univariate_null.csv", index=False)
     rel = pd.concat(rel_all, ignore_index=True)
@@ -199,6 +210,7 @@ def main():
                   f"ceiling {np.sqrt(r_full) if r_full > 0 else 0:.3f}  "
                   f"(valid pairs per step: median {g[f'n_{name}'].median():.0f})")
 
+    # (c) Noise family: exp08's dataset on random walks with the data's dates
     t_n = time.perf_counter()
     dates = next(iter(unis.values())).index
     rows = noise_family(cfg.RESULTS / "exp09_noise_dataset.parquet", dates, rng_walks, rng_cands)

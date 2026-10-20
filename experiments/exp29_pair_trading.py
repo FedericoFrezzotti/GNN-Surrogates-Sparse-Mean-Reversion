@@ -34,6 +34,7 @@ from src.features import support_nu, basket, phi2_rows
 from src.reporting import Numbers, p_value
 
 
+# Import a sibling experiment script by its path (experiments/ is not a package)
 def _load(name):
     path = pathlib.Path(__file__).with_name(f"{name}.py")
     spec = importlib.util.spec_from_file_location(name, path)
@@ -44,10 +45,13 @@ def _load(name):
 
 EXP28 = _load("exp28_dual_class")            # exp01_windows, assign, check_prereg
 EXP08 = EXP28.EXP08                          # sharpe
+# Two weightings of the pair; three trading variants (base, no execution delay, 1 bp cost)
 WEIGHTS = {"unit": "+1 / -1", "nu": "minimum-nu eigenvector"}
 VARIANTS = {"base": {}, "delay0": dict(exec_delay=0), "cost1": dict(cost_bps=1.0)}
+# Versions: the pair always held, or only where that selector's exp28 support holds it
 VERSIONS = ("all", "min_var", "nu_min", "lgbm", cfg.PAIR_BEST_GNN)
 V_TAGS = {"all": "all", "min_var": "minvar", "nu_min": "numin", "lgbm": "lgbm", cfg.PAIR_BEST_GNN: cfg.PAIR_BEST_GNN}
+# Preregistered groups: wide, slow spreads (net expected > 0) and tight, fast ones (< 0)
 WIDE_SLOW, TIGHT_FAST = ("LEN", "HEI", "BF", "NWS", "FOX"), ("BRK", "MOG")
 
 
@@ -56,6 +60,7 @@ def flag(x):
     return bool(x) if isinstance(x, (bool, np.bool_)) else str(x).strip() in ("True", "1", "1.0")
 
 
+# backtest.run with the variant's overrides ov -> (net, gross, costs, trades), daily net P&L
 def run(S_in, S_out, idx, w, ov):
     r = backtest.run(S_in, S_out, idx, w, **ov)
     return dict(net=r["net_pnl"], gross=r["gross_pnl"], costs=r["costs"], trades=r["n_trades"]), r["daily_net_pnl"]
@@ -65,19 +70,24 @@ def window(px, logadj, a, rng):
     """Everything about one window: the pair with both weightings and every
     variant, the random pairs, the dilution."""
     i0, L = a["i0"], cfg.T_IN + cfg.T_OUT
+    # Window prices: log adjusted closes for the dual-class legs, panel log prices otherwise
     X = np.column_stack([logadj[c].to_numpy()[i0:i0 + L] if c in logadj else px[c].to_numpy()[i0:i0 + L]
                          for c in a["cols"]])
     S_in, S_out = X[:cfg.T_IN], X[cfg.T_IN:]
+    # VAR(1) and Gamma_0 from the in-sample window only
     A, G = fit_var1(S_in), covariance(S_in)
     ia, ib = a["pos_a"], a["pos_b"]
     pair = np.array([ia, ib])
+    # The pair's weightings: +1/-1 and the minimum-nu eigenvector of the 2-asset support
     nu2, W2 = support_nu(A, G, pair[None])
     weights = {"unit": np.array([1.0, -1.0]), "nu": W2[0]}
     out = {"pair": {}, "random": {}}
     daily = {}
+    # The pair traded with each weighting under every variant
     for wn, w in weights.items():
         for vn, ov in VARIANTS.items():
             out["pair"][(wn, vn)], daily[("pair", wn, vn)] = run(S_in, S_out, pair, w, ov)
+    # PAIR_RANDOM random pairs of the same universe, never the dual-class pair itself
     others = np.array([p for p in combinations(range(cfg.N_ASSETS), 2) if p != (ia, ib)])
     rp = others[rng.choice(len(others), cfg.PAIR_RANDOM, replace=False)]
     Wr = support_nu(A, G, rp)[1]
@@ -112,6 +122,7 @@ def summary(nets, gross, costs, trades, dailies, active):
 def main():
     t0 = time.perf_counter()
     numbers = Numbers()
+    # exp28's data, windows and assignments rebuilt; they must equal its preregistered table
     px = load_prices()
     adj, _ = load_dual_class(px.index)
     logadj = np.log(adj)
@@ -121,13 +132,16 @@ def main():
     print(f"exp28's windows and assignment rebuilt ({time.perf_counter() - t0:.0f} s); equal to its preregistered "
           f"table: {ok}")
     assert ok
+    # From exp28's results: in which windows each selector's support holds the pair
     e28 = pd.read_csv(cfg.RESULTS / "exp28_dual_class.csv", low_memory=False)
     W28 = e28[e28.part == "windows"].astype({"window": int}).set_index("window")
     S28 = e28[e28.part == "selection"].astype({"window": int})
     has = {w: {"all": True, "min_var": flag(W28.loc[w, "var_has"]), "nu_min": flag(W28.loc[w, "nu_has"])} for w in W28.index}
+    # The learned selectors have exp28 rows only for the test windows
     for sel in ("lgbm", cfg.PAIR_BEST_GNN):
         for r in S28[S28.selector == sel].itertuples():
             has[r.window][sel] = flag(r.has)
+    # One stream for the random pairs, consumed window by window in order
     rng = np.random.default_rng(cfg.PAIR_SEED)
     res, dil = [], []
     t1 = time.perf_counter()
@@ -144,11 +158,13 @@ def main():
         for (wn, vn), m in out["pair"].items():
             recs.append(dict(window=a["window"], order=a["order"], split=a["split"], pair=a["pair"], basket="pair",
                              weights=wn, variant=vn, **m))
+        # Random pairs: the median of each metric over the PAIR_RANDOM pairs of the window
         for (wn, vn), ms in out["random"].items():
             recs.append(dict(window=a["window"], order=a["order"], split=a["split"], pair=a["pair"], basket="random_median",
                              weights=wn, variant=vn, **{k: float(np.median([m[k] for m in ms])) for k in ms[0]}))
     R = pd.DataFrame(recs)
 
+    # Prints and returns the table of variant vn: every version and weighting, then random
     def version_table(vn, title):
         print(f"\n{title}")
         print(f"  {'version':<9}{'weights':<8}{'windows':>8}{'positions':>10}{'net %':>8}{'gross %':>8}{'costs %':>8}"
@@ -156,6 +172,8 @@ def main():
         rows_out = []
         for wn in WEIGHTS:
             for ver in VERSIONS:
+                # lgbm and the GNN only on the test windows; where the support lacks the pair,
+                # no position: zero P&L, costs and trades
                 sel = [(a, out, daily) for a, out, daily in res if ver in ("all", "min_var", "nu_min") or a["split"] == "test"]
                 act = [has[a["window"]].get(ver, False) for a, _, _ in sel]
                 m = [out["pair"][(wn, vn)] for _, out, _ in sel]
@@ -164,6 +182,7 @@ def main():
                 S = summary(nets, [x["gross"] if on else 0.0 for x, on in zip(m, act)],
                             [x["costs"] if on else 0.0 for x, on in zip(m, act)],
                             [x["trades"] if on else 0 for x, on in zip(m, act)], dl, act)
+                # Paired Wilcoxon per window: the version's net minus the median random pair's
                 rnd = [float(np.median([x["net"] for x in out["random"][(wn, vn)]])) for _, out, _ in sel]
                 dd = np.array(nets) - np.array(rnd)
                 S["p"] = wilcoxon(dd).pvalue if (dd != 0).any() else 1.0
@@ -173,6 +192,7 @@ def main():
                 rows_out.append(dict(variant=vn, version=ver, weights=wn, **S))
             # the random pairs, all 40 windows
             series = np.stack([daily[("random", wn, vn)] for _, _, daily in res], axis=1)   # R x windows x days
+            # Sharpe of each random pair over all windows put together, then the median
             sh = np.median([EXP08.sharpe(s.ravel()) for s in series])
             med = R[(R.basket == "random_median") & (R.weights == wn) & (R.variant == vn)]
             print(f"  {'random':<9}{wn:<8}{len(med):>8}{'':>10}{100 * med.net.sum() / cfg.CAPITAL:+8.1f}"
@@ -188,6 +208,7 @@ def main():
           "of the windows put together (not contiguous), annualised; Sharpe/w: median over the windows with a "
           "position; trips: round trips; p: Wilcoxon per window on the net against the median of the random pairs "
           "(0 where the version holds no position); lgbm and gat on the 20 test windows only")
+    # Main table, then the macros of each version and weighting
     T = version_table("base", "MAIN: the frozen rule, exp03's costs (5 bp per side + 1 $ per leg)")
     for _, r in T.iterrows():
         key = f"pair_{V_TAGS.get(r.version, r.version)}_{r.weights}"
@@ -195,6 +216,7 @@ def main():
          .set(f"{key}_sharpe", r.sharpe, 2).set(f"{key}_trips", r.trades, 0).set(f"{key}_profit", 100 * r.profit, 0))
         if "p" in r and np.isfinite(r.get("p", np.nan)):
             numbers.set(f"{key}_vs_random_p", p_value(r.p))
+    # Robustness tables; macros only for the pair held in every window
     Tr = [version_table(vn, f"ROBUSTNESS: {lab}") for vn, lab in (("delay0", "execution delay 0"),
                                                                     ("cost1", "proportional cost 1 bp per side"))]
     for tab, tag in zip(Tr, ("delayzero", "costlow")):
@@ -204,6 +226,7 @@ def main():
     # exp28's 5-asset baskets
     print("\nexp28's 5-asset baskets, as traded there (same windows): net, gross, costs in % of the gross notional, "
           "round trips, windows in profit; p: Wilcoxon per window against the median random pair (weights +1/-1)")
+    # Reference: the median random pair with +1/-1 weights, base variant, per window
     rnd_unit = R[(R.basket == "random_median") & (R.weights == "unit") & (R.variant == "base")].set_index("window").net
     for sel in ("nu_min", "min_var", "lgbm", cfg.PAIR_BEST_GNN):
         g = S28[S28.selector == sel].set_index("window")
@@ -219,6 +242,7 @@ def main():
           "pair's windows), round trips, windows in profit; random pairs: median net")
     print(f"  {'pair':<5}{'win':>4}" + "".join(f"{'net ' + wn:>10}{'gross':>8}{'costs':>7}{'trips':>6}{'profit':>7}" for wn in WEIGHTS)
           + f"{'random':>9}")
+    # Base variant: the pair's rows and the median random pair (+1/-1) of each window
     P = R[(R.basket == "pair") & (R.variant == "base")]
     Rm = R[(R.basket == "random_median") & (R.variant == "base") & (R.weights == "unit")]
     per_pair = []
@@ -241,6 +265,7 @@ def main():
     # dilution
     print("\ndilution: in-sample nu and out-of-sample phi2 of the pair (2 assets) and of the best 5-asset support that "
           "holds it (minimum-nu weights), medians over the windows")
+    # Share of windows where 5 assets reach a lower or equal nu; paired test on the phi2 gap
     lower = float((D.nu_five <= D.nu_pair + 1e-12).mean())
     dphi = D.phi2_oos_five - D.phi2_oos_pair
     p_d = wilcoxon(dphi).pvalue
@@ -262,6 +287,7 @@ def main():
         print(f"  1. gross positive in most windows, weights {wn}: {100 * share:.0f}% of 40 -> "
               f"{'confirmed' if share > 0.5 else 'not confirmed'}")
         numbers.set(f"pair_pred_gross_{wn}", 100 * share, 0)
+        # Prediction 2: sign of each pair's total net, from the per-pair table
         ok_w = [p for p in WIDE_SLOW if PP.loc[p, f"net_{wn}"] > 0]
         ok_t = [p for p in TIGHT_FAST if PP.loc[p, f"net_{wn}"] < 0]
         print(f"  2. weights {wn}: net positive for the wide and slow spreads in {len(ok_w)} of {len(WIDE_SLOW)} "
@@ -269,6 +295,7 @@ def main():
               f"({', '.join(ok_t) or 'none'})")
     print("  3. no prediction on the sign of the overall net")
 
+    # One CSV with every table, then the LaTeX macros
     out = pd.concat([R.assign(part="window"), T.assign(part="summary"), *(t.assign(part="robustness") for t in Tr),
                      D.assign(part="dilution"), PP.reset_index().assign(part="per_pair")], ignore_index=True)
     out.to_csv(cfg.RESULTS / "exp29_pair_trading.csv", index=False)
