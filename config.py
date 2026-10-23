@@ -268,5 +268,26 @@ PAIR_SEED     = SEED + 27          # own stream: the random pairs of the referen
 PAIR_RANDOM   = 100                # random pairs per window (never the dual-class one)
 PAIR_BEST_GNN = "gat"              # preregistered: ties GCN on the first candidate (90%), higher precision in the first 10
 
+# ---------------------------------------------------------------- learned pre-selection, pilot (exp30)
+AMORT_SEED          = SEED + 28    # own stream: new universes, test A draws, random pre-selections, SA, random supports
+AMORT_TRAIN_STEPS   = (1, 20)      # exp04's steps for the training labels (first and last)
+AMORT_TEST_STEPS    = (22, 41)     # step 21 left out as a buffer: the windows overlap
+AMORT_TRAIN_UNIVERSES = 20         # exp04's WF_UNIVERSES plus new ones, N_ASSETS assets each
+AMORT_KEEP          = 30           # assets kept by a pre-selection, then exact search on C(30, K)
+AMORT_TOP_SHARE     = 0.01         # node label: frequency in this best share of the supports
+AMORT_A_N           = 60           # test A: assets per universe (every support enumerated)
+AMORT_A_WINDOWS     = 10           # test A: windows drawn among the test steps
+AMORT_RANDOM_SEEDS  = 10           # random pre-selections per window
+AMORT_OOS_RANDOM    = 100          # random supports of the out-of-sample reference
+AMORT_B_RANDOM      = 10_000       # test B: random supports for the median of the regret
+AMORT_SA_SECONDS    = (9, 60)      # SA budgets, turned into moves by --trial (AMORT_SA_MOVES)
+AMORT_SA_LONG_RESTARTS = 3         # test B's best known: restarts with the moves of 60 s each
+AMORT_SA_MOVES      = {            # (objective, N) -> (moves in 9 s, moves in 60 s), measured by --trial on 2026-10-23
+    ("gmv", 60): (92_193, 614_623), ("spread", 60): (37_627, 250_847), ("nu", 60): (21_089, 140_593),
+    ("gmv", 345): (30_024, 200_159), ("spread", 345): (39_161, 261_072),
+}
+AMORT_TIE           = 1e-12        # same objective value within this: a tie, half a win
+AMORT_CHECK_N       = 200          # random supports for the direct-computation check
+
 # formatting
 DECIMAL_COMMA = False      
