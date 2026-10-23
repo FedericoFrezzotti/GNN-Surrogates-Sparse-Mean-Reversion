@@ -289,5 +289,29 @@ AMORT_SA_MOVES      = {            # (objective, N) -> (moves in 9 s, moves in 6
 AMORT_TIE           = 1e-12        # same objective value within this: a tie, half a win
 AMORT_CHECK_N       = 200          # random supports for the direct-computation check
 
+# ---------------------------------------------------------------- residual statistical arbitrage, pilot (exp32)
+RESID_SEED          = SEED + 29    # own stream: LightGBM, the random walks and simulated panels of the checks
+RESID_WINDOW        = 250          # days of returns for the PCA and the factor regression
+RESID_FACTORS       = 5            # principal components (eigenportfolios as in Avellaneda-Lee)
+RESID_OU_DAYS       = 60           # AR(1) on the cumulative residual of the last 60 days (Avellaneda-Lee)
+RESID_KAPPA_MIN     = 252 / 30     # open only if the mean-reversion time is under 30 days
+RESID_S_OPEN        = 1.25         # open short above +1.25, long below -1.25
+RESID_S_CLOSE_SHORT = 0.75         # close a short below +0.75
+RESID_S_CLOSE_LONG  = 0.50         # close a long above -0.50
+RESID_REV_DAYS      = (5, 20)      # residual reversal: main and variant
+RESID_LAGS          = 30           # cumulative residuals among the features
+RESID_HORIZON       = 5            # label: residual return from the close of t + 1 to the close of t + 6
+RESID_EMBARGO       = 6            # training dates s <= t_r - 6
+RESID_REFIT         = 63           # trading days between refits
+RESID_TRAIN_DAYS    = 756          # at least 3 years of training dates before the first day compared
+RESID_DECILE        = 34           # names per side: the decile of 345, int(round(34.5))
+RESID_COSTS         = (2.0, 5.0, 10.0)   # bp per side on the notional traded
+RESID_COST_MAIN     = 5.0
+RESID_SPLIT         = "2016-01-01" # sub-periods: before and from
+RESID_FROM          = "2010-01-01" # prediction 1: "after 2009"
+RESID_STOP_MARGIN   = 0.3          # stopping rule: Sharpe(model) > max(OU, reversal 5) + 0.3 ...
+RESID_STOP_MIN      = 0.5          # ... and > 0.5 (net at 5 bp, annualised)
+RESID_YEAR          = 252          # trading days per year once the holidays are dropped
+
 # formatting
 DECIMAL_COMMA = False      
