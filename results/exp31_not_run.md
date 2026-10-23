@@ -1,0 +1,2 @@
+exp31 (surrogato del test di selezione) non è stato eseguito: il test esatto di exp27 con i segni casuali costa circa 21 secondi per passo sullo S&P 500 (155 passi in 54 minuti, tutti i dati reali in 74), quindi un surrogato non ha tempo da far risparmiare, e a N grande il test si può fare con SA dentro le copie.
+In più results/exp27_cache/ conserva per ogni passo solo p-value, decisione, mediana e minimo dei minimi delle copie, non i minimi delle singole copie che servirebbero come bersaglio; la fase sperimentale è chiusa (23 ottobre 2026).
