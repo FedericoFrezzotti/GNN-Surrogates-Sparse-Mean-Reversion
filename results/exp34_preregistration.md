@@ -120,3 +120,52 @@ Unchanged: 10 configurations (1 is now the version with the previous allocation,
 New check in self_test: on synthetic data with costs, the version with the previous allocation trades less than the
 version without it. Then the trial on data up to 2016 (turnover and net at 2 bp of the first refit), and the full run
 if it stays under 10 hours.
+
+## Amendment 2 (2026-10-24 12:55, before any result after 2016 was seen)
+
+The check of Amendment 1 failed. On synthetic data with costs, the version with the previous allocation did not trade
+less than the version without it:
+- turnover at 20 bp in the check: 0.636 without the previous allocation, 0.648 with it (paper's epoch-lag training and
+  exact sequential training alike);
+- at 100 bp: 0.430 against 0.432;
+- with the input rescaled by N: 0.648 (20 bp) and 0.427 (100 bp); rescaled by 4N: 0.646 and 0.400, but with a lower
+  net Sharpe.
+On the first 2010 refit (seed 1, 125 days out of sample; turnover a day / gross Sharpe / net Sharpe at 2 bp):
+- no costs: 1.06 / 2.49 / -0.94;
+- costs, no previous allocation: 0.69 / 2.26 / -0.08;
+- previous allocation, epoch-lag: 0.86 / 2.58 / +0.47;
+- previous allocation, exact sequential: 0.86 / 2.66 / +0.53 (seed 2: 0.90 / 2.55 / +0.04);
+- exact sequential with the input x N: 0.73 / 2.33 / +0.63.
+Why: the network uses the previous weight to raise the gross, not to trade less; on the synthetic panel, with a
+half-life of 2 days, trading often is optimal even with costs. The check stays reported, but it no longer blocks the
+run. One window and one seed: the standard error of these Sharpe ratios is about 1.4.
+
+What changes (decision of the author). Configuration 1 becomes:
+- the CNN+Transformer with costs and the previous allocation as input, trained exactly and sequentially. Only the
+  allocation layer depends on the previous allocation, so the CNN and the transformer run in parallel over the batch
+  and the recursion runs day by day through that layer, with the gradient through time inside each batch. The first
+  day of a batch takes the allocation of the day before from the previous batch of the same epoch, detached; zero at
+  the start of the training window. The input scale is Amendment 1's, w / ||Phi' w||_1 (the rescaled versions above
+  were diagnostics only, not adopted);
+- plus smoothing of the traded weights: w_t = (1 - lambda) w_{t-1} + lambda w_hat_t, with w_hat_t the network's stock
+  weights; lambda in {1, 0.5, 0.3, 0.2, 0.1, 0.05}; lambda = 1 means no smoothing. lambda is chosen on 2010-02-09 ..
+  2016-12-30 as the highest mean over the 3 seeds of the net Sharpe at 2 bp, timing (a) (ties: the larger lambda),
+  then frozen for the test and for timing (b), exactly as the band k of the rules;
+- the network gets its own unsmoothed output of the day before as input, as in training; the smoothing acts only on
+  the traded weights. The smoothing chain starts on 2010-02-08 with w = w_hat and is not renormalised
+  (||w_t||_1 <= 1). The turnover charged is that of the traded weights.
+To choose lambda out of sample on 2010-2016, the cost-aware network is refitted from 2010: refits 0-31, 32 per seed.
+The CNN without costs is unchanged (refits 13-31). Reproducibility: the first 2 refits of the cost-aware chain of
+seed 1 (refits 0 and 1, 2010) are repeated and compared, since the chain now starts in 2010.
+
+Time. The paper's approximation was to be used if the estimate exceeded 11 hours. The trial's estimate with exact
+sequential training is 8.2 hours: 10.1 min per refit with costs and 7.8 without, 3 workers, data up to 2016. So the
+exact sequential training is used.
+
+No result after 2016 has been seen. All the diagnostics above used only exp33's stage-1 panel, cut at 2016-12-31. A
+dry run of the analysis on fake network weights used only data up to 2016, with a fictitious test from 2014, and
+wrote nothing.
+
+Unchanged: 10 configurations, the rule, the predictions (the turnover of the CNN with costs is that of its traded,
+smoothed weights), the banded rules, the cost curves, the saved daily weights (now also the network's unsmoothed
+weights from 2010), one commit, no push.
