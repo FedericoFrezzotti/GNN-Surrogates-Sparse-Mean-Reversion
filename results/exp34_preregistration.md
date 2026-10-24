@@ -86,3 +86,37 @@ per year; turnover; break-even in bp per side.
   the CNN with costs are repeated and compared, plus the check of configuration 2 against exp33 above.
 - Outputs: experiments/exp34_cost_aware.py, results/exp34_*.csv and the daily weights and turnover
   (results/, not committed), LaTeX macros with the prefix Cost (letters only), one commit.
+
+## Amendment 1 (2026-10-24 10:50, before any result after 2016 was seen)
+
+What changes. Configuration 1, the CNN+Transformer with costs, gets the previous allocation as one more input of the
+allocation function, as in Guijarro-Ordonez, Pelger and Zanotti, App. B.D (p. 56-57): "we found it useful to include
+the last allocation as an additional input to the allocation function w, as the inclusion of the cost term makes the
+objective function depend on it". In detail:
+- Where: the final linear layer of the network (our allocation function) reads the 8 outputs of the transformer at the
+  last position and the residual's previous allocation a_{n,t-1} = w^eps_{n,t-1} / ||Phi'_{t-1} w^eps_{t-1}||_1, the
+  residual weight on the scale of the traded portfolio (comparable across epochs and refits; the paper does not say on
+  which scale). Everything before that layer is exp33's network, with exp33's initialisation.
+- Recursive policy, trained as in the paper: in each epoch the previous allocations are those of the previous epoch,
+  pre-computed and detached, so no gradient flows through time (zero in the first epoch, which the paper does not
+  specify); the turnover in the objective is that of the current outputs. This is the paper's own approximation, which
+  keeps the training parallel, so the time stays about that of exp33 and the smoothing alternative is not needed.
+- Evaluation exact and sequential (App. B.D): the input of day t is the allocation the model gave on day t-1. On the
+  first day of a refit the input is the allocation actually held the day before (from the previous refit); for the
+  first test refit (day 2,908) the last allocation of its own training.
+- The objective's cost is unchanged: 2 bp per side on ||w^R_t - w^R_{t-1}||_1 plus 1 bp a day on ||min(w^R_t, 0)||_1.
+
+Why. A deviation flagged in the first version (exp33's architecture kept by the author's indication, which the author
+now considers wrong): without the previous weights the network can only make its signal smoother, not learn to hold
+a position. The trial on the first 2010 refit agreed: out-of-sample turnover from 1.06 to 0.69-0.87 a day, gross almost
+unchanged.
+
+The interrupted run. The full run of the first version was launched on 2026-10-24 and stopped on the author's
+instruction about half an hour later. Its output was not read: it had written no file in results/ (only this
+preregistration exists there) and had not changed numbers.json; its log was deleted unread; no process was left running.
+
+Unchanged: 10 configurations (1 is now the version with the previous allocation, 2 the CNN without costs as before,
+3-5 the banded rules), the rule, the predictions, the cost curves, the saved daily weights and turnover.
+New check in self_test: on synthetic data with costs, the version with the previous allocation trades less than the
+version without it. Then the trial on data up to 2016 (turnover and net at 2 bp of the first refit), and the full run
+if it stays under 10 hours.
