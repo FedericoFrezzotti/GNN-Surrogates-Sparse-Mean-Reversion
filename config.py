@@ -347,5 +347,20 @@ REPL_SUBSETS     = (100, 200)      # random sub-universes for the dependence of 
 REPL_PAPER_EW    = {               # Table A.VI, 2002-2016: equally weighted residuals (PCA K = 5) and stocks (K = 0)
     "resid": (0.93, 0.007, 0.007), "stocks": (0.52, 0.112, 0.214)}
 
+# ---------------------------------------------------------------- cost-aware CNN+Transformer, verification on 2017-2025 (exp34)
+COST_TC          = 2e-4            # in the objective: 2 bp per side per unit of turnover ||w_t - w_t-1||_1 (stock space)
+COST_SHORT       = 1e-4            # in the objective: the paper's short cost, 1 bp a day on ||min(w_t, 0)||_1
+COST_TEST_START  = "2017-01-01"    # test: first trading day of 2017 to the end of the panel (2025-11-20)
+COST_BANDS       = (1, 2, 5, 10, 20)   # no-trade band: stock weights recomputed every k days, k chosen on 2010-2016
+COST_RULE_BP     = 2.0             # the rule: net at 2 bp per side, timing (a)
+COST_LEVELS_BP   = (0.0, 0.5, 1.0, 2.0, 5.0)
+COST_MIN_SHARPE  = 0.5             # success: net Sharpe of the cost-aware CNN >= 0.5 ...
+COST_MARGIN      = 0.3             # ... and >= best banded rule + 0.3
+COST_REPRO_REFITS = 2              # reproducibility: the first 2 refits of the cost-aware chain (2010) of one seed repeated
+COST_CHECK_TC    = 2e-3            # self_test only: 20 bp, so that costs matter on a synthetic panel with gross Sharpe ~25
+COST_LAMBDAS     = (1.0, 0.5, 0.3, 0.2, 0.1, 0.05)   # amendment 2: traded w_t = (1 - l) w_t-1 + l w_hat_t, l chosen on 2010-2016
+COST_SEQUENTIAL  = True            # amendment 2: exact sequential training; False = the paper's epoch-lag approximation
+COST_MAX_HOURS   = 11              # amendment 2: above this estimate, the paper's approximation instead
+
 # formatting
 DECIMAL_COMMA = False      
