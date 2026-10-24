@@ -403,12 +403,15 @@ def cohort_pass(c, P, cols, C20, mvol, top, rand, leak=False, coint_test=True, e
 
 
 # ---------------------------------------------------------------- all cohorts
-def build(dates, P, R_ex, top=None, universes=None, leak=False, coint_test=True, cohorts=None, eps=None, log=None):
+def build(dates, P, R_ex, top=None, universes=None, leak=False, coint_test=True, cohorts=None, eps=None, log=None,
+          seed=None):
     """Everything that does not depend on the filter: cohorts and their stocks,
     residuals, market volatility, and for every cohort the pairs, signals,
     events and trades. universes fixes the stocks of each cohort (self_test);
-    cohorts and eps (residuals given) only for the trial."""
+    cohorts and eps (residuals given) only for the trial; seed of the random
+    pairs (default PAIRSML_SEED; exp36 passes its own)."""
     top = top or cfg.PAIRSML_TOP
+    seed = cfg.PAIRSML_SEED if seed is None else seed
     R = simple_returns(P)
     allc, first = make_cohorts(dates)
     cohorts = allc if cohorts is None else cohorts
@@ -424,7 +427,7 @@ def build(dates, P, R_ex, top=None, universes=None, leak=False, coint_test=True,
         cols = universes[c["k"]] if universes is not None else eligible(P, c["f0"], c["T"])
         unis[c["k"]] = cols
         N = len(cols)
-        rng = np.random.default_rng([cfg.PAIRSML_SEED, 8, c["k"]])
+        rng = np.random.default_rng([seed, 8, c["k"]])
         iu = np.triu_indices(N, 1)
         pick = rng.choice(len(iu[0]), top, replace=False)
         pr, pr_r, ev, tr, ce, sig = cohort_pass(c, P, cols, C20, mvol, top, (iu[0][pick], iu[1][pick]),

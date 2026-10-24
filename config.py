@@ -389,5 +389,12 @@ PAIRSML_LGBM = dict(               # fixed in advance, no tuning (exp10's min_ch
 PAIRSML_ROUNDS     = 200
 PAIRSML_LOGIT_C    = 1.0           # logistic regression (comparison only): L2, standardised features
 
+# ---------------------------------------------------------------- exp35's design on European stocks (exp36)
+PAIRSEU_SEED      = SEED + 32      # own stream: European random pairs, the extra checks (LightGBM: exp35's parameters)
+PAIRSEU_SHEETS    = ("SX5E_last", "SX6E_last", "SX7E_last", "SX8E_last", "SXEE_last", "SXNE_last")   # merged, a stock once
+PAIRSEU_HOLIDAY   = 0.90           # a day dropped when at least 90% of the stocks with a return on it have a zero return
+PAIRSEU_VOL_DAYS  = 252            # variant 9: enter if the 20-day volatility is above its median of the 252 days before
+PAIRSEU_Z         = 1.959963984540054   # two-sided 95% interval of D
+
 # formatting
 DECIMAL_COMMA = False      
