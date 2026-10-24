@@ -362,5 +362,32 @@ COST_LAMBDAS     = (1.0, 0.5, 0.3, 0.2, 0.1, 0.05)   # amendment 2: traded w_t =
 COST_SEQUENTIAL  = True            # amendment 2: exact sequential training; False = the paper's epoch-lag approximation
 COST_MAX_HOURS   = 11              # amendment 2: above this estimate, the paper's approximation instead
 
+# ---------------------------------------------------------------- pairs trading with a learned filter (exp35)
+PAIRSML_SEED       = SEED + 31     # own stream: random pairs, LightGBM, synthetic panels of the checks
+PAIRSML_FORM_MONTHS  = 12          # formation: the 12 calendar months before the first trading month (Gatev et al., sec. 2)
+PAIRSML_TRADE_MONTHS = 6           # trading: that month and the next 5; a new cohort every month
+PAIRSML_TOP        = 50            # pairs with the smallest distance kept (Gatev et al.: 20; declared deviation)
+PAIRSML_OPEN_SD    = 2.0           # open when |spread| > 2 formation standard deviations
+PAIRSML_COSTS      = (0.0, 1.0, 2.0, 5.0)   # bp per side on the notional traded
+PAIRSML_COST_MAIN  = 2.0           # the rule's cost; also the cost of the filter's label
+PAIRSML_BORROW     = (0.005, 0.025)          # annual borrowing fee on the short side, reported only
+PAIRSML_RESID_DAYS = 20            # cumulative factor residual of each leg (features, weights)
+PAIRSML_VOL_DAYS   = 20            # realised volatility of the equally weighted portfolio (feature)
+PAIRSML_STOP_MULT  = 2.0           # label only: stop when |spread| reaches 2 x its value at the signal
+PAIRSML_EMBARGO    = 5             # training labels resolved at least 5 trading days before the monthly refit
+PAIRSML_MIN_TRAIN  = 500           # evaluation from the first month whose refit has >= 500 resolved labels
+PAIRSML_LEG_MIN    = 0.25          # variants 6-7: each leg between 25% and 75% of the pair's gross capital (2)
+PAIRSML_COINT_P    = 0.05          # variant 4: Engle-Granger p-value below this
+PAIRSML_SPLIT      = "2017-01-01"  # sub-periods: before and from
+PAIRSML_MIN_SHARPE = 0.5           # success: net Sharpe of variant 7 >= 0.5 ...
+PAIRSML_MARGIN     = 0.3           # ... and >= the best of variants 1-4 + 0.3 (timing b, 2 bp, committed capital)
+PAIRSML_LGBM = dict(               # fixed in advance, no tuning (exp10's min_child_samples = 500 would allow no split
+    objective="binary", num_leaves=15, learning_rate=0.05, min_child_samples=50,   # on the first 500 labels)
+    feature_fraction=0.8, bagging_fraction=0.8, bagging_freq=1, lambda_l2=1.0, seed=PAIRSML_SEED,
+    deterministic=True, force_col_wise=True, num_threads=4, verbose=-1,
+)
+PAIRSML_ROUNDS     = 200
+PAIRSML_LOGIT_C    = 1.0           # logistic regression (comparison only): L2, standardised features
+
 # formatting
 DECIMAL_COMMA = False      
