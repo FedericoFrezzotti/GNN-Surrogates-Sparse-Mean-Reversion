@@ -121,7 +121,7 @@ New check in self_test: on synthetic data with costs, the version with the previ
 version without it. Then the trial on data up to 2016 (turnover and net at 2 bp of the first refit), and the full run
 if it stays under 10 hours.
 
-## Amendment 2 (2026-10-24 12:55, before any result after 2016 was seen)
+## Amendment 2 (2026-10-24 11:55, before any result after 2016 was seen)
 
 The check of Amendment 1 failed. On synthetic data with costs, the version with the previous allocation did not trade
 less than the version without it:
