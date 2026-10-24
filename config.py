@@ -340,6 +340,12 @@ REPL_R1_MARGIN   = 0.5             # R1: Sharpe(CNN+Trans) - Sharpe(OU) >= 0.5, 
 REPL_R2_MIN      = 1.0             # R2: R1 and Sharpe(CNN+Trans) >= 1.0 with timing (b)
 REPL_PAPER       = {               # Table I, PCA K = 5, 2002-2016, no costs: (SR, mu, sigma)
     "cnn": (3.36, 0.143, 0.042), "fourier": (1.98, 0.124, 0.063), "ou": (0.73, 0.044, 0.061)}
+# addendum (exp33b), descriptive, decided after the results
+REPL_REV_DAYS    = (5, 20)         # residual reversal on the cumulative residual of the last 5 and 20 days
+REPL_COSTS_BP    = (0.0, 0.5, 1.0, 2.0, 5.0)   # bp per side on the notional traded, ||w_t - w_t-1||_1
+REPL_SUBSETS     = (100, 200)      # random sub-universes for the dependence of mu and sigma on N
+REPL_PAPER_EW    = {               # Table A.VI, 2002-2016: equally weighted residuals (PCA K = 5) and stocks (K = 0)
+    "resid": (0.93, 0.007, 0.007), "stocks": (0.52, 0.112, 0.214)}
 
 # formatting
 DECIMAL_COMMA = False      
