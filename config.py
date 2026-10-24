@@ -313,5 +313,33 @@ RESID_STOP_MARGIN   = 0.3          # stopping rule: Sharpe(model) > max(OU, reve
 RESID_STOP_MIN      = 0.5          # ... and > 0.5 (net at 5 bp, annualised)
 RESID_YEAR          = 252          # trading days per year once the holidays are dropped
 
+# ---------------------------------------------------------------- replication of Guijarro-Ordonez, Pelger, Zanotti, stage 1 (exp33)
+REPL_SEED        = SEED + 30       # own stream: network initialisation and dropout, simulated panels of the checks
+REPL_END         = "2016-12-31"    # stage 1: nothing after this date enters any computation
+REPL_CORR_DAYS   = 252             # PCA on the correlation of the last 252 days (paper III.B)
+REPL_BETA_DAYS   = 60              # loadings by OLS on the last 60 days (paper III.B)
+REPL_FACTORS     = 5
+REPL_LOOKBACK    = 30              # cumulative residuals of the last 30 days (LKB)
+REPL_TRAIN_DAYS  = 1000            # rolling training window (WDW)
+REPL_REFIT       = 125             # refit every 125 days (RTFQ)
+REPL_BATCH       = 125             # temporal batches of 125 days, all stocks (BTCH)
+REPL_EPOCHS      = 100             # EPCH
+REPL_LR          = 1e-3            # Adam (LR, OPT)
+REPL_SEEDS       = 3               # per network; the paper names none
+REPL_OU_THRESH   = 1.25            # c_thresh (paper App. B.B)
+REPL_OU_CRIT     = 0.25            # c_crit, minimum R^2 of the AR(1)
+REPL_CNN_FILTERS = 8               # D
+REPL_CNN_SIZE    = 2               # Dsize
+REPL_HEADS       = 4               # ATT
+REPL_HIDDEN      = 16              # HDN = 2D
+REPL_DROPOUT     = 0.25            # DRP, also in the Fourier FFN
+REPL_FFN_HIDDEN  = (16, 8, 4)      # Fourier+FFN hidden layers (paper App. C.A)
+REPL_WORKERS     = 3               # worker processes for the network jobs
+REPL_THREADS     = 5               # torch threads per process, fixed so that two runs give identical numbers
+REPL_R1_MARGIN   = 0.5             # R1: Sharpe(CNN+Trans) - Sharpe(OU) >= 0.5, timing (a)
+REPL_R2_MIN      = 1.0             # R2: R1 and Sharpe(CNN+Trans) >= 1.0 with timing (b)
+REPL_PAPER       = {               # Table I, PCA K = 5, 2002-2016, no costs: (SR, mu, sigma)
+    "cnn": (3.36, 0.143, 0.042), "fourier": (1.98, 0.124, 0.063), "ou": (0.73, 0.044, 0.061)}
+
 # formatting
 DECIMAL_COMMA = False      
