@@ -1,0 +1,39 @@
+
+=================== planted control: 5 universes of 30 assets, K = 10, half-life 0.5 d, budget 16000, 5 seeds
+    planted: 17/170 tasks, 1.3 min
+    planted: 34/170 tasks, 1.7 min
+    planted: 51/170 tasks, 2.2 min
+    planted: 68/170 tasks, 2.6 min
+    planted: 85/170 tasks, 3.7 min
+    planted: 102/170 tasks, 5.9 min
+    planted: 119/170 tasks, 6.8 min
+    planted: 136/170 tasks, 7.7 min
+    planted: 153/170 tasks, 8.9 min
+    planted: 170/170 tasks, 10.3 min
+
+=================== secondary: K = 5, 3 seeds
+    K = 5: 131/1318 tasks, 5.1 min
+    K = 5: 262/1318 tasks, 9.1 min
+    K = 5: 393/1318 tasks, 10.1 min
+    K = 5: 524/1318 tasks, 14.2 min
+    K = 5: 655/1318 tasks, 18.2 min
+    K = 5: 786/1318 tasks, 22.2 min
+    K = 5: 917/1318 tasks, 24.0 min
+    K = 5: 1048/1318 tasks, 26.3 min
+    K = 5: 1179/1318 tasks, 28.6 min
+    K = 5: 1310/1318 tasks, 31.3 min
+    K = 5: 1318/1318 tasks, 31.8 min
+
+=================== secondary: K = 15, 3 seeds
+    K = 15: 131/1318 tasks, 6.7 min
+    K = 15: 262/1318 tasks, 11.6 min
+    K = 15: 393/1318 tasks, 12.8 min
+    K = 15: 524/1318 tasks, 16.7 min
+    K = 15: 655/1318 tasks, 19.9 min
+    K = 15: 786/1318 tasks, 27.6 min
+    K = 15: 917/1318 tasks, 33.0 min
+    K = 15: 1048/1318 tasks, 39.0 min
+    K = 15: 1179/1318 tasks, 43.3 min
+    K = 15: 1310/1318 tasks, 47.9 min
+    K = 15: 1318/1318 tasks, 48.6 min
+total time: 91.5 min

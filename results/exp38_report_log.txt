@@ -1,0 +1,194 @@
+
+=================== main table (test windows 22-41): regret = median over windows of the mean over seeds; evaluations and seconds to the hit = median over windows of the median over seeds, censored at 16,000; hit share = runs hit at 16,000
+
+nu
+     method       cfg_1000      cfg_16000  regret_1000  regret_1000_mean  regret_4000  regret_4000_mean  evals_hit  hit_share  seconds_hit  seconds_run  evals_used
+     random              -              -       0.5227            0.4945       0.4675            0.4455    1.6e+04          0       0.8134       0.8144     1.6e+04
+  sa_random         chi0.8         chi0.8       0.2683            0.2676       0.1679            0.1542    1.6e+04       0.12         3.48        3.488     1.6e+04
+  greedy_sa  phi0.1_chi0.3 phi0.01_chi0.8       0.2625            0.2446       0.1621            0.1473    1.6e+04       0.12        3.465        3.493     1.6e+04
+     sa_elm        phi0.01         phi0.1       0.2718            0.2504       0.1664            0.1541    1.6e+04       0.11        3.201        3.224     1.6e+04
+       warm         phi0.0         phi0.4       0.2692            0.2536       0.1687            0.1607    1.6e+04       0.13        2.951        2.973     1.6e+04
+  filter_an     m16_phi0.1    m16_phi0.01        0.231            0.2157       0.1609            0.1475    1.6e+04       0.15        9.405        9.588     1.6e+04
+filter_lgbm    m64_phi0.01     m16_phi0.4       0.2504            0.2255       0.1547            0.1498    1.6e+04       0.16         24.7        23.62     1.6e+04
+filter_sage     m4_phi0.01     m16_phi0.1       0.2255            0.2107       0.1525            0.1395    1.6e+04       0.13        19.92        18.74     1.6e+04
+     presel keep120_phi0.1 keep120_phi0.1       0.2964            0.2758       0.2038            0.2062    1.6e+04       0.05        4.648        3.309     1.6e+04
+ filter_gcn     m4_phi0.01     m16_phi0.1       0.2275            0.2135       0.1524            0.1453    1.6e+04       0.12         19.3        18.29     1.6e+04
+ filter_gat     m4_phi0.01     m16_phi0.1       0.2247            0.2052       0.1256            0.1299    1.6e+04       0.13        20.03        18.83     1.6e+04
+filter_perm     m4_phi0.01     m16_phi0.1       0.3059            0.2863        0.191            0.1805    1.6e+04       0.02        19.93        18.67     1.6e+04
+
+spread
+     method       cfg_1000       cfg_16000  regret_1000  regret_1000_mean  regret_4000  regret_4000_mean  evals_hit  hit_share  seconds_hit  seconds_run  evals_used
+     random              -               -       0.1417            0.1453       0.1078            0.1151    1.6e+04          0       0.5355       0.5377     1.6e+04
+  sa_random         chi0.8          chi0.8      0.07472           0.07675      0.02896           0.03545  1.364e+04       0.47         1.68        1.935     1.6e+04
+  greedy_sa phi0.01_chi0.8  phi0.01_chi0.8      0.07167            0.0782      0.04024           0.04372    1.6e+04        0.4        1.913        1.976     1.6e+04
+     sa_elm        phi0.01         phi0.01      0.07618           0.07689      0.03899           0.04527    1.6e+04       0.44        1.853         1.94     1.6e+04
+       warm         phi0.0          phi0.0      0.07365           0.07536      0.03214           0.03469  1.355e+04       0.57        1.946        2.149     1.6e+04
+  filter_an      m4_phi0.1       m4_phi0.4      0.07517           0.07373      0.08471           0.09104    1.6e+04       0.36        5.064        5.439     1.6e+04
+filter_lgbm      m4_phi0.4      m4_phi0.01      0.07845            0.0807      0.04967           0.05577    1.6e+04       0.52        17.41        16.91     1.6e+04
+filter_sage     m16_phi0.1      m4_phi0.01      0.05549           0.05933      0.04379           0.04759       9703        0.5        10.47        13.19     1.6e+04
+     presel  keep60_phi0.1 keep120_phi0.01      0.03319           0.04036      0.02349           0.03034    1.6e+04       0.35        3.029        1.834     1.6e+04
+ filter_gcn     m16_phi0.1      m4_phi0.01      0.06504           0.07115      0.04584           0.05287       8190       0.59        9.206        13.11     1.6e+04
+ filter_gat     m16_phi0.1      m4_phi0.01      0.07041           0.07173      0.05079           0.05554  1.247e+04       0.49        11.77        13.17     1.6e+04
+filter_perm     m16_phi0.1      m4_phi0.01       0.1258            0.1494      0.04879           0.05112    1.6e+04       0.28        15.01        13.78     1.6e+04
+
+S1 (classical competitor chosen on validation: {'nu': 'filter_an', 'spread': 'filter_an'}):
+   obj       model classical  evals_model  evals_classical  ratio  faster  slower       p  p_holm  half  sign  passes
+    nu filter_lgbm filter_an      1.6e+04          1.6e+04      1       0       2     0.5       1 False False   False
+    nu filter_sage filter_an      1.6e+04          1.6e+04      1       0       2     0.5       1 False False   False
+spread filter_lgbm filter_an      1.6e+04          1.6e+04      1       9       1 0.02148 0.06445 False False   False
+spread filter_sage filter_an         9703          1.6e+04 0.6064      10       1 0.01172 0.04688 False  True   False
+S1 does not hold; with the best classical chosen on the test windows ({'nu': 'greedy_sa', 'spread': 'warm'}):
+   obj       model classical  evals_model  evals_classical  ratio  faster  slower       p  p_holm  half  sign  passes
+    nu filter_lgbm greedy_sa      1.6e+04          1.6e+04      1       2       0     0.5       1 False False   False
+    nu filter_sage greedy_sa      1.6e+04          1.6e+04      1       2       0     0.5       1 False False   False
+spread filter_lgbm      warm      1.6e+04        1.355e+04  1.181       9       4  0.2668  0.8005 False False   False
+spread filter_sage      warm         9703        1.355e+04 0.7161      11       3 0.05737  0.2295 False False   False
+
+S2 (GraphSAGE - LightGBM, regret at 1000):
+   obj  median_diff  mean_diff  sage_better  lgbm_better        p  p_holm  better  worse
+    nu     -0.01251   -0.01473           13            7   0.1327  0.1327   False  False
+spread     -0.02903   -0.02137           15            5 0.009436 0.01887    True  False
+S2 holds
+
+S3 (seconds to the hit, the model's preparation and inference included, training excluded):
+   obj       model classical    s1  seconds_model  seconds_classical  holds
+    nu filter_lgbm filter_an False           24.7              9.405  False
+    nu filter_sage filter_an False          19.92              9.405  False
+spread filter_lgbm filter_an False          17.41              5.064  False
+spread filter_sage filter_an False          10.47              5.064  False
+S3: not applicable (S1 does not hold)
+
+control (a), GraphSAGE trained on permuted gains against greedy + SA (method 3) and against GraphSAGE:
+   obj  regret_diff_vs3  p_regret  faster_vs3  slower_vs3  p_evals  regret_diff_vs_sage  p_vs_sage  back_to_3
+    nu          0.04764  0.003153           0           2      0.5              0.07379  1.907e-06       True
+spread          0.05374 0.0007076           2           6   0.2891              0.07397  1.907e-06       True
+
+control (b), planted basket (N = 30, K = 10, half-life 0.5 d, 5 universes x 5 seeds, budget 16000); long SA below the planted value: nu 1/5, spread 5/5
+   obj      method  found  at_least  regret
+    nu      random      0         0   0.218
+    nu   sa_random    0.8      0.92       0
+    nu   greedy_sa   0.84      0.96       0
+    nu      sa_elm      0         0   0.538
+    nu   filter_an   0.68      0.88       0
+    nu filter_lgbm    0.6       0.8       0
+    nu filter_sage   0.84      0.96       0
+    nu      presel   0.96         1       0
+    nu  filter_gcn   0.64      0.76       0
+    nu  filter_gat   0.72       0.8       0
+    nu filter_perm      0         0   0.198
+spread      random      0      0.96   0.151
+spread   sa_random      0         1 0.00847
+spread   greedy_sa      0         1       0
+spread      sa_elm      0         1       0
+spread   filter_an      0         1       0
+spread filter_lgbm      0         1       0
+spread filter_sage      0         1       0
+spread      presel      0         1 0.00315
+spread  filter_gcn      0         1       0
+spread  filter_gat      0         1       0
+spread filter_perm      0         1  0.0724
+  rule (every run of 6, 7, 8: nu the planted support, spread a value at most the planted one): {'nu': False, 'spread': True}
+
+out of sample (B = 4000), descriptive: Spearman in-sample value vs out-of-sample measure over windows x seeds; net Sharpe of the seeds traded side by side; DSR with the trials below; drawdown in % of the capital
+     method    obj  spearman  oos_median  round_trips_year  sharpe      dsr  max_drawdown  turnover_year  trials
+       warm     nu   -0.0328       0.923              12.1   -1.31 3.93e-11         0.325           24.2      24
+       warm spread     0.522    2.57e-05              12.5   -1.66 4.52e-14         0.268             25      24
+  filter_an     nu  -0.00172       0.929              11.6   -1.65 7.53e-14          0.42           23.1      24
+filter_lgbm     nu    0.0954       0.921              12.1   -1.27 5.85e-10         0.319           24.3      24
+filter_sage     nu    -0.152       0.929              11.8   -1.74 3.59e-15         0.466           23.7      24
+ filter_gcn     nu     0.163       0.933              12.1   -1.69 4.13e-14         0.427           24.1      24
+ filter_gat     nu    -0.174       0.929                12   -1.17 2.33e-09         0.302             24      24
+filter_perm     nu    0.0709       0.929              11.9   -1.28    2e-10         0.333           23.8      24
+  filter_an spread     0.601    3.94e-05              12.4   -1.56 8.22e-12         0.302           24.7      24
+filter_lgbm spread       0.6    3.45e-05              12.3      -2 5.36e-16         0.333           24.7      24
+filter_sage spread     0.602    3.06e-05              12.7      -2 4.35e-17         0.319           25.3      24
+ filter_gcn spread     0.625    3.42e-05              12.2   -1.78 4.37e-14         0.313           24.4      24
+ filter_gat spread     0.498    3.42e-05              12.1   -2.03 5.31e-18         0.359           24.2      24
+filter_perm spread     0.608    2.69e-05                12   -1.25 4.39e-09         0.252           24.1      24
+     random     nu     0.155        0.93              11.6   -1.02 2.66e-08         0.297           23.2      24
+  sa_random     nu   -0.0537       0.929              11.9   -1.43 8.03e-12         0.336           23.8      24
+  greedy_sa     nu   -0.0196       0.919              11.6   -1.33 1.17e-10         0.333           23.2      24
+     sa_elm     nu   -0.0906        0.92              11.9   -1.02 4.43e-08         0.287           23.7      24
+     presel     nu    0.0289       0.929              11.7   -1.01 3.22e-08         0.292           23.3      24
+     random spread       0.4    2.15e-05              12.2   -1.41 6.82e-13         0.302           24.4      24
+  sa_random spread     0.393     2.7e-05              12.5  -0.968 4.24e-06         0.209           24.9      24
+  greedy_sa spread     0.648    2.53e-05              12.8   -2.12 3.95e-19         0.336           25.6      24
+     sa_elm spread     0.653    3.01e-05              12.3   -1.93 8.69e-17         0.325           24.6      24
+     presel spread     0.376    2.58e-05              12.5   -1.27 2.38e-10         0.231             25      24
+
+training data: records {'nu': 434920, 'spread': 434920} evaluations ({'nu': 426000, 'spread': 426000} moves); tuning runs 28,224,000 evaluations (every method); payback against S1's classical competitor:
+   obj       model  records_evals  saving_per_date  payback_dates
+    nu filter_lgbm         434920                0            inf
+    nu filter_sage         434920                0            inf
+spread filter_lgbm         434920                0            inf
+spread filter_sage         434920              984            442
+training of the final models (seconds; excluded from the times to the hit), and per test window over 20 windows: nu gat 108 s (5.4 s); nu gcn 99 s (4.9 s); nu lgbm 3 s (0.1 s); nu perm 13 s (0.7 s); nu ranker 0 s (0.0 s); nu sage 29 s (1.4 s); spread gat 144 s (7.2 s); spread gcn 284 s (14.2 s); spread lgbm 3 s (0.1 s); spread perm 25 s (1.2 s); spread ranker 0 s (0.0 s); spread sage 89 s (4.4 s)
+
+secondary, K = 5 (configurations and models of K = 10; descriptive):
+nu
+     method  regret_1000  regret_4000  evals_hit  hit_share  seconds_hit
+     random        0.506       0.4367    1.6e+04          0       0.5336
+  sa_random       0.3128       0.2718    1.6e+04       0.05        4.172
+  greedy_sa       0.3217       0.2207    1.6e+04    0.08333        4.461
+     sa_elm       0.3578       0.2495    1.6e+04          0        4.063
+       warm       0.3678        0.257    1.6e+04    0.03333        4.267
+  filter_an       0.3013       0.2377    1.6e+04    0.06667        11.84
+filter_lgbm       0.3067        0.254    1.6e+04          0        35.07
+filter_sage       0.3095       0.2051    1.6e+04    0.06667        29.78
+     presel       0.3643       0.2513    1.6e+04    0.01667         6.97
+ filter_gcn       0.3351       0.2057    1.6e+04    0.03333        27.38
+ filter_gat       0.3096       0.2144    1.6e+04    0.08333        18.93
+filter_perm       0.3367       0.2293    1.6e+04          0        19.58
+spread
+     method  regret_1000  regret_4000  evals_hit  hit_share  seconds_hit
+     random       0.1187      0.06696    1.6e+04          0       0.3092
+  sa_random      0.05227       0.0249  1.584e+04     0.5167        1.476
+  greedy_sa      0.06168      0.02864    1.6e+04       0.45        1.797
+     sa_elm      0.06152      0.03281    1.6e+04     0.4333        1.749
+       warm      0.05791      0.03015  1.496e+04     0.5333        1.852
+  filter_an      0.04118      0.04953       5771     0.6333        2.105
+filter_lgbm      0.05606      0.03688  1.147e+04     0.5833        13.23
+filter_sage      0.04583      0.05607       7695       0.55        8.817
+     presel      0.01971      0.01281       9388     0.6667        2.667
+ filter_gcn       0.0389       0.0374       4598     0.6167        5.694
+ filter_gat      0.05861      0.04863  1.086e+04       0.55        10.32
+filter_perm      0.06609      0.03067  1.319e+04       0.55         11.2
+
+secondary, K = 15 (configurations and models of K = 10; descriptive):
+nu
+     method  regret_1000  regret_4000  evals_hit  hit_share  seconds_hit
+     random       0.4359       0.3589    1.6e+04          0        1.565
+  sa_random       0.1237      0.04685  1.188e+04       0.65        3.724
+  greedy_sa       0.1297      0.04289  1.562e+04     0.5167          4.5
+     sa_elm       0.1265      0.03005  1.598e+04       0.55        5.051
+       warm       0.1165      0.03171    1.6e+04     0.4667        3.943
+  filter_an      0.07987      0.04312       3248        0.9        3.303
+filter_lgbm      0.07693      0.03368       8750       0.85        10.69
+filter_sage      0.09417      0.03482       6102     0.8333        9.251
+     presel       0.1336      0.08562    1.6e+04     0.3167        6.098
+ filter_gcn      0.09364        0.027       5939     0.8833        14.66
+ filter_gat      0.08147      0.02132       5090     0.8667        13.36
+filter_perm       0.1903      0.08944    1.6e+04    0.06667        48.88
+spread
+     method  regret_1000  regret_4000  evals_hit  hit_share  seconds_hit
+     random       0.1501       0.1314    1.6e+04          0        2.466
+  sa_random       0.0811      0.03716    1.6e+04        0.3        4.659
+  greedy_sa      0.08501      0.05321    1.6e+04     0.3833        4.672
+     sa_elm      0.07343      0.04328    1.6e+04     0.3333        5.083
+       warm      0.07434      0.03286    1.6e+04     0.2833        7.686
+  filter_an      0.07057      0.08843  1.507e+04     0.4833        10.97
+filter_lgbm      0.07551      0.05356    1.6e+04     0.4333        35.23
+filter_sage      0.05092      0.04418    1.6e+04     0.3333        28.52
+     presel      0.04643       0.0347    1.6e+04        0.2        5.353
+ filter_gcn      0.07441      0.05781    1.6e+04        0.4        23.97
+ filter_gat      0.09443      0.05799       9576     0.5667        16.84
+filter_perm       0.1386      0.05871    1.6e+04     0.1333        24.31
+
+predictions, outcomes: {'p1': False, 'p2': False, 'p3': True, 'p4': None, 'p5': False}
+figures: <repo>\figures\search_anytime.pdf, <repo>\figures\search_hits.pdf, <repo>\figures\search_times.pdf
+  exp38_tuning.csv: 263822206c94ad9d3ef663a5f5948b4a vs 263822206c94ad9d3ef663a5f5948b4a same
+  exp38_tuning_runs.csv: ef6cc72e98f33e3cae61300e1e0a0c6b vs ef6cc72e98f33e3cae61300e1e0a0c6b same
+  exp38_runs: 1e6260b25a9b878c95c951301cddde00 vs 1e6260b25a9b878c95c951301cddde00 same
+  exp38_anytime: 40d1e401eeb870ea231c38b79fc4346e vs 40d1e401eeb870ea231c38b79fc4346e same
+reproducibility: identical
+total time: 0.1 min
