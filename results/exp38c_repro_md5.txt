@@ -1,0 +1,3 @@
+exp38c_tuning_runs.csv steps [17, 18, 19, 20]: 1728 rows of main, 1728 of repro; md5 8ba4e655f4b77b4fbcddd3874756cf7b vs 8ba4e655f4b77b4fbcddd3874756cf7b same
+exp38c_runs.csv steps [22, 23, 24, 25, 26]: 600 rows of main, 600 of repro; md5 07842a4dcf4fd09cae34ed53a299e9ae vs 07842a4dcf4fd09cae34ed53a299e9ae same
+identical

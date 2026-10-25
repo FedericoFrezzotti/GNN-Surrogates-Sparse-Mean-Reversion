@@ -1,0 +1,217 @@
+best known: exp38's, lowered by a run of exp38b or exp38c in 1 of 40 pairs: [(('spx', 35), 'nu')]
+
+=================== regret at the test steps 22-41: median over windows of the mean over 5 seeds (and the mean); configurations chosen on validation; C3 on the spread raw
+obj                            nu         spread        
+budget                       1000   4000    1000    4000
+method                                                  
+L1                         0.2977 0.2038 0.03319 0.02349
+L2                         0.2993 0.1906 0.03077 0.02791
+C1                         0.2933 0.2351 0.03471 0.02455
+C2                         0.2841  0.192  0.1176 0.08873
+C3                          0.266  0.179 0.03974 0.03309
+C4                         0.2899 0.2199  0.1144 0.08151
+best without pre-selection 0.2504 0.1547 0.07845 0.04024
+                    method          name    obj  budget             cfg  regret  regret_mean
+                        L1        presel     nu    1000  keep120_phi0.1  0.2977       0.2759
+                        L1        presel     nu    4000  keep120_phi0.4  0.2038       0.2064
+                        L1        presel spread    1000   keep60_phi0.1 0.03319      0.04036
+                        L1        presel spread    4000  keep120_phi0.1 0.02349      0.03034
+                        L2   presel_sage     nu    1000  keep120_phi0.1  0.2993       0.2758
+                        L2   presel_sage     nu    4000 keep120_phi0.01  0.1906       0.1856
+                        L2   presel_sage spread    1000  keep60_phi0.01 0.03077      0.03862
+                        L2   presel_sage spread    4000  keep60_phi0.01 0.02791      0.03356
+                        C1   presel_corr     nu    1000 keep120_phi0.01  0.2933       0.2779
+                        C1   presel_corr     nu    4000  keep120_phi0.4  0.2351       0.2105
+                        C1   presel_corr spread    1000  keep60_phi0.01 0.03471      0.04008
+                        C1   presel_corr spread    4000  keep120_phi0.4 0.02455      0.03054
+                        C2     presel_lw     nu    1000  keep120_phi0.1  0.2841       0.2653
+                        C2     presel_lw     nu    4000  keep120_phi0.1   0.192       0.1817
+                        C2     presel_lw spread    1000 keep120_phi0.01  0.1176       0.1325
+                        C2     presel_lw spread    4000  keep120_phi0.4 0.08873       0.1038
+                        C3   presel_pair     nu    1000 keep120_phi0.01   0.266        0.254
+                        C3   presel_pair     nu    4000 keep120_phi0.01   0.179       0.1619
+                        C3   presel_pair spread    1000 keep120_phi0.01 0.03974      0.04317
+                        C3   presel_pair spread    4000  keep120_phi0.4 0.03309      0.03052
+                        C4 presel_random     nu    1000 keep120_phi0.01  0.2899       0.2735
+                        C4 presel_random     nu    4000 keep120_phi0.01  0.2199       0.2018
+                        C4 presel_random spread    1000  keep120_phi0.1  0.1144       0.1099
+                        C4 presel_random spread    4000 keep120_phi0.01 0.08151      0.08327
+best without pre-selection   filter_lgbm     nu    1000     m64_phi0.01  0.2504       0.2256
+best without pre-selection   filter_lgbm     nu    4000      m4_phi0.01  0.1547         0.15
+best without pre-selection   filter_lgbm spread    1000       m4_phi0.4 0.07845       0.0807
+best without pre-selection     greedy_sa spread    4000   phi0.1_chi0.3 0.04024      0.04372
+  L1 and L2 test runs repeated identically: {'L1': (400, 400), 'L2': (400, 400)}
+
+=================== the rule (preregistered): L1 - the best classical (C1-C3, chosen on validation), Wilcoxon on the windows, Holm on the 4
+   obj  budget  a  b  a_regret  b_regret  median_diff  mean_diff  a_better  b_better         p   p_holm  a_beats  b_beats
+    nu    1000 L1 C3    0.2977     0.266      0.01934    0.02187         6        14   0.07585   0.2276    False    False
+    nu    4000 L1 C3    0.2038     0.179      0.03522    0.04448         4        16 0.0007076 0.002831    False     True
+spread    1000 L1 C3   0.03319   0.03974    -0.002852  -0.002813        14         6    0.1054   0.2276    False    False
+spread    4000 L1 C3   0.02349   0.03309    -0.002238 -0.0001874        12         8    0.2455   0.2455    False    False
+  -> the advantage of the pre-selection is that of a simple rule (spread, B = 1000: L1 0.0332 vs C3 0.0397, median diff -0.0029, Holm p = 0.228)
+
+L1 - each classical pre-selection, Holm on the 16:
+   obj  budget  a  b  a_regret  b_regret  median_diff  mean_diff  a_better  b_better         p    p_holm  a_beats  b_beats
+    nu    1000 L1 C1    0.2977    0.2933    -0.001433  -0.002017        10        10    0.9854         1    False    False
+    nu    4000 L1 C1    0.2038    0.2351     -0.01882  -0.004147        12         8    0.5958         1    False    False
+spread    1000 L1 C1   0.03319   0.03471    -0.002067  0.0002817        12         8    0.2943         1    False    False
+spread    4000 L1 C1   0.02349   0.02455    9.594e-05 -0.0002074        10        10    0.9854         1    False    False
+    nu    1000 L1 C2    0.2977    0.2841      0.01448    0.01065         9        11    0.3683         1    False    False
+    nu    4000 L1 C2    0.2038     0.192     0.005009    0.02471         9        11    0.2024         1    False    False
+spread    1000 L1 C2   0.03319    0.1176     -0.08919    -0.0921        19         1 1.907e-05  0.000248     True    False
+spread    4000 L1 C2   0.02349   0.08873     -0.06217   -0.07351        18         2 1.335e-05 0.0001869     True    False
+    nu    1000 L1 C3    0.2977     0.266      0.01934    0.02187         6        14   0.07585    0.8344    False    False
+    nu    4000 L1 C3    0.2038     0.179      0.03522    0.04448         4        16 0.0007076  0.008492    False     True
+spread    1000 L1 C3   0.03319   0.03974    -0.002852  -0.002813        14         6    0.1054         1    False    False
+spread    4000 L1 C3   0.02349   0.03309    -0.002238 -0.0001874        12         8    0.2455         1    False    False
+    nu    1000 L1 C4    0.2977    0.2899    -0.001983    0.00245        10        10    0.9854         1    False    False
+    nu    4000 L1 C4    0.2038    0.2199     0.009005   0.004538         9        11    0.5706         1    False    False
+spread    1000 L1 C4   0.03319    0.1144      -0.0626   -0.06955        20         0 1.907e-06 3.052e-05     True    False
+spread    4000 L1 C4   0.02349   0.08151     -0.05164   -0.05293        19         1 3.815e-06 5.722e-05     True    False
+
+L2 - L1, Holm on the 4:
+   obj  budget  a  b  a_regret  b_regret  median_diff  mean_diff  a_better  b_better      p  p_holm  a_beats  b_beats
+    nu    1000 L2 L1    0.2993    0.2977      0.00888 -0.0001249         9        11 0.8695       1    False    False
+    nu    4000 L2 L1    0.1906    0.2038      -0.0232   -0.02075        13         7 0.1327  0.5309    False    False
+spread    1000 L2 L1   0.03077   0.03319     -0.00258  -0.001736        14         6 0.2455  0.7365    False    False
+spread    4000 L2 L1   0.02791   0.02349     -0.00111   0.003221        12         8 0.6477       1    False    False
+
+every pre-selection - the best search method without pre-selection (exp38's 1-8, chosen on validation), Holm on the 24:
+   obj  budget  a           b  a_regret  b_regret  median_diff  mean_diff  a_better  b_better         p    p_holm  a_beats  b_beats
+    nu    1000 L1 filter_lgbm    0.2977    0.2504      0.06253     0.0503         3        17  0.001017    0.0122    False     True
+    nu    4000 L1 filter_lgbm    0.2038    0.1547       0.0419    0.05641         1        19 1.907e-05 0.0003433    False     True
+spread    1000 L1 filter_lgbm   0.03319   0.07845     -0.03972   -0.04034        20         0 1.907e-06 4.578e-05     True    False
+spread    4000 L1   greedy_sa   0.02349   0.04024    -0.009149   -0.01339        16         4  0.002712   0.02441     True    False
+    nu    1000 L2 filter_lgbm    0.2993    0.2504       0.0388    0.05018         2        18 0.0002098  0.003147    False     True
+    nu    4000 L2 filter_lgbm    0.1906    0.1547      0.03798    0.03567         6        14   0.01208    0.0604    False    False
+spread    1000 L2 filter_lgbm   0.03077   0.07845     -0.04054   -0.04208        19         1 5.722e-06 0.0001087     True    False
+spread    4000 L2   greedy_sa   0.02791   0.04024     -0.01179   -0.01017        16         4  0.002325   0.02325     True    False
+    nu    1000 C1 filter_lgbm    0.2933    0.2504       0.0375    0.05232         0        20 1.907e-06 4.578e-05    False     True
+    nu    4000 C1 filter_lgbm    0.2351    0.1547       0.0649    0.06056         2        18 1.907e-05 0.0003433    False     True
+spread    1000 C1 filter_lgbm   0.03471   0.07845     -0.03625   -0.04062        19         1 3.815e-06 8.392e-05     True    False
+spread    4000 C1   greedy_sa   0.02455   0.04024    -0.009023   -0.01318        14         6  0.004221   0.02955     True    False
+    nu    1000 C2 filter_lgbm    0.2841    0.2504      0.04078    0.03965         5        15   0.00639   0.03834    False     True
+    nu    4000 C2 filter_lgbm     0.192    0.1547      0.03149     0.0317         7        13   0.03623   0.07247    False    False
+spread    1000 C2 filter_lgbm    0.1176   0.07845      0.04391    0.05176         6        14   0.01362    0.0604    False    False
+spread    4000 C2   greedy_sa   0.08873   0.04024      0.03735    0.06012         3        17 0.0002098  0.003147    False     True
+    nu    1000 C3 filter_lgbm     0.266    0.2504       0.0141    0.02843         5        15   0.02395   0.07185    False    False
+    nu    4000 C3 filter_lgbm     0.179    0.1547    -0.002494    0.01193        11         9     0.498     0.498    False    False
+spread    1000 C3 filter_lgbm   0.03974   0.07845     -0.03009   -0.03753        19         1 3.815e-06 8.392e-05     True    False
+spread    4000 C3   greedy_sa   0.03309   0.04024     -0.01272    -0.0132        14         6  0.003654   0.02924     True    False
+    nu    1000 C4 filter_lgbm    0.2899    0.2504      0.05128    0.04785         3        17 0.0004826  0.006273    False     True
+    nu    4000 C4 filter_lgbm    0.2199    0.1547       0.0534    0.05187         2        18 1.907e-05 0.0003433    False     True
+spread    1000 C4 filter_lgbm    0.1144   0.07845      0.03181    0.02921         4        16  0.001986   0.02184    False     True
+spread    4000 C4   greedy_sa   0.08151   0.04024      0.04095    0.03955         1        19 3.815e-06 8.392e-05    False     True
+
+C1 - every search method without pre-selection (exp38's 1-8, GCN, GAT), spread, B = 1000, Holm on the 10:
+   obj  budget  a           b  a_regret  b_regret  median_diff  mean_diff  a_better  b_better         p    p_holm  a_beats  b_beats
+spread    1000 C1      random   0.03471    0.1417     -0.09564    -0.1052        20         0 1.907e-06 1.907e-05     True    False
+spread    1000 C1   sa_random   0.03471   0.07472     -0.04106   -0.03667        19         1 9.537e-06 6.676e-05     True    False
+spread    1000 C1   greedy_sa   0.03471   0.07167     -0.02938   -0.03813        20         0 1.907e-06 1.907e-05     True    False
+spread    1000 C1      sa_elm   0.03471   0.07618     -0.03802   -0.03681        17         3  2.67e-05 0.0001335     True    False
+spread    1000 C1        warm   0.03471   0.07365     -0.03472   -0.03529        19         1 9.537e-06 6.676e-05     True    False
+spread    1000 C1   filter_an   0.03471   0.07517     -0.02682   -0.03366        16         4 8.202e-05 0.0003281     True    False
+spread    1000 C1 filter_lgbm   0.03471   0.07845     -0.03625   -0.04062        19         1 3.815e-06 3.052e-05     True    False
+spread    1000 C1 filter_sage   0.03471   0.05549     -0.01047   -0.01925        14         6   0.01923   0.01923     True    False
+spread    1000 C1  filter_gcn   0.03471   0.06504     -0.02667   -0.03108        14         6  0.005581   0.01116     True    False
+spread    1000 C1  filter_gat   0.03471   0.07041     -0.02257   -0.03166        16         4 0.0004826  0.001448     True    False
+
+seconds per run (median over runs): the search, the score of the assets per window (node features and model for L1 and L2, the feature alone for C1 and C2, every pair for C3; for the methods without pre-selection exp38's preparation), and together; exp38's methods measured in exp38's test stage, the pre-selections here
+obj              nu         spread       
+budget         1000   4000    1000   4000
+method                                   
+L1            1.667  2.387   1.544  1.973
+L2            1.702  2.615    1.57  1.938
+C1           0.1793 0.5612  0.1162 0.3149
+C2           0.2899 0.8968  0.2193 0.4762
+C3           0.4398   1.43  0.1693 0.4876
+C4           0.2912  1.157  0.1861 0.5733
+random      0.04977  0.208 0.03312 0.1322
+sa_random    0.2136 0.8064  0.1231  0.484
+greedy_sa    0.1774 0.8237  0.1226 0.3916
+sa_elm       0.1978 0.7305  0.1158 0.4082
+warm         0.1921 0.8061  0.1236  0.413
+filter_an    0.4383  1.759  0.3814 0.9106
+filter_lgbm    4.73  6.118   1.971  4.866
+filter_sage   2.284   4.93   2.164  4.056
+     method    obj  budget  seconds_run  seconds_score  seconds_search
+         L1     nu    1000        1.667          1.378          0.2828
+         L1     nu    4000        2.387          1.378           1.018
+         L1 spread    1000        1.544          1.379          0.1548
+         L1 spread    4000        1.973          1.379          0.5896
+         L2     nu    1000        1.702           1.39           0.301
+         L2     nu    4000        2.615           1.39           1.209
+         L2 spread    1000         1.57          1.387          0.1709
+         L2 spread    4000        1.938          1.387          0.5428
+         C1     nu    1000       0.1793       0.002714          0.1772
+         C1     nu    4000       0.5612       0.002714          0.5584
+         C1 spread    1000       0.1162       0.002714          0.1134
+         C1 spread    4000       0.3149       0.002714          0.3128
+         C2     nu    1000       0.2899        0.06449          0.2249
+         C2     nu    4000       0.8968        0.06449          0.8323
+         C2 spread    1000       0.2193        0.06449          0.1528
+         C2 spread    4000       0.4762        0.06449          0.4111
+         C3     nu    1000       0.4398         0.1644          0.2665
+         C3     nu    4000         1.43         0.1644           1.253
+         C3 spread    1000       0.1693       0.002036          0.1673
+         C3 spread    4000       0.4876       0.002036          0.4855
+         C4     nu    1000       0.2912      6.635e-05          0.2911
+         C4     nu    4000        1.157      6.635e-05           1.157
+         C4 spread    1000       0.1861      6.675e-05           0.186
+         C4 spread    4000       0.5733      6.675e-05          0.5732
+     random     nu    1000      0.04977              0         0.04977
+     random     nu    4000        0.208              0           0.208
+     random spread    1000      0.03312              0         0.03312
+     random spread    4000       0.1322              0          0.1322
+  sa_random     nu    1000       0.2136              0          0.2136
+  sa_random     nu    4000       0.8064              0          0.8064
+  sa_random spread    1000       0.1231              0          0.1231
+  sa_random spread    4000        0.484              0           0.484
+  greedy_sa     nu    1000       0.1774              0          0.1774
+  greedy_sa     nu    4000       0.8237              0          0.8237
+  greedy_sa spread    1000       0.1226              0          0.1226
+  greedy_sa spread    4000       0.3916              0          0.3916
+     sa_elm     nu    1000       0.1978              0          0.1978
+     sa_elm     nu    4000       0.7305              0          0.7305
+     sa_elm spread    1000       0.1158              0          0.1158
+     sa_elm spread    4000       0.4082              0          0.4082
+       warm     nu    1000       0.1921              0          0.1921
+       warm     nu    4000       0.8061              0          0.8061
+       warm spread    1000       0.1236              0          0.1236
+       warm spread    4000        0.413              0           0.413
+  filter_an     nu    1000       0.4383              0          0.4383
+  filter_an     nu    4000        1.759              0           1.759
+  filter_an spread    1000       0.3814              0          0.3814
+  filter_an spread    4000       0.9106              0          0.9106
+filter_lgbm     nu    1000         4.73          1.332           3.358
+filter_lgbm     nu    4000        6.118          1.332           4.779
+filter_lgbm spread    1000        1.971          1.332          0.6318
+filter_lgbm spread    4000        4.866          1.332           3.522
+filter_sage     nu    1000        2.284          1.339          0.9353
+filter_sage     nu    4000         4.93          1.339           3.566
+filter_sage spread    1000        2.164          1.342          0.8101
+filter_sage spread    4000        4.056          1.342           2.695
+
+out of sample, spread (descriptive, as exp38): Spearman over windows x seeds of the in-sample value and the out-of-sample variance of the spread's daily changes, and the median of the latter
+            spearman        oos_median          
+budget          1000   4000       1000      4000
+name                                            
+filter_an     0.5986 0.6007  3.144e-05 3.943e-05
+filter_gat    0.5571 0.4976  3.649e-05 3.417e-05
+filter_gcn    0.5667 0.6253  3.683e-05 3.424e-05
+filter_lgbm   0.6952 0.5999  3.401e-05 3.451e-05
+filter_sage   0.5359 0.6023  3.192e-05 3.062e-05
+greedy_sa     0.5916 0.6477  2.741e-05 2.533e-05
+L1            0.4488 0.3755  1.938e-05 2.577e-05
+C1            0.3113  0.387  2.156e-05 2.148e-05
+C2            0.5416 0.5747  4.053e-05 3.601e-05
+C3            0.4884 0.3372  2.319e-05 2.399e-05
+C4            0.4814 0.6087   3.39e-05 3.365e-05
+L2            0.4005 0.4896  2.059e-05 2.398e-05
+random        0.4326 0.4002  2.469e-05 2.149e-05
+sa_elm        0.6619  0.653  2.986e-05 3.014e-05
+sa_random     0.6158 0.3926  2.926e-05 2.702e-05
+warm          0.5097 0.5217  2.723e-05 2.573e-05
+
+predictions, outcomes: {'p1': False, 'p2': True, 'p3': False}
+total time: 0.0 min
