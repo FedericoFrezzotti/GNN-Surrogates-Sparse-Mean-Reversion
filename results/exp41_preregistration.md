@@ -142,3 +142,19 @@ rebalancings; else the repro's internal seed and 52 validation rebalancings; --c
 commit. Outputs: results/exp41_val.csv (and _md5), exp41_test.csv (and _md5), exp41_*_log.txt, exp41_repro_md5.txt;
 figures/covnet_profiles.pdf; results/exp41_cache/ (not committed); macros with the prefix Covnet, letters only, no
 existing macro changed; commits of my files only; no push.
+
+## Amendment 1 (2026-10-26, after the first validation run and its double run; nothing computed on the test)
+
+The first validation run (results/exp41_val_first.csv, exp41_report_first_log.txt) gave the stop: on P1 the network
+9.892% against Ledoit-Wolf (W 250) 9.618%. Its double run found the network identical (weights, largest difference 0;
+portfolios 14/14) but only 55 of 158 classical portfolios identical byte for byte, for two reasons, both corrected here:
+(a) MKL's results depend on the memory alignment of the arrays (QIS and the QIS + EWMA estimator differed by at most
+4e-15; checked: MKL_CBWR=AUTO removes it, a copy of the data at another offset then gives the same bits): MKL_CBWR=AUTO
+is set for every process; (b) the Average Oracle with W = 250 days < 345 assets was not well defined: the sample
+correlation has 96 null eigenvalues, whose basis eigh chooses arbitrarily, and the calibrated profile differs across
+those ranks (0.450-0.495), so the estimate depended on that arbitrary basis (weights differing by up to 0.2 between the
+runs): the profile is now constant on the null ranks (their mean), as QIS does for its null eigenvalues; W = 500, 750
+are unchanged. The validation is computed again with both (the trained networks unchanged), and so is the double run's
+52 rebalancings; the selection and the stop are taken from the new validation. The stop cannot be reversed by these
+changes: the network is above C0, C1, C2 and C4 (9.62-9.65%), which they do not change, and a better C3 would only lower
+the best classical. Everything else as above.
