@@ -1,0 +1,14 @@
+
+=================== test: steps 22-41, 5 seeds, budgets (1000, 4000, 16000)
+    test: 133/1330 tasks, 4.8 min
+    test: 266/1330 tasks, 8.3 min
+    test: 399/1330 tasks, 13.4 min
+    test: 532/1330 tasks, 19.4 min
+    test: 665/1330 tasks, 25.6 min
+    test: 798/1330 tasks, 30.1 min
+    test: 931/1330 tasks, 34.2 min
+    test: 1064/1330 tasks, 37.1 min
+    test: 1197/1330 tasks, 38.7 min
+    test: 1330/1330 tasks, 39.8 min
+  test stage: 40.3 min
+total time: 40.3 min

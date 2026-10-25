@@ -1,0 +1,9 @@
+md5 of the CSVs of the first run (tag main) and of the complete second run (tag repro), times excluded
+fdf293f5e081bef0563dc950ed189386 *results/exp38_runs.csv
+fdf293f5e081bef0563dc950ed189386 *results/exp38_repro/exp38_runs.csv
+50baa30aa3b2eb0ee343ee7f39c67d50 *results/exp38_anytime.csv
+50baa30aa3b2eb0ee343ee7f39c67d50 *results/exp38_repro/exp38_anytime.csv
+aae7e22e39dc68c07f061400c16f7159 *results/exp38_tuning.csv
+aae7e22e39dc68c07f061400c16f7159 *results/exp38_repro/exp38_tuning.csv
+7471bda7f4847f8a9602d3140073f387 *results/exp38_tuning_runs.csv
+7471bda7f4847f8a9602d3140073f387 *results/exp38_repro/exp38_tuning_runs.csv

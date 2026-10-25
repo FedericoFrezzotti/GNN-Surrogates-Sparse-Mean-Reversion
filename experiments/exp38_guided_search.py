@@ -1549,22 +1549,21 @@ def figures(D, grid, S):
     axes[0].set_ylabel("evaluations to the hit")
     fig.tight_layout()
     p2 = save_figure(fig, "search_hits")
-    # Seconds against evaluations to the hit (medians), one point per method; the secondary ones unlabelled
-    fig, axes = plt.subplots(1, 2, figsize=(5.4, 3.0))
+    # Cost of one evaluation with the filter's work included: median over the 16,000 runs of seconds / evaluations
+    fig, axes = plt.subplots(1, 2, figsize=(5.4, 3.2), sharey=True)
     for ax, obj in zip(axes, OBJS):
-        s = S[S.obj == obj]
-        for r in s.itertuples():
-            main = r.method in style
-            ax.scatter(r.evals_hit, r.seconds_hit, s=18 if main else 8, color=style[r.method][0] if main else CLOUD,
-                       edgecolor=INK, linewidth=0.4, zorder=3 if main else 2)
-            if main:
-                ax.annotate(names[r.method], (r.evals_hit, r.seconds_hit), fontsize=5.5, xytext=(3, 2),
-                            textcoords="offset points")
+        g = D[(D.obj == obj) & (D.budget == B_MAX)]
+        us = [1e6 * (g[g.method == m].seconds / g[g.method == m].evals).median() for m in order]
+        ax.barh(range(len(order)), us, color=[style.get(m, (CLOUD, "-"))[0] for m in order], edgecolor=INK,
+                linewidth=0.4, height=0.7)
+        for i, v in enumerate(us):
+            ax.annotate(f"{v:,.0f}", (v, i), fontsize=6, xytext=(2, 0), textcoords="offset points", va="center")
         ax.set_xscale("log")
-        ax.set_yscale("log")
-        ax.set_xlabel("evaluations to the hit")
+        ax.set_xlim(right=max(us) * 4)
+        ax.invert_yaxis()
+        ax.set_xlabel("microseconds per evaluation")
         ax.set_title({"nu": r"local $\nu$", "spread": "spread"}[obj])
-    axes[0].set_ylabel("seconds to the hit")
+    axes[0].set_yticks(range(len(order)), [names[m] for m in order], fontsize=7)
     fig.tight_layout()
     p3 = save_figure(fig, "search_times")
     return p1, p2, p3
