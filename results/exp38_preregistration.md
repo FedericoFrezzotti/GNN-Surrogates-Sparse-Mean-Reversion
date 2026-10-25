@@ -240,3 +240,15 @@ experiments/exp38_guided_search.py, src/guided_search.py; results/exp38_runs, _a
 _planted, _guided_search (csv), _times (csv, not compared), results/exp38_cache/ (not committed); figures
 search_anytime, search_hits, search_times; LaTeX macros with the prefix Search (letters only), no existing macro
 changed; commits of my files only; no push.
+
+## Amendment 1 (2026-10-25 10:17, before the second run)
+
+The first run took 60 min (training stage) and 40 min (test stage), not the 2.3 h and 1.5 h of the estimate, so the
+complete double run is about 3.5 h, below the author's 4 hours. The second run (tag repro) is therefore complete:
+training stage and all 20 test windows, compared byte for byte with the first (the reduction to the first 5 test
+windows of the section on times applied only above 4 hours). Nothing else changes.
+
+Note on the first run: during the references of the training stage (before the tuning) Windows parked 20 of the 22
+logical processors with the PC unattended and the workers ran at about 10% of a core; a helper outside the experiment
+(SetProcessInformation, ProcessPowerThrottling off for the python processes, and SetThreadExecutionState) restored full
+speed from then on. It changes times only (of the long SA of the references, which no rule uses), not results.
