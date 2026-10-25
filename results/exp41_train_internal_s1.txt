@@ -1,0 +1,4 @@
+  internal seed 1: step 2000, mean loss of the last 500 3.1368, 23.2 min
+  internal seed 1: step 4000, mean loss of the last 500 2.8411, 46.7 min
+  internal seed 1: step 6000, mean loss of the last 500 2.2630, 66.2 min
+total time: 66.3 min

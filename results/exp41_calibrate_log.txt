@@ -1,0 +1,12 @@
+    Average Oracle (internal): 6/60 tasks, 0.3 min
+    Average Oracle (internal): 12/60 tasks, 0.3 min
+    Average Oracle (internal): 18/60 tasks, 0.3 min
+    Average Oracle (internal): 24/60 tasks, 0.3 min
+    Average Oracle (internal): 30/60 tasks, 0.3 min
+    Average Oracle (internal): 36/60 tasks, 0.3 min
+    Average Oracle (internal): 42/60 tasks, 0.3 min
+    Average Oracle (internal): 48/60 tasks, 0.4 min
+    Average Oracle (internal): 54/60 tasks, 0.4 min
+    Average Oracle (internal): 60/60 tasks, 0.4 min
+  Average Oracle (internal): pairs (date, the full universe) per (W, h): {(250, 5): 1831, (250, 21): 1815, (500, 5): 1581, (500, 21): 1565, (750, 5): 1331, (750, 21): 1315}
+total time: 0.4 min

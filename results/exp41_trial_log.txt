@@ -1,0 +1,12 @@
+data: 345 assets, 5448 days of simple returns, 2005-01-04 - 2025-11-20; validation 156 rebalancings, test 515; internal training targets 1331, final 2114
+QIS checks: the port against the original QIS.py, largest relative gap of the matrix 2.2e-14 (p < N), of the shrunk eigenvalues 3.6e-14 (also p > N; there the original's eig gives a non-orthonormal null basis, defect of V'V - I at least 0.96, so only the port's matrix is the estimator); T = 50,000 >> N = 50: relative Frobenius distance to the sample covariance 2.73e-03; true covariance the identity (N = 200, T = 1,000): QIS eigenvalues 0.837-1.180 (sample 0.315-2.069); ok True
+QP: 20 cases saved (<repo>\results\exp41_cache\main\qp_cases.npz); the active set: median 3 ms, nonzero weights 13-33
+pieces (s): QIS W=500 0.023, Ledoit-Wolf W=500 0.034, greedy K=20 0.020, portfolios (all, one date) 1.729, Average Oracle, per date 0.022, long-only QP 0.003
+training step (s, batch 16, 4 threads): eigenvector gradient n = 345: 1.117, eigenvector gradient n = 200: 0.559, eigenvectors detached n = 345: 1.143, eigenvectors detached n = 200: 0.555
+  internal seed 0: step 200, mean loss of the last 500 9.6113, 1.9 min
+eigenvector gradient: 200 steps, non-finite loss or gradient in 0: kept; 116 s
+estimates (minutes): Average Oracle (both periods) 0; internal training (3 seeds in parallel) 73; final training (3 seeds in parallel, at most) 73; validation (20 classical configurations, the network) 9; test (at most 21 configurations) 29; second run 76; together 4.31 h (rule: above 5 h, steps {2000, 4000}, then 2 seeds)
+trial: 2.2 min
+total time: 2.2 min
+QP against cvxpy (Clarabel, tolerances 1e-15) on 20 cases: relative gap of the objective (active set - cvxpy) -7.6e-12 to -8.9e-14; statuses ['optimal']; within 1e-8: True
+total time: 0.1 min

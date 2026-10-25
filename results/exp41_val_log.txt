@@ -1,0 +1,59 @@
+
+=================== val: 156 rebalancings from 2013-01-01, 20 classical configurations
+    classical, val: 26/260 tasks, 1.2 min
+    classical, val: 52/260 tasks, 2.2 min
+    classical, val: 78/260 tasks, 3.1 min
+    classical, val: 104/260 tasks, 4.1 min
+    classical, val: 130/260 tasks, 5.1 min
+    classical, val: 156/260 tasks, 6.0 min
+    classical, val: 182/260 tasks, 6.7 min
+    classical, val: 208/260 tasks, 7.7 min
+    classical, val: 234/260 tasks, 8.9 min
+    classical, val: 260/260 tasks, 10.0 min
+  validation loss of the internal ensemble by number of steps: {2000: 2.416476232067409, 4000: 2.3500258163695364, 6000: 2.366889052736514}; chosen 4000
+    network, val, chunk 1: 1/14 tasks, 0.3 min
+    network, val, chunk 1: 2/14 tasks, 0.4 min
+    network, val, chunk 1: 3/14 tasks, 0.4 min
+    network, val, chunk 1: 4/14 tasks, 0.4 min
+    network, val, chunk 1: 5/14 tasks, 0.4 min
+    network, val, chunk 1: 6/14 tasks, 0.4 min
+    network, val, chunk 1: 7/14 tasks, 0.4 min
+    network, val, chunk 1: 8/14 tasks, 0.4 min
+    network, val, chunk 1: 9/14 tasks, 0.4 min
+    network, val, chunk 1: 10/14 tasks, 0.4 min
+    network, val, chunk 1: 11/14 tasks, 0.4 min
+    network, val, chunk 1: 12/14 tasks, 0.4 min
+    network, val, chunk 1: 13/14 tasks, 0.4 min
+    network, val, chunk 1: 14/14 tasks, 0.4 min
+    network, val, chunk 2: 1/14 tasks, 0.3 min
+    network, val, chunk 2: 2/14 tasks, 0.3 min
+    network, val, chunk 2: 3/14 tasks, 0.3 min
+    network, val, chunk 2: 4/14 tasks, 0.3 min
+    network, val, chunk 2: 5/14 tasks, 0.3 min
+    network, val, chunk 2: 6/14 tasks, 0.3 min
+    network, val, chunk 2: 7/14 tasks, 0.3 min
+    network, val, chunk 2: 8/14 tasks, 0.3 min
+    network, val, chunk 2: 9/14 tasks, 0.3 min
+    network, val, chunk 2: 10/14 tasks, 0.3 min
+    network, val, chunk 2: 11/14 tasks, 0.3 min
+    network, val, chunk 2: 12/14 tasks, 0.3 min
+    network, val, chunk 2: 13/14 tasks, 0.3 min
+    network, val, chunk 2: 14/14 tasks, 0.3 min
+    network, val, chunk 3: 1/14 tasks, 0.3 min
+    network, val, chunk 3: 2/14 tasks, 0.3 min
+    network, val, chunk 3: 3/14 tasks, 0.3 min
+    network, val, chunk 3: 4/14 tasks, 0.3 min
+    network, val, chunk 3: 5/14 tasks, 0.3 min
+    network, val, chunk 3: 6/14 tasks, 0.3 min
+    network, val, chunk 3: 7/14 tasks, 0.3 min
+    network, val, chunk 3: 8/14 tasks, 0.3 min
+    network, val, chunk 3: 9/14 tasks, 0.3 min
+    network, val, chunk 3: 10/14 tasks, 0.3 min
+    network, val, chunk 3: 11/14 tasks, 0.3 min
+    network, val, chunk 3: 12/14 tasks, 0.3 min
+    network, val, chunk 3: 13/14 tasks, 0.3 min
+    network, val, chunk 3: 14/14 tasks, 0.3 min
+  val: 12.7 min
+total time: 12.7 min
+  stop (P1, validation): network 9.892% against the best classical C1 9.618% (gain -2.85%; needed 2%): STOP
+total time: 0.0 min
