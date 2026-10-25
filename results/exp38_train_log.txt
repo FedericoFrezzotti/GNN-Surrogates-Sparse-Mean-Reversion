@@ -1,0 +1,95 @@
+self_test: local_nu_ok True, spread_ok True, filter_exact_ok True, filter_bound_ok True, filter_definition_ok True, ben_ameur_ok True, features_ok True, budget_ok True, optimum_ok True, repeat_ok True
+  node features of 20 training windows: median 1.92 s
+  local nu vs part one's nu (N = 30, K = 5, exp04's universe 1, steps 1-20, 2000 random supports each): Spearman median +0.978 [+0.957, +0.991]
+
+=================== references and training records, steps 1-20
+    references + records: 28/280 tasks, 6.8 min
+    references + records: 56/280 tasks, 12.7 min
+    references + records: 84/280 tasks, 15.8 min
+    references + records: 112/280 tasks, 16.8 min
+    references + records: 140/280 tasks, 17.6 min
+    references + records: 168/280 tasks, 18.5 min
+    references + records: 196/280 tasks, 19.5 min
+    references + records: 224/280 tasks, 20.2 min
+    references + records: 252/280 tasks, 20.7 min
+    references + records: 280/280 tasks, 20.9 min
+  records: nu 426,000 moves, 434,920 evaluations; spread 426,000 moves, 434,920 evaluations
+
+=================== models of the tuning: fitted on 1-16, validation 17-20
+  nu: GraphSAGE k = 10: best epoch 10 (stop 20), validation Spearman +0.857, 19 s
+  nu: GraphSAGE k = 30: best epoch 12 (stop 22), validation Spearman +0.856, 19 s
+  spread: GraphSAGE k = 10: best epoch 50 (stop 60), validation Spearman +0.870, 62 s
+  spread: GraphSAGE k = 30: best epoch 41 (stop 51), validation Spearman +0.880, 48 s
+  GNN head in numpy against torch, 500 validation moves per objective: largest relative gap 1.4e-07
+  filter variants (validation Spearman of score and gain within the groups of proposed moves):
+    nu     filter_an    2           +0.764
+    nu     filter_an    3           +0.835
+    nu     filter_lgbm  lambdarank  +0.867
+    nu     filter_lgbm  regression  +0.874
+    spread filter_an    2           +0.810
+    spread filter_an    3           +0.816
+    spread filter_lgbm  lambdarank  +0.893
+    spread filter_lgbm  regression  +0.896
+    nu     filter_sage  10          +0.857
+    nu     filter_sage  30          +0.856
+    spread filter_sage  10          +0.870
+    spread filter_sage  30          +0.880
+  chosen: analytical d {'nu': 3, 'spread': 3}, LightGBM loss {'nu': 'regression', 'spread': 'regression'}, GNN k {'nu': 10, 'spread': 30}
+  ELM (exp24's, checked equal to exp24.elm_fit): 'far' in {'nu': (16, 16), 'spread': (16, 16)} training windows
+
+=================== tuning on steps 17-20, 3 seeds, budgets (1000, 4000, 16000)
+    tuning, methods 1-3: 10/104 tasks, 1.0 min
+    tuning, methods 1-3: 20/104 tasks, 1.0 min
+    tuning, methods 1-3: 30/104 tasks, 1.0 min
+    tuning, methods 1-3: 40/104 tasks, 1.1 min
+    tuning, methods 1-3: 50/104 tasks, 1.1 min
+    tuning, methods 1-3: 60/104 tasks, 1.2 min
+    tuning, methods 1-3: 70/104 tasks, 1.3 min
+    tuning, methods 1-3: 80/104 tasks, 1.4 min
+    tuning, methods 1-3: 90/104 tasks, 1.5 min
+    tuning, methods 1-3: 100/104 tasks, 1.5 min
+    tuning, methods 1-3: 104/104 tasks, 1.5 min
+  chi0 of greedy_sa (used by methods 4-12): {('nu', 1000): 0.3, ('nu', 4000): 0.3, ('nu', 16000): 0.8, ('spread', 1000): 0.8, ('spread', 4000): 0.3, ('spread', 16000): 0.8}
+    tuning, methods 4-9: 38/384 tasks, 0.9 min
+    tuning, methods 4-9: 76/384 tasks, 1.4 min
+    tuning, methods 4-9: 114/384 tasks, 3.7 min
+    tuning, methods 4-9: 152/384 tasks, 9.8 min
+    tuning, methods 4-9: 190/384 tasks, 12.8 min
+    tuning, methods 4-9: 228/384 tasks, 14.8 min
+    tuning, methods 4-9: 266/384 tasks, 19.4 min
+    tuning, methods 4-9: 304/384 tasks, 20.7 min
+    tuning, methods 4-9: 342/384 tasks, 21.2 min
+    tuning, methods 4-9: 380/384 tasks, 21.5 min
+    tuning, methods 4-9: 384/384 tasks, 21.5 min
+  chosen configurations (budget 1000 / 4000 / 16000):
+    nu     random       - / - / -
+    nu     sa_random    chi0.8 / chi0.3 / chi0.8
+    nu     greedy_sa    phi0.1_chi0.3 / phi0.01_chi0.3 / phi0.01_chi0.8
+    nu     sa_elm       phi0.01 / phi0.1 / phi0.1
+    nu     warm         phi0.0 / phi0.01 / phi0.4
+    nu     filter_an    m16_phi0.1 / m4_phi0.01 / m16_phi0.01
+    nu     filter_lgbm  m64_phi0.01 / m4_phi0.01 / m16_phi0.4
+    nu     filter_sage  m4_phi0.01 / m4_phi0.1 / m16_phi0.1
+    nu     presel       keep120_phi0.1 / keep120_phi0.4 / keep120_phi0.1
+    spread random       - / - / -
+    spread sa_random    chi0.8 / chi0.8 / chi0.8
+    spread greedy_sa    phi0.01_chi0.8 / phi0.1_chi0.3 / phi0.01_chi0.8
+    spread sa_elm       phi0.01 / phi0.01 / phi0.01
+    spread warm         phi0.0 / phi0.1 / phi0.0
+    spread filter_an    m4_phi0.1 / m4_phi0.4 / m4_phi0.4
+    spread filter_lgbm  m4_phi0.4 / m4_phi0.1 / m4_phi0.01
+    spread filter_sage  m16_phi0.1 / m4_phi0.1 / m4_phi0.01
+    spread presel       keep60_phi0.1 / keep120_phi0.1 / keep120_phi0.01
+  S1's classical competitor (validation, evaluations to the hit at 16000): {'nu': 'filter_an', 'spread': 'filter_an'}
+
+=================== final models, steps 1-20
+  nu: sage: best epoch 10 on 1-16, refit on 1-20 (29 s)
+  nu: gcn: best epoch 48 on 1-16, refit on 1-20 (99 s)
+  nu: gat: best epoch 41 on 1-16, refit on 1-20 (108 s)
+  nu: perm: best epoch 3 on 1-16, refit on 1-20 (13 s)
+  spread: sage: best epoch 41 on 1-16, refit on 1-20 (89 s)
+  spread: gcn: best epoch 100 on 1-16, refit on 1-20 (284 s)
+  spread: gat: best epoch 56 on 1-16, refit on 1-20 (144 s)
+  spread: perm: best epoch 10 on 1-16, refit on 1-20 (25 s)
+  training stage: 59.9 min
+total time: 60.1 min
