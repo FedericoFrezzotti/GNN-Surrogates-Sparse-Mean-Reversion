@@ -1,0 +1,41 @@
+
+=================== part 3: GraphSAGE node ranker; tuning on steps [17, 18, 19, 20], 3 seeds; test steps 22-41, 5 seeds; budgets (1000, 4000)
+  exp30's LightGBM ranker refitted on the labels of 1-20 predicts as exp38's final ranker: {'nu': True, 'spread': True}
+  nu: GraphSAGE ranker, k = 10: best epoch 2 (stop 12), validation ListNet loss 5.8435
+  spread: GraphSAGE ranker, k = 30: best epoch 6 (stop 16), validation ListNet loss 5.8360
+  training of the GraphSAGE rankers (tuning and final models, both objectives): 7 s
+  rankers offline (mean over windows): validation Spearman of score and label (models fitted on 1-16), recall of the best known support in the P kept (final models, test windows):
+                            lgbm   sage
+obj    kind                            
+nu     recall_keep120      0.355  0.305
+       recall_keep30       0.055  0.085
+       recall_keep60       0.215  0.160
+       validation_spearman 0.014 -0.020
+spread recall_keep120      0.530  0.545
+       recall_keep30       0.295  0.300
+       recall_keep60       0.380  0.415
+       validation_spearman 0.095  0.101
+    part 3, tuning: 7/72 tasks, 0.8 min
+    part 3, tuning: 14/72 tasks, 0.8 min
+    part 3, tuning: 21/72 tasks, 0.8 min
+    part 3, tuning: 28/72 tasks, 0.8 min
+    part 3, tuning: 35/72 tasks, 0.8 min
+    part 3, tuning: 42/72 tasks, 0.8 min
+    part 3, tuning: 49/72 tasks, 0.8 min
+    part 3, tuning: 56/72 tasks, 0.8 min
+    part 3, tuning: 63/72 tasks, 0.9 min
+    part 3, tuning: 70/72 tasks, 0.9 min
+    part 3, tuning: 72/72 tasks, 0.9 min
+  chosen (validation, lowest mean regret): nu 1000: keep120_phi0.1, nu 4000: keep120_phi0.01, spread 1000: keep60_phi0.01, spread 4000: keep60_phi0.01; exp38's LightGBM pre-selection: nu 1000: keep120_phi0.1, nu 4000: keep120_phi0.4, spread 1000: keep60_phi0.1, spread 4000: keep120_phi0.1
+    part 3, test: 6/60 tasks, 0.9 min
+    part 3, test: 12/60 tasks, 0.9 min
+    part 3, test: 18/60 tasks, 0.9 min
+    part 3, test: 24/60 tasks, 0.9 min
+    part 3, test: 30/60 tasks, 0.9 min
+    part 3, test: 36/60 tasks, 0.9 min
+    part 3, test: 42/60 tasks, 0.9 min
+    part 3, test: 48/60 tasks, 0.9 min
+    part 3, test: 54/60 tasks, 0.9 min
+    part 3, test: 60/60 tasks, 0.9 min
+  part 3: 3.1 min
+total time: 3.2 min

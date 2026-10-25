@@ -119,3 +119,8 @@ method at 1,000 but random and the permutation control.
 - Outputs: results/exp38b_config_runs.csv (+ _config_times.csv), exp38b_offline.csv, exp38b_presel_runs.csv,
   exp38b_robustness.csv, exp38b_*_log.txt, exp38b_repro_md5.txt; results/exp38b_cache/ (not committed); macros with
   the prefix Searchcheck (letters only), no existing macro changed; commits of my files only, explicit paths; no push.
+
+## Note added after the runs (2026-10-25 14:45)
+
+The time in the first line ("14:25") is wrong: the file was committed at 14:22:42 (commit b5bc3d7) and the first run
+of exp38b on the test steps started at 14:22:53 (results/exp38b_runs_clock.txt). Nothing else in this file was changed.

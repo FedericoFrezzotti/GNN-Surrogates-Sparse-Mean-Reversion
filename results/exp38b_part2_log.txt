@@ -1,0 +1,21 @@
+
+=================== part 2: validation records of steps [17, 18, 19, 20] (regenerated), new moves on steps [22, 26, 30, 34, 38]
+    validation records: 1/8 tasks, 0.4 min
+    validation records: 2/8 tasks, 0.4 min
+    validation records: 3/8 tasks, 0.4 min
+    validation records: 4/8 tasks, 0.4 min
+    validation records: 5/8 tasks, 0.4 min
+    validation records: 6/8 tasks, 0.4 min
+    validation records: 7/8 tasks, 0.5 min
+    validation records: 8/8 tasks, 0.5 min
+  regenerated records: best value and evaluations equal to exp38's in every window and objective: True
+    new moves: 10 tasks, 0.2 min
+  new moves: nu 10,000 moves, 15,575 evaluations; spread 10,000 moves, 15,575 evaluations
+  check, validation Spearman of exp38's tuning models (fitted on 1-16) on the regenerated records:
+   obj       model  spearman    exp38  same
+    nu filter_lgbm  0.874377 0.874377  True
+    nu   filter_an  0.834977 0.834977  True
+spread filter_lgbm  0.896456 0.896456  True
+spread   filter_an  0.816337 0.816337  True
+  part 2: 1.6 min
+total time: 1.6 min

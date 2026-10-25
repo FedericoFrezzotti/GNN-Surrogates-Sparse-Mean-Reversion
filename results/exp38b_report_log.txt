@@ -1,0 +1,199 @@
+best known: exp38's, lowered by a run of exp38b in 0 of 40 (window, objective) pairs
+
+=================== part 1: B = 1000, regret = median over the 20 windows of the mean over 5 seeds; diff = GraphSAGE - LightGBM at the same configuration (median over windows), Wilcoxon, Holm on the 9 configurations of each objective
+  cells of exp38's chosen configurations identical to exp38's runs: 600/600
+
+nu
+        cfg  analytic   lgbm   sage  median_diff  mean_diff  sage_better  lgbm_better       p  p_holm  sage_lower  lgbm_sig  sage_sig
+ m4_phi0.01      0.23 0.2367 0.2255     -0.01134   -0.01839           14            6 0.03623  0.3261        True     False     False
+  m4_phi0.1    0.2311 0.2405 0.2206      -0.0124   -0.01059           12            8  0.1893       1        True     False     False
+  m4_phi0.4    0.2442 0.2311 0.2539      0.01924    0.01517            8           12  0.1536       1       False     False     False
+m16_phi0.01    0.2333 0.2345 0.2326    -0.005829  -0.005985           11            9  0.5706       1        True     False     False
+ m16_phi0.1     0.231 0.2293 0.2287     0.004101   0.007263            8           12  0.3118       1       False     False     False
+ m16_phi0.4    0.2406 0.2424 0.2697      0.02779    0.02115            6           14   0.165       1       False     False     False
+m64_phi0.01    0.2393 0.2504 0.2355     -0.01007   0.001855           11            9  0.8695       1        True     False     False
+ m64_phi0.1     0.243  0.264 0.2533     -0.01015  -0.004437           11            9  0.5958       1        True     False     False
+ m64_phi0.4     0.249 0.2442 0.2744      0.01999    0.01246            9           11  0.4749       1       False     False     False
+  GraphSAGE lower in 5/9 configurations; LightGBM better with Holm p <= 0.05 in 0; GraphSAGE better with Holm p <= 0.05 in 0
+
+spread
+        cfg  analytic    lgbm    sage  median_diff  mean_diff  sage_better  lgbm_better        p  p_holm  sage_lower  lgbm_sig  sage_sig
+ m4_phi0.01      0.06 0.06147 0.05487    -0.005484  -0.004721           13            7   0.4091       1        True     False     False
+  m4_phi0.1   0.07517 0.05867 0.05237    -0.005045  -0.005806           11            9   0.2611       1        True     False     False
+  m4_phi0.4   0.08932 0.07845   0.067      -0.0107  -0.003807           13            7   0.4749       1        True     False     False
+m16_phi0.01   0.09903   0.071 0.05929    -0.008413  -0.005734           14            6   0.2611       1        True     False     False
+ m16_phi0.1   0.08697 0.07932 0.05549     -0.02454   -0.01757           14            6  0.02958   0.207        True     False     False
+ m16_phi0.4    0.1005 0.08616 0.08086     0.006693   0.004394            8           12    0.498       1       False     False     False
+m64_phi0.01    0.1175 0.07463 0.04936     -0.02077   -0.02522           15            5 0.005581 0.05023        True     False     False
+ m64_phi0.1    0.1218  0.1064 0.06881     -0.02382   -0.02503           16            4 0.008308 0.06647        True     False     False
+ m64_phi0.4    0.1181  0.1061  0.1009     0.007104   0.001133            8           12   0.5706       1       False     False     False
+  GraphSAGE lower in 7/9 configurations; LightGBM better with Holm p <= 0.05 in 0; GraphSAGE better with Holm p <= 0.05 in 0
+
+reading (spread, preregistered): S2 robust; the same rule on nu (descriptive): depends
+
+best configuration of each filter chosen on the test windows (optimistic for every filter), GraphSAGE - LightGBM, Holm on the 2 objectives:
+   obj    sage_cfg   lgbm_cfg     an_cfg    sage    lgbm  analytic  median_diff  sage_better  lgbm_better      p  p_holm
+    nu   m4_phi0.1 m16_phi0.1 m16_phi0.1  0.2206  0.2293     0.231     -0.01906           12            8 0.6477  0.6477
+spread m64_phi0.01  m4_phi0.1 m4_phi0.01 0.04936 0.05867      0.06    -0.004031           13            7 0.1769  0.3537
+
+exp38's S2 (configurations chosen on validation) with exp38b's best known:
+   obj  median_diff  mean_diff  sage_better  lgbm_better        p  p_holm  better  worse
+    nu     -0.01251   -0.01473           13            7   0.1327  0.1327   False  False
+spread     -0.02903   -0.02137           15            5 0.009436 0.01887    True  False
+
+=================== part 2: mean within-group Spearman of predicted and realised gain (groups of >= 5 moves proposed at one state); validation = steps 17-20 with exp38's final models (in their training data, except the analytical filter); validation_tuning_models = exp38's log (models fitted on 1-16, out of sample); new_moves = test steps 22, 26, 30, 34, 38 (out of sample)
+obj                               nu                                        spread                     
+set         validation_tuning_models validation new_moves validation_tuning_models validation new_moves
+model                                                                                                  
+analytic_d2                      NaN      0.764     0.794                      NaN      0.810     0.851
+analytic_d3                    0.835      0.835     0.854                    0.816      0.816     0.849
+lgbm                           0.874      0.911     0.873                    0.896      0.923     0.899
+sage                           0.857      0.866     0.785                    0.880      0.886     0.813
+gcn                              NaN      0.884     0.813                      NaN      0.894     0.825
+gat                              NaN      0.877     0.800                      NaN      0.888     0.808
+perm                             NaN      0.164     0.111                      NaN     -0.070    -0.029
+  by kind of move (descriptive): additions = the greedy groups, swaps = the SA groups
+obj                 nu                           spread                        
+set         validation       new_moves       validation        new_moves       
+kind          addition  swap  addition  swap   addition   swap  addition   swap
+model                                                                          
+analytic_d2      0.925 0.759     0.851 0.781      0.931  0.807     0.899  0.840
+analytic_d3      0.927 0.832     0.863 0.853      0.936  0.813     0.917  0.834
+lgbm             0.852 0.913     0.804 0.888      0.891  0.924     0.914  0.895
+sage             0.323 0.881     0.359 0.879      0.461  0.898     0.482  0.886
+gcn              0.462 0.896     0.469 0.888      0.498  0.905     0.543  0.887
+gat              0.418 0.890     0.454 0.876      0.456  0.900     0.471  0.882
+perm            -0.016 0.169    -0.047 0.146      0.016 -0.072     0.001 -0.035
+  groups used per model, and the Spearman on the groups common to every model:
+   obj        set     kind       model  groups  groups_common  spearman_common  moves
+    nu validation      all analytic_d2    1316           1316            0.764  85200
+    nu validation      all analytic_d3    1316           1316            0.835  85200
+    nu validation      all        lgbm    1316           1316            0.911  85200
+    nu validation      all        sage    1316           1316            0.866  85200
+    nu validation      all         gcn    1316           1316            0.884  85200
+    nu validation      all         gat    1316           1316            0.877  85200
+    nu validation      all        perm    1316           1316            0.164  85200
+    nu validation addition analytic_d2      36             36            0.925  12240
+    nu validation addition analytic_d3      36             36            0.927  12240
+    nu validation addition        lgbm      36             36            0.852  12240
+    nu validation addition        sage      36             36            0.323  12240
+    nu validation addition         gcn      36             36            0.462  12240
+    nu validation addition         gat      36             36            0.418  12240
+    nu validation addition        perm      36             36           -0.016  12240
+    nu validation     swap analytic_d2    1280           1280            0.759  72960
+    nu validation     swap analytic_d3    1280           1280            0.832  72960
+    nu validation     swap        lgbm    1280           1280            0.913  72960
+    nu validation     swap        sage    1280           1280            0.881  72960
+    nu validation     swap         gcn    1280           1280            0.896  72960
+    nu validation     swap         gat    1280           1280            0.890  72960
+    nu validation     swap        perm    1280           1280            0.169  72960
+    nu  new_moves      all analytic_d2     250            250            0.794  10000
+    nu  new_moves      all analytic_d3     250            250            0.854  10000
+    nu  new_moves      all        lgbm     250            250            0.873  10000
+    nu  new_moves      all        sage     250            250            0.785  10000
+    nu  new_moves      all         gcn     250            250            0.813  10000
+    nu  new_moves      all         gat     250            250            0.800  10000
+    nu  new_moves      all        perm     250            250            0.111  10000
+    nu  new_moves addition analytic_d2      45             45            0.851   1800
+    nu  new_moves addition analytic_d3      45             45            0.863   1800
+    nu  new_moves addition        lgbm      45             45            0.804   1800
+    nu  new_moves addition        sage      45             45            0.359   1800
+    nu  new_moves addition         gcn      45             45            0.469   1800
+    nu  new_moves addition         gat      45             45            0.454   1800
+    nu  new_moves addition        perm      45             45           -0.047   1800
+    nu  new_moves     swap analytic_d2     205            205            0.781   8200
+    nu  new_moves     swap analytic_d3     205            205            0.853   8200
+    nu  new_moves     swap        lgbm     205            205            0.888   8200
+    nu  new_moves     swap        sage     205            205            0.879   8200
+    nu  new_moves     swap         gcn     205            205            0.888   8200
+    nu  new_moves     swap         gat     205            205            0.876   8200
+    nu  new_moves     swap        perm     205            205            0.146   8200
+spread validation      all analytic_d2    1316           1316            0.810  85200
+spread validation      all analytic_d3    1316           1316            0.816  85200
+spread validation      all        lgbm    1316           1316            0.923  85200
+spread validation      all        sage    1316           1316            0.886  85200
+spread validation      all         gcn    1316           1316            0.894  85200
+spread validation      all         gat    1316           1316            0.888  85200
+spread validation      all        perm    1316           1316           -0.070  85200
+spread validation addition analytic_d2      36             36            0.931  12240
+spread validation addition analytic_d3      36             36            0.936  12240
+spread validation addition        lgbm      36             36            0.891  12240
+spread validation addition        sage      36             36            0.461  12240
+spread validation addition         gcn      36             36            0.498  12240
+spread validation addition         gat      36             36            0.456  12240
+spread validation addition        perm      36             36            0.016  12240
+spread validation     swap analytic_d2    1280           1280            0.807  72960
+spread validation     swap analytic_d3    1280           1280            0.813  72960
+spread validation     swap        lgbm    1280           1280            0.924  72960
+spread validation     swap        sage    1280           1280            0.898  72960
+spread validation     swap         gcn    1280           1280            0.905  72960
+spread validation     swap         gat    1280           1280            0.900  72960
+spread validation     swap        perm    1280           1280           -0.072  72960
+spread  new_moves      all analytic_d2     250            250            0.851  10000
+spread  new_moves      all analytic_d3     250            250            0.849  10000
+spread  new_moves      all        lgbm     250            250            0.899  10000
+spread  new_moves      all        sage     250            250            0.813  10000
+spread  new_moves      all         gcn     250            250            0.825  10000
+spread  new_moves      all         gat     250            250            0.808  10000
+spread  new_moves      all        perm     250            250           -0.029  10000
+spread  new_moves addition analytic_d2      45             45            0.899   1800
+spread  new_moves addition analytic_d3      45             45            0.917   1800
+spread  new_moves addition        lgbm      45             45            0.914   1800
+spread  new_moves addition        sage      45             45            0.482   1800
+spread  new_moves addition         gcn      45             45            0.543   1800
+spread  new_moves addition         gat      45             45            0.471   1800
+spread  new_moves addition        perm      45             45            0.001   1800
+spread  new_moves     swap analytic_d2     205            205            0.840   8200
+spread  new_moves     swap analytic_d3     205            205            0.834   8200
+spread  new_moves     swap        lgbm     205            205            0.895   8200
+spread  new_moves     swap        sage     205            205            0.886   8200
+spread  new_moves     swap         gcn     205            205            0.887   8200
+spread  new_moves     swap         gat     205            205            0.882   8200
+spread  new_moves     swap        perm     205            205           -0.035   8200
+  regenerated records equal to exp38's: True; tuning-model check: True; evaluations of the new moves (apart from every budget): {'nu': 15575, 'spread': 15575}
+
+=================== part 3: pre-selection with the GraphSAGE ranker against exp38's (LightGBM), regret = median over windows of the mean over seeds; Wilcoxon, Holm on the 4 comparisons; ranker training 7 s
+   obj  budget        sage_cfg       lgbm_cfg    sage    lgbm  median_diff  mean_diff  sage_better  lgbm_better      p  p_holm  sage_beats  lgbm_beats
+    nu    1000  keep120_phi0.1 keep120_phi0.1  0.2993  0.2964      0.00888 -0.0001202            9           11 0.8695       1       False       False
+    nu    4000 keep120_phi0.01 keep120_phi0.4  0.1906  0.2038     -0.02324   -0.02075           13            7 0.1327  0.5309       False       False
+spread    1000  keep60_phi0.01  keep60_phi0.1 0.03077 0.03319     -0.00258  -0.001736           14            6 0.2455  0.7365       False       False
+spread    4000  keep60_phi0.01 keep120_phi0.1 0.02791 0.02349     -0.00111   0.003221           12            8 0.6477       1       False       False
+  tuning (validation, mean regret):
+obj                 nu         spread        
+budget            1000   4000    1000    4000
+cfg                                          
+keep120_phi0.1  0.3188 0.2715 0.06115 0.04195
+keep120_phi0.01 0.3317 0.2371 0.05433 0.04505
+keep120_phi0.4   0.337 0.2473 0.07411 0.04783
+keep60_phi0.01  0.3395 0.2985 0.04967 0.03226
+keep60_phi0.1   0.3539 0.2947 0.05064 0.04066
+keep60_phi0.4   0.3884 0.2705  0.0629 0.03841
+keep30_phi0.4   0.4197 0.3691 0.06945 0.06425
+keep30_phi0.1   0.4354 0.3691 0.07302 0.06425
+keep30_phi0.01  0.4575 0.3973 0.07352 0.06256
+
+=================== part 4 (not preregistered in exp38): pre-selection (LightGBM) - each classical method, from results/exp38_runs.csv; regret = median over windows of the mean over seeds; Wilcoxon, Holm on the 20 comparisons
+   obj  budget classical  presel  classical_regret  median_diff  mean_diff  presel_better  classical_better         p    p_holm  beats  loses
+    nu    1000 greedy_sa  0.2964            0.2625      0.03884    0.03117              5                15   0.02395    0.1289  False  False
+    nu    1000    sa_elm  0.2964            0.2718      0.02939    0.02539              7                13   0.02148    0.1289  False  False
+    nu    1000      warm  0.2964            0.2692      0.01464    0.02219              7                13   0.06372    0.2549  False  False
+    nu    1000 filter_an  0.2964             0.231      0.06833    0.06005              2                18 3.624e-05 0.0003986  False   True
+    nu    1000 sa_random  0.2964            0.2683      0.02501   0.008178              8                12    0.4091    0.5547  False  False
+    nu    4000 greedy_sa  0.2038            0.1621       0.0458    0.05894              0                20 1.907e-06 3.815e-05  False   True
+    nu    4000    sa_elm  0.2038            0.1664      0.04743    0.05213              3                17 4.768e-05 0.0004768  False   True
+    nu    4000      warm  0.2038            0.1687      0.04328     0.0455              0                20 1.907e-06 3.815e-05  False   True
+    nu    4000 filter_an  0.2038            0.1609      0.03711    0.05873              0                20 1.907e-06 3.815e-05  False   True
+    nu    4000 sa_random  0.2038            0.1679      0.03069      0.052              1                19 0.0001049 0.0009441  False   True
+spread    1000 greedy_sa 0.03319           0.07167     -0.03663   -0.03784             20                 0 1.907e-06 3.815e-05   True  False
+spread    1000    sa_elm 0.03319           0.07618     -0.03878   -0.03653             19                 1 1.907e-05 0.0002289   True  False
+spread    1000      warm 0.03319           0.07365     -0.03242     -0.035             20                 0 1.907e-06 3.815e-05   True  False
+spread    1000 filter_an 0.03319           0.07517     -0.03109   -0.03338             19                 1 1.335e-05 0.0001869   True  False
+spread    1000 sa_random 0.03319           0.07472     -0.03258   -0.03639             18                 2 1.335e-05 0.0001869   True  False
+spread    4000 greedy_sa 0.02349           0.04024    -0.009149   -0.01339             16                 4  0.002712   0.01899   True  False
+spread    4000    sa_elm 0.02349           0.03899     -0.01348   -0.01494             17                 3  0.001432   0.01146   True  False
+spread    4000      warm 0.02349           0.03214    -0.003546  -0.004352             14                 6    0.1231    0.3693  False  False
+spread    4000 filter_an 0.02349           0.08471     -0.05252   -0.06071             20                 0 1.907e-06 3.815e-05   True  False
+spread    4000 sa_random 0.02349           0.02896    -0.002129  -0.005118             11                 9    0.2774    0.5547  False  False
+
+predictions, outcomes: {'p1': True, 'p2': True, 'p3': False, 'p4': True, 'p5': False}
+total time: 0.0 min
