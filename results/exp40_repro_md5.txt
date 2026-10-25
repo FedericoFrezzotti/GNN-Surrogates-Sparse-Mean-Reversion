@@ -1,0 +1,14 @@
+exp40_references.csv steps [22, 23, 24]: 6 rows of main, 6 of repro; md5 c6826b2b7d88c2c5e7b8ee703d7d6fae vs c6826b2b7d88c2c5e7b8ee703d7d6fae same
+exp40_runs_evals.csv steps [22, 23, 24]: 120 rows of main, 120 of repro; md5 56d559e2fc13fa4c4b384cb25937f6dd vs 56d559e2fc13fa4c4b384cb25937f6dd same
+timed runs, share of identical solutions (they stop on the clock):
+budget  0.1  0.3  1.0  3.0
+method                    
+C1     0.22 0.50 0.72 0.72
+C2     1.00 1.00 1.00 1.00
+C3     0.22 0.33 0.61 0.67
+C4     1.00 1.00 1.00 1.00
+C5g    0.28 0.11 0.11 0.44
+C5r    0.06 0.00 0.00 0.17
+L1     0.00 0.11 0.22 0.61
+L2     0.06 0.33 0.56 0.78
+identical

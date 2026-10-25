@@ -1,0 +1,7 @@
+self_test: gmv_one_ok True, greedy_ok True, features_ok True, lw_ok True
+pieces (s): features16 0.0708, features18 1.4829, lw 0.0195, vol 0.0002, greedy K=10 0.0043, greedy K=20 0.0110
+SA evaluations per second: K = 10 all 22,360, K = 10 group of 60 43,761, K = 20 all 26,519, K = 20 group of 60 35,430
+long SA: 60 s = {10: 1342000, 20: 1591000} moves (with the top supports kept)
+estimates (minutes): references (14 workers, x2 under load) 57; tuning 74; test 88; second run (references, timed runs, evaluations) 23; features and models 3; together 4.09 h (rule: above 4 h, 3 seeds, then no K = 20)
+trial: 0.2 min
+total time: 0.2 min

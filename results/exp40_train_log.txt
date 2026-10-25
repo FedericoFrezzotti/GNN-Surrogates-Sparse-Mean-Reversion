@@ -1,0 +1,36 @@
+  K = 10: GraphSAGE ranker k = 10: best epoch 27 (stop 37), validation ListNet loss 5.6425
+  K = 10: GraphSAGE ranker k = 30: best epoch 15 (stop 25), validation ListNet loss 5.6663
+  K = 20: GraphSAGE ranker k = 10: best epoch 11 (stop 21), validation ListNet loss 5.6818
+  K = 20: GraphSAGE ranker k = 30: best epoch 20 (stop 30), validation ListNet loss 5.6843
+  validation (17-20, models of 1-16): recall of the best known support in the P kept
+K                  10                20            
+P                 30    60    120   30    60    120
+order                                              
+L1              0.775 0.850 0.925 0.600 0.775 0.887
+L1, 18 features 0.800 0.850 0.925 0.575 0.750 0.863
+L2              0.800 0.975 0.975 0.625 0.775 0.863
+C1              0.650 0.800 0.900 0.588 0.738 0.875
+C3              0.425 0.550 0.700 0.263 0.350 0.562
+  model training (s): L1 K = 10 1, L2 K = 10 10, L1 K = 20 1, L2 K = 20 5
+
+=================== tuning on steps 17-20, 3 seeds, budgets (0.1, 0.3, 1.0, 3.0) s
+    tuning: window 1/4 (step 17), 1024 runs, 18.5 min
+    tuning: window 2/4 (step 18), 2048 runs, 37.0 min
+    tuning: window 3/4 (step 19), 3072 runs, 55.5 min
+    tuning: window 4/4 (step 20), 4096 runs, 74.0 min
+  validation mean regret at the chosen configurations:
+K          10                          20                     
+budget    0.1    0.3    1.0    3.0    0.1    0.3    1.0    3.0
+method                                                        
+C1     0.0119 0.0103 0.0100 0.0097 0.0213 0.0167 0.0144 0.0139
+C2     0.3405 0.3405 0.3405 0.3405 0.2859 0.2859 0.2859 0.2859
+C3     0.1250 0.1250 0.1250 0.1250 0.2040 0.1966 0.1951 0.1954
+C4     0.0251 0.0251 0.0251 0.0251 0.0320 0.0320 0.0320 0.0320
+C5g    0.0101 0.0013 0.0008 0.0000 0.0236 0.0173 0.0057 0.0039
+C5r    0.0150 0.0049 0.0017 0.0008 0.0373 0.0181 0.0063 0.0043
+L1     0.0139 0.0105 0.0091 0.0089 0.0309 0.0221 0.0193 0.0184
+L2     0.0077 0.0024 0.0024 0.0024 0.0216 0.0178 0.0152 0.0137
+  best classical (validation): {(10, 0.1): 'C5g', (10, 0.3): 'C5g', (10, 1.0): 'C5g', (10, 3.0): 'C5g', (20, 0.1): 'C1', (20, 0.3): 'C1', (20, 1.0): 'C5g', (20, 3.0): 'C5g'}
+  best learned (validation): {(10, 0.1): 'L2', (10, 0.3): 'L2', (10, 1.0): 'L2', (10, 3.0): 'L2', (20, 0.1): 'L2', (20, 0.3): 'L2', (20, 1.0): 'L2', (20, 3.0): 'L2'}
+  training stage: 75.0 min
+total time: 75.0 min

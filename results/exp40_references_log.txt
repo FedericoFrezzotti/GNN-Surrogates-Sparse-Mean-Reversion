@@ -1,0 +1,14 @@
+
+=================== references: steps 1-41, K (10, 20), 5 x {10: 1342000, 20: 1591000} moves
+    long SA: 40/400 tasks, 6.1 min
+    long SA: 80/400 tasks, 11.7 min
+    long SA: 120/400 tasks, 17.2 min
+    long SA: 160/400 tasks, 22.1 min
+    long SA: 200/400 tasks, 26.8 min
+    long SA: 240/400 tasks, 31.7 min
+    long SA: 280/400 tasks, 36.4 min
+    long SA: 320/400 tasks, 41.3 min
+    long SA: 360/400 tasks, 46.3 min
+    long SA: 400/400 tasks, 50.9 min
+  references: 51.1 min
+total time: 51.1 min
