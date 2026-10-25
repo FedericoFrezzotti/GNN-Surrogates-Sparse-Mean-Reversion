@@ -1,0 +1,28 @@
+
+=================== training windows [(1, 2), (2, 4), (3, 6), (4, 8), (5, 10), (1, 12), (2, 14), (3, 16), (4, 18), (5, 20)]: truth (B = 100), scores, features
+  universe 1 step  2: truth 114 s, argmin [16, 17, 18, 21, 22] nu_boot 0.7621 (median 0.8276); argmin of nu [2, 6, 14, 16, 24]
+  universe 2 step  4: truth 109 s, argmin [1, 6, 10, 18, 21] nu_boot 0.7496 (median 0.8329); argmin of nu [0, 7, 9, 14, 23]
+  universe 3 step  6: truth 128 s, argmin [4, 10, 11, 17, 25] nu_boot 0.7477 (median 0.8155); argmin of nu [1, 14, 20, 26, 28]
+  universe 4 step  8: truth 124 s, argmin [2, 4, 7, 17, 25] nu_boot 0.7246 (median 0.8097); argmin of nu [1, 2, 7, 13, 17]
+  universe 5 step 10: truth 104 s, argmin [6, 8, 13, 18, 22] nu_boot 0.7428 (median 0.8124); argmin of nu [4, 7, 8, 15, 23]
+  universe 1 step 12: truth 117 s, argmin [1, 8, 12, 16, 21] nu_boot 0.7658 (median 0.8261); argmin of nu [1, 6, 12, 17, 21]
+  universe 2 step 14: truth 107 s, argmin [7, 14, 18, 25, 27] nu_boot 0.7601 (median 0.8274); argmin of nu [4, 5, 7, 17, 23]
+  universe 3 step 16: truth 105 s, argmin [1, 2, 20, 21, 29] nu_boot 0.7519 (median 0.8326); argmin of nu [11, 17, 18, 21, 24]
+  universe 4 step 18: truth 98 s, argmin [9, 20, 22, 23, 27] nu_boot 0.7728 (median 0.8405); argmin of nu [3, 4, 14, 15, 17]
+  universe 5 step 20: truth 96 s, argmin [6, 10, 14, 21, 23] nu_boot 0.7665 (median 0.8366); argmin of nu [2, 9, 11, 23, 24]
+  classical methods on the training windows (hits of 10, median regret):
+       hits      regret        recall10       
+b      713  2850   713    2850     713    2850
+method                                        
+P0        1    2 0.0439 0.0344   0.2600 0.3800
+P1        0    0 0.2218 0.1713   0.0100 0.0200
+P2        3    4 0.0633 0.0064   0.1800 0.3800
+P3        3    3 0.0797 0.0649   0.1400 0.2600
+  best classical per b: {713: 'P2', 2850: 'P2'}
+  L1: LightGBM on 1,425,060 supports of 10 windows, 6 s; fitted twice, identical: True
+  L2 seed 0: best epoch 2 (stop 12), validation MSE 0.6941
+  L2 seed 1: best epoch 3 (stop 13), validation MSE 0.7057
+  L2 seed 2: best epoch 9 (stop 19), validation MSE 0.7059
+  L2: exp18's GraphSAGE (+feat), 3 seeds, 88 s
+  training stage: 22.1 min
+total time: 22.1 min

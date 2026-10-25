@@ -1,0 +1,48 @@
+
+=================== test windows (1, 22)..(5, 41): pass 1, the truth (B = 100) and the gate
+  universe 1 step 22: exact enumeration 102 s; argmin of nu_boot [4, 12, 13, 18, 29], of nu [7, 12, 16, 18, 23] (rank 1095 in nu_boot)
+  universe 2 step 23: exact enumeration 98 s; argmin of nu_boot [4, 8, 9, 12, 20], of nu [10, 11, 12, 14, 27] (rank 60156 in nu_boot)
+  universe 3 step 24: exact enumeration 97 s; argmin of nu_boot [4, 18, 20, 26, 28], of nu [1, 10, 14, 18, 25] (rank 2402 in nu_boot)
+  universe 4 step 25: exact enumeration 96 s; argmin of nu_boot [10, 14, 19, 21, 25], of nu [3, 12, 19, 24, 25] (rank 386 in nu_boot)
+  universe 5 step 26: exact enumeration 96 s; argmin of nu_boot [5, 16, 19, 24, 26], of nu [5, 13, 16, 20, 21] (rank 2031 in nu_boot)
+  universe 1 step 27: exact enumeration 96 s; argmin of nu_boot [0, 6, 7, 18, 24], of nu [6, 7, 19, 22, 24] (rank 1865 in nu_boot)
+  universe 2 step 28: exact enumeration 97 s; argmin of nu_boot [2, 4, 5, 12, 25], of nu [3, 4, 11, 19, 23] (rank 252 in nu_boot)
+  universe 3 step 29: exact enumeration 96 s; argmin of nu_boot [5, 12, 21, 23, 29], of nu [2, 13, 19, 21, 27] (rank 42 in nu_boot)
+  universe 4 step 30: exact enumeration 96 s; argmin of nu_boot [5, 10, 11, 21, 26], of nu [3, 5, 11, 12, 24] (rank 1249 in nu_boot)
+  universe 5 step 31: exact enumeration 95 s; argmin of nu_boot [6, 8, 18, 21, 28], of nu [2, 3, 7, 22, 29] (rank 30 in nu_boot)
+  universe 1 step 32: exact enumeration 100 s; argmin of nu_boot [6, 7, 10, 16, 23], of nu [6, 10, 11, 16, 23] (rank 54 in nu_boot)
+  universe 2 step 33: exact enumeration 98 s; argmin of nu_boot [4, 9, 15, 18, 23], of nu [0, 7, 8, 14, 18] (rank 94378 in nu_boot)
+  universe 3 step 34: exact enumeration 96 s; argmin of nu_boot [9, 12, 14, 19, 21], of nu [3, 6, 12, 14, 25] (rank 30 in nu_boot)
+  universe 4 step 35: exact enumeration 97 s; argmin of nu_boot [4, 9, 15, 27, 29], of nu [9, 11, 13, 15, 21] (rank 22391 in nu_boot)
+  universe 5 step 36: exact enumeration 96 s; argmin of nu_boot [4, 5, 22, 24, 27], of nu [3, 5, 23, 24, 26] (rank 769 in nu_boot)
+  universe 1 step 37: exact enumeration 95 s; argmin of nu_boot [3, 9, 14, 18, 25], of nu [3, 7, 19, 22, 28] (rank 8983 in nu_boot)
+  universe 2 step 38: exact enumeration 95 s; argmin of nu_boot [11, 12, 14, 19, 25], of nu [11, 12, 14, 19, 25] (rank 1 in nu_boot)
+  universe 3 step 39: exact enumeration 95 s; argmin of nu_boot [17, 18, 19, 20, 24], of nu [4, 5, 7, 23, 28] (rank 615 in nu_boot)
+  universe 4 step 40: exact enumeration 95 s; argmin of nu_boot [5, 7, 12, 27, 28], of nu [5, 7, 12, 24, 27] (rank 9 in nu_boot)
+  universe 5 step 41: exact enumeration 96 s; argmin of nu_boot [9, 13, 24, 27, 28], of nu [5, 6, 12, 22, 28] (rank 34 in nu_boot)
+  gate: the argmins coincide in 1 of 20 test windows -> passes
+
+=================== pass 2: the methods, b in (713, 2850)
+  universe 1 step 22: hits at 713 P0- P1- P2- P3- L1+ L2- R-; scores (s): P0 0.94, P3 5.03, L1 5.20, L2 3.80; exact 102 s
+  universe 2 step 23: hits at 713 P0- P1- P2- P3+ L1- L2- R-; scores (s): P0 0.96, P3 4.88, L1 5.26, L2 3.84; exact 98 s
+  universe 3 step 24: hits at 713 P0+ P1- P2+ P3- L1- L2+ R-; scores (s): P0 0.96, P3 4.81, L1 5.11, L2 3.70; exact 97 s
+  universe 4 step 25: hits at 713 P0- P1- P2- P3- L1- L2- R-; scores (s): P0 1.17, P3 5.97, L1 6.07, L2 4.47; exact 96 s
+  universe 5 step 26: hits at 713 P0- P1- P2- P3+ L1- L2- R-; scores (s): P0 1.11, P3 5.58, L1 5.57, L2 4.38; exact 96 s
+  universe 1 step 27: hits at 713 P0- P1- P2- P3- L1+ L2- R-; scores (s): P0 1.07, P3 5.15, L1 5.60, L2 4.09; exact 96 s
+  universe 2 step 28: hits at 713 P0- P1- P2- P3- L1- L2- R-; scores (s): P0 1.02, P3 5.46, L1 5.70, L2 4.00; exact 97 s
+  universe 3 step 29: hits at 713 P0- P1- P2- P3+ L1- L2- R-; scores (s): P0 1.06, P3 5.24, L1 5.63, L2 4.10; exact 96 s
+  universe 4 step 30: hits at 713 P0+ P1- P2- P3- L1- L2- R-; scores (s): P0 0.98, P3 4.91, L1 5.25, L2 3.80; exact 96 s
+  universe 5 step 31: hits at 713 P0- P1- P2- P3- L1+ L2+ R-; scores (s): P0 0.98, P3 4.86, L1 5.09, L2 3.76; exact 95 s
+  universe 1 step 32: hits at 713 P0+ P1- P2+ P3+ L1- L2+ R-; scores (s): P0 0.97, P3 4.93, L1 5.04, L2 3.76; exact 100 s
+  universe 2 step 33: hits at 713 P0- P1- P2- P3- L1- L2- R-; scores (s): P0 0.96, P3 4.86, L1 5.23, L2 3.80; exact 98 s
+  universe 3 step 34: hits at 713 P0- P1- P2- P3- L1- L2- R-; scores (s): P0 0.98, P3 4.86, L1 5.21, L2 3.81; exact 96 s
+  universe 4 step 35: hits at 713 P0- P1- P2- P3- L1- L2- R-; scores (s): P0 0.97, P3 4.89, L1 5.25, L2 3.79; exact 97 s
+  universe 5 step 36: hits at 713 P0+ P1- P2+ P3- L1+ L2+ R-; scores (s): P0 0.96, P3 4.83, L1 5.17, L2 3.78; exact 96 s
+  universe 1 step 37: hits at 713 P0- P1- P2- P3- L1- L2- R-; scores (s): P0 0.95, P3 4.94, L1 5.16, L2 3.78; exact 95 s
+  universe 2 step 38: hits at 713 P0+ P1- P2- P3- L1+ L2+ R-; scores (s): P0 0.96, P3 4.83, L1 5.14, L2 3.74; exact 95 s
+  universe 3 step 39: hits at 713 P0+ P1- P2- P3- L1- L2- R-; scores (s): P0 0.95, P3 4.77, L1 5.06, L2 3.69; exact 95 s
+  universe 4 step 40: hits at 713 P0- P1- P2+ P3- L1- L2- R-; scores (s): P0 0.95, P3 4.75, L1 5.13, L2 3.70; exact 95 s
+  universe 5 step 41: hits at 713 P0- P1- P2+ P3+ L1- L2- R-; scores (s): P0 0.96, P3 4.78, L1 5.11, L2 3.73; exact 96 s
+  exact evaluations of the methods equal to the truth: 280/280
+  test stage: 41.8 min
+total time: 41.8 min

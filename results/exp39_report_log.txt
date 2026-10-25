@@ -1,0 +1,32 @@
+gate: the argmin of nu_boot coincides with the argmin of nu in 1 of 20 test windows (rule: more than 17 -> stop): passes
+  rank of nu's argmin in nu_boot, per window: 1095 60156 2402 386 2031 1865 252 42 1249 30 54 94378 30 22391 769 8983 1 615 9 34
+
+=================== the methods on the 20 test windows: hits (argmin recovered), regret (0 = argmin, 1 = median of the supports), recall of the 10 best, seconds per window (median: score + the 100 resampled fits + the b exact evaluations); exact enumeration: median 96.1 s (range 94.9-102.4)
+method    b  hits  regret_median  regret_mean  recall10  seconds  score   setup   eval
+    P0  713     6        0.03834      0.05819     0.275    1.522 0.9679 0.07532 0.4777
+    P1  713     0         0.2565       0.2804      0.01    1.559  1.004 0.07532 0.4775
+    P2  713     5         0.1664       0.1451     0.115    2.501  1.949 0.07532 0.4777
+    P3  713     5        0.08167      0.08795     0.145    5.457  4.888 0.07532 0.4798
+    L1  713     5        0.05358      0.08465      0.17    5.773  5.206 0.07532 0.4784
+    L2  713     5        0.05358      0.08122     0.225    4.344  3.796 0.07532 0.4792
+     R  713     0          0.328       0.3312         0    0.553      0 0.07532 0.4784
+    P0 2850    11              0      0.03444     0.525    2.919 0.9679 0.07532  1.875
+    P1 2850     0          0.217       0.2145     0.035    2.945  1.004 0.07532   1.86
+    P2 2850     6        0.05358      0.07194     0.225    3.904  1.949 0.07532  1.878
+    P3 2850     6        0.06717      0.07473      0.27    6.849  4.888 0.07532  1.865
+    L1 2850     7        0.01721      0.04642     0.375    7.148  5.206 0.07532  1.866
+    L2 2850     9        0.01266      0.04411      0.51    5.737  3.796 0.07532  1.865
+     R 2850     1         0.1819       0.1775     0.025    1.938      0 0.07532  1.861
+  best classical chosen on the training windows: {713: 'P2', 2850: 'P2'}; exact evaluations equal to the truth: 280/280
+
+=================== the rule (b = 713): the best learned against the best classical chosen in training (P2); sign test on the regret over the windows (ties dropped), Holm on the 2 models
+model classical  hits_model  hits_classical  regret_model  regret_classical  model_better  classical_better       p  p_holm  holds
+   L1        P2           5               5       0.05358            0.1664            13                 5 0.09625  0.1925  False
+   L2        P2           5               5       0.05358            0.1664            12                 5  0.1435  0.1925  False
+  -> the saving comes from a classical filter
+
+=================== out of sample (descriptive): part one's labels over the next 125 days, minimum-nu weights in sample; medians over the test windows; percentile = share of the 100 random supports with a lower phi2
+  phi2_boot 0.9436, phi2_nu 0.9058, phi2_random 0.9247, hl_boot 24.18, hl_nu 14.01, hl_random 17.72, pct_boot 69, pct_nu 41.5, diff_median 0.02054, boot_better 7, nu_better 12, p 0.2772
+
+predictions, outcomes: {'p1': True, 'p2': False, 'p3': False, 'p4': False}
+total time: 0.0 min

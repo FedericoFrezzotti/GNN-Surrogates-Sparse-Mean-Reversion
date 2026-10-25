@@ -1,0 +1,19 @@
+
+=================== test windows (1, 22)..(3, 24): pass 1, the truth (B = 100) and the gate
+  universe 1 step 22: exact enumeration 101 s; argmin of nu_boot [4, 12, 13, 18, 29], of nu [7, 12, 16, 18, 23] (rank 1095 in nu_boot)
+  universe 2 step 23: exact enumeration 109 s; argmin of nu_boot [4, 8, 9, 12, 20], of nu [10, 11, 12, 14, 27] (rank 60156 in nu_boot)
+  universe 3 step 24: exact enumeration 102 s; argmin of nu_boot [4, 18, 20, 26, 28], of nu [1, 10, 14, 18, 25] (rank 2402 in nu_boot)
+  gate: the argmins coincide in 0 of 3 test windows -> passes
+
+=================== pass 2: the methods, b in (713, 2850)
+  universe 1 step 22: hits at 713 P0- P1- P2- P3- L1+ L2- R-; scores (s): P0 0.98, P3 5.09, L1 5.40, L2 3.95; exact 101 s
+  universe 2 step 23: hits at 713 P0- P1- P2- P3+ L1- L2- R-; scores (s): P0 1.05, P3 5.47, L1 5.80, L2 4.25; exact 109 s
+  universe 3 step 24: hits at 713 P0+ P1- P2+ P3- L1- L2+ R-; scores (s): P0 1.05, P3 5.18, L1 5.67, L2 4.10; exact 102 s
+  exact evaluations of the methods equal to the truth: 42/42
+  test stage: 6.7 min
+total time: 6.7 min
+  exp39_truth.csv windows ['1,22', '2,23', '3,24']: 3 rows of main, 3 of repro; md5 fe1f16022256dbf78e102c00b5a2e362 vs fe1f16022256dbf78e102c00b5a2e362 same
+  exp39_runs.csv windows ['1,22', '2,23', '3,24']: 42 rows of main, 42 of repro; md5 11c1639285a6d6d2b6954e8d3abf5a29 vs 11c1639285a6d6d2b6954e8d3abf5a29 same
+  exp39_oos.csv windows ['1,22', '2,23', '3,24']: 306 rows of main, 306 of repro; md5 853cbd36eb13336e67f08a295acdf85b vs 853cbd36eb13336e67f08a295acdf85b same
+reproducibility: identical
+total time: 0.0 min

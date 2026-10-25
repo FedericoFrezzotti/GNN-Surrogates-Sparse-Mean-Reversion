@@ -1,0 +1,4 @@
+exp39_truth.csv windows ['1,22', '2,23', '3,24']: 3 rows of main, 3 of repro; md5 fe1f16022256dbf78e102c00b5a2e362 vs fe1f16022256dbf78e102c00b5a2e362 same
+exp39_runs.csv windows ['1,22', '2,23', '3,24']: 42 rows of main, 42 of repro; md5 11c1639285a6d6d2b6954e8d3abf5a29 vs 11c1639285a6d6d2b6954e8d3abf5a29 same
+exp39_oos.csv windows ['1,22', '2,23', '3,24']: 306 rows of main, 306 of repro; md5 853cbd36eb13336e67f08a295acdf85b vs 853cbd36eb13336e67f08a295acdf85b same
+identical

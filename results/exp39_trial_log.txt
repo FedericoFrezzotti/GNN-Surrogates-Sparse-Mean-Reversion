@@ -1,0 +1,5 @@
+window 1/2: 100 resampled fits 0.14 s; one enumeration of nu on 142,506 supports 1.23 s -> exact nu_boot 123 s; pieces: nu 1.17 s, var 0.04 s, floor 0.00 s, halves 2.36 s, cheap 5.84 s, features 0.32 s, graph 0.01 s; b exact evaluations: 713: 0.58 s, 2850: 2.23 s
+LightGBM on one window 1 s; GNN epoch on one window 1.1 s (estimate: 40 epochs on the 8 fitting windows per seed)
+estimates (minutes): training windows 22; models 19; test windows 54; second run 8; together 1.72 h (rule: above 5 h, B = 50, then fewer windows)
+trial: 0.5 min
+total time: 0.5 min
