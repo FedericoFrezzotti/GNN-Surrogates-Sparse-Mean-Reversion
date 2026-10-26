@@ -38,7 +38,7 @@ main = v41[v41.portfolio.isin(PORT41)].dropna(subset=["vol"])
 # each estimator's configuration chosen on validation: the lowest realised volatility, per portfolio (the network: its steps)
 pick = main.loc[main.groupby(["est", "portfolio"]).vol.idxmin()]
 vol = pick.pivot_table(index="est", columns="portfolio", values="vol").loc[list(NAMES41)] * 100
-cfgs = pick.pivot_table(index="est", columns="portfolio", values="cfg", aggfunc="first").loc[list(NAMES41)]
+cfgs = pick.pivot_table(index="est", columns="portfolio", values="cfg", aggfunc="first").loc[list(NAMES41)].map(cfg_label)
 t = pd.concat({"volatility (annualised %)": vol.rename(columns=PORT41), "configuration chosen": cfgs.rename(columns=PORT41)}, axis=1)
 t.index = [NAMES41[k] for k in t.index]
 display(table(t, {c: "{:.3f}" for c in t.columns if c[0].startswith("vol")}, index=True,
@@ -49,14 +49,17 @@ display(table(pd.DataFrame([{"portfolio": PORT41[p], "best classical": NAMES41[b
                              "network": vol.loc["L", p], "network vs best classical (%)": gain[p]} for p in PORT41]),
               {"its volatility": "{:.3f}", "network": "{:.3f}", "network vs best classical (%)": "{:+.2f}"},
               caption=f"The stop (P1): the network had to be at least {100 * module('exp41_covnet').STOP_GAIN:g}% below; outcome: "
-                      f"{macro('CovnetStop')}"))
+                      "the network is above the best classical, so the run stops"))
 seeds = v41[v41.portfolio.str.contains("_seed")].assign(vol=lambda x: 100 * x.vol)
+seeds = seeds.assign(portfolio=[f"{PORT41[q.split('_')[0]]}, seed {int(q.split('seed')[1]) + 1}" for q in seeds.portfolio])
 display(table(seeds[["portfolio", "vol"]].rename(columns={"vol": "volatility (%)"}), {"volatility (%)": "{:.3f}"},
               caption="Dispersion of the seeds: each seed's network alone, validation"))
 tv = pick[pick.portfolio == "P1"].set_index("est").loc[list(NAMES41)][["cfg", "turnover", "vol_net", "sharpe"]]
 tv.index = [NAMES41[k] for k in tv.index]
 tv["vol_net"] = 100 * tv.vol_net
-display(table(tv, {"turnover": "{:.3f}", "vol_net": "{:.3f}", "sharpe": "{:.2f}"}, index=True,
+tv["cfg"] = tv.cfg.map(cfg_label)
+tv.columns = ["configuration", "turnover per rebalancing", "volatility net of 5 bp per side (%)", "Sharpe"]
+display(table(tv, {"turnover per rebalancing": "{:.3f}", "volatility net of 5 bp per side (%)": "{:.3f}", "Sharpe": "{:.2f}"}, index=True,
               caption="P1 on validation: turnover per rebalancing, volatility net of 5 bp per side (%), Sharpe (descriptive)"))
 show_figure("covnet_profiles")
 print([l.strip() for l in (cfg.RESULTS / "exp41_report_log.txt").read_text(encoding="utf-8").splitlines() if "lag weights" in l][0])
@@ -66,9 +69,8 @@ for f in ("exp41_repro_md5_first.txt", "exp41_repro_md5.txt"):
     print((cfg.RESULTS / f).read_text(encoding="utf-8"))
 ''')
 md("""
-**Comment.** The run stops in validation (stop: [[CovnetStop]]). On P1 the network has a realised volatility of
-[[csv:exp41_val|est=L,cfg=steps4000,portfolio=P1|vol@pct@r3]]% against [[csv:exp41_val|est=C1,cfg=W250,portfolio=P1|vol@pct@r3]]% for Ledoit-Wolf, the best classical chosen on validation
-([[CovnetBestLongonly]]): a relative gain of [[CovnetStopGain]]% (the network is above), where the rule required a gain of at least
+**Comment.** The run stops in validation. On P1 the network has a realised volatility of
+[[csv:exp41_val|est=L,cfg=steps4000,portfolio=P1|vol@pct@r3]]% against [[csv:exp41_val|est=C1,cfg=W250,portfolio=P1|vol@pct@r3]]% for Ledoit-Wolf, the best classical chosen on validation: a relative gain of [[CovnetStopGain]]% (the network is above), where the rule required a gain of at least
 [[mod:exp41_covnet.STOP_GAIN@pct]]%. So, as preregistered,
 there is no final training and no test, and R1 and R2 are not evaluated. The network is also behind the best classical on the other
 portfolios: unconstrained (P2) [[CovnetValFreeNetVol]]% against [[CovnetValFreeQisVol]]% for QIS, the sparse P3
@@ -83,7 +85,7 @@ QIS and the sample, and the market eigenvalue is shrunk. On P1 it trades less th
 **Double run and amendment 1.** The first double run gave the network identical but not every classical portfolio: MKL's results
 depended on the memory alignment of the arrays, and with a window shorter than the number of assets the Average Oracle depended on
 the arbitrary basis of the null eigenvalues. Amendment 1, committed before the validation was computed again, fixed both
-(MKL_CBWR=AUTO; a constant profile on the null ranks); then every classical portfolio was identical ([[CovnetReproClassical]]) and
+(MKL_CBWR=AUTO; a constant profile on the null ranks); then every classical portfolio was identical and
 the retrained network's weights differed by [[CovnetReproNetDiff]]. The stop could not be reversed by the amendment.
 **Predictions.** The stop is passed: [[CovnetPredictionOne]]; the best classical on P1 is C3 or C4: [[CovnetPredictionFour]]; the
 network's turnover at least twice the best classical's: [[CovnetPredictionFive]]; R1 and R2 not evaluated.

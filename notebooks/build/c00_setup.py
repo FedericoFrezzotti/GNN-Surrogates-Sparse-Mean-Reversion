@@ -19,6 +19,36 @@ functions, from the repository as it is; (c) the results table; (d) the figure, 
 there are any.
 """)
 
+section("readfirst")
+md("""
+## Read this first
+
+1. **Part I, predicting persistence.** The out-of-sample persistence of equity baskets is not learnable (split-half reliability
+   [[RelSpxPhiHalfyearWithin]] against [[RelSpxVolHalfyearWithin]] for volatility, exp11), so no surrogate (ridge, LightGBM, GCN,
+   GraphSAGE, GAT) beats $\\nu$ or a random support out of sample (exp10, exp24), and $\\nu$ itself selects noise (in-sample
+   half-life [[WfHalfLifeIsBest]] days, [[WfHalfLifeOosBest]] out of sample, exp04; $\\Gamma_0$ blocks [[PremiseCondRatio]] times
+   worse conditioned, exp01); where a structure exists for economic reasons the same pipeline finds it, but so does a one-line
+   rule (exp28).
+2. **M4 (exp38).** The GraphSAGE filter beats the LightGBM filter on the spread (S2 holds, Holm p [[SearchStwoSpreadP]]; the same
+   direction in [[SearchcheckSpreadSageLower]] of [[csv:exp38b_robustness|part=part1_same_config,obj=spread|#count]]
+   configurations of exp38b, none significant alone), and it reaches the best known with fewer exact evaluations, but not half of
+   them (S1 fails) and more slowly in seconds ([[SearchSthreeSpreadSageSeconds]] s against [[SearchSthreeSpreadSageClassical]] s).
+3. **Learned pre-selection (exp38b, exp38c, exp40, A2).** It beats the classical search methods on the spread and the greedy on the
+   sparse minimum-variance portfolio (in [[PosthocAtwoGreedyLearnedAhead]] of
+   [[csv:posthoc_2026-10-26_a2|classical=C4|#count]] comparisons), but a correlation rule and the Ledoit-Wolf pre-selection tie
+   with it, and simulated annealing on the whole universe beats it at the same time.
+4. **Statistical arbitrage (exp33, exp34, A1).** The replication of Guijarro-Ordonez, Pelger and Zanotti holds under the paper's
+   conditions (CNN+Transformer [[ReplCnnPaperSharpe]] against OU [[ReplOuPaperSharpe]]; the paper [[ReplPaperCnnSharpe]] and
+   [[ReplPaperOuSharpe]]), but with one day of delay, costs and the years after [[ReplEnd]] the network cannot be told apart from
+   the 20-day reversal.
+5. **exp41.** A network that learns the out-of-sample risk stops in validation ([[CovnetValLongonlyNetVol]]% against
+   [[CovnetValLongonlyLwVol]]% for Ledoit-Wolf), in a simplified version, much smaller and more briefly trained than the paper's.
+
+**Where to look.** The comparisons you asked for: [exp18](#exp18) (GNN against LightGBM, M3), [exp24](#exp24) (every selector on
+the same layer), [exp38](#exp38) to [exp38c](#exp38c) (M4). [Part II](#part2) (exp30-exp41) is new since our last exchange.
+[Section 5](#evidence) is the summary, [section 6](#questions) the open questions.
+""")
+
 section("setup")
 md("""
 ## Setup

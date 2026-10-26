@@ -46,7 +46,7 @@ rows = [
      "spread: GraphSAGE hits in [[SearchSpreadSageHitEvals]] evaluations, [[SearchSoneSpreadSageRatio]] of the classical competitor, but [[SearchSthreeSpreadSageSeconds]] s against [[SearchSthreeSpreadSageClassical]] s",
      "S1 no, S2 yes", P["exp38"]),
     ("exp38b", "Is S2 the graph's or the configuration's? (addendum)", "every configuration; filters off the search; the graph in the pre-selection",
-     "GraphSAGE lower in [[SearchcheckSpreadSageLower]] configurations on the spread; the pre-selection beats the classical searches there", "S2 robust on the spread", P["exp38b"]),
+     "GraphSAGE lower in [[SearchcheckSpreadSageLower]] configurations on the spread; the pre-selection beats the classical searches there", "S2 robust on the spread by the preregistered reading (lower in [[SearchcheckSpreadSageLower]] of [[csv:exp38b_robustness|part=part1_same_config,obj=spread|#count]] configurations, the threshold; none significant alone)", P["exp38b"]),
     ("exp38c", "Learned pre-selection vs classical pre-selections", "correlation, Ledoit-Wolf, best companion, random",
      "regret, learned [[SearchpreselSpreadOneLearnedlgbmRegret]], correlation [[SearchpreselSpreadOneCorrRegret]]; median paired difference [[SearchpreselSingleSpreadOneCorrDiff]] (p = [[SearchpreselSingleSpreadOneCorrP]])", "a simple rule", P["exp38c"]),
     ("exp39", "A surrogate for an expensive objective (bootstrap $\\nu$)", "cheap score, exact on the best $b$; enumeration [[RobustExactSeconds]] s",
@@ -56,7 +56,7 @@ rows = [
     ("exp41", "A network that learns the out-of-sample risk", "simplified Bongiorno-Manolakis-Mantegna vs classical estimators",
      "long-only validation volatility [[CovnetValLongonlyNetVol]]% vs Ledoit-Wolf [[CovnetValLongonlyLwVol]]%", "stop in validation", P["exp41"]),
     ("post hoc", "Network vs OU (A1); learned vs classical pre-selection (A2)", "saved series only; Holm within each part",
-     "A1: [[PosthocAoneNetworkAhead]] of [[PosthocAoneComparisons]] significant; A2: learned ahead in [[PosthocAtwoLearnedAhead]] of [[PosthocAtwoComparisons]]",
+     "A1: [[PosthocAoneNetworkAhead]] of [[PosthocAoneComparisons]] significant; A2: ahead of truncation and low volatility in every comparison ([[PosthocAtwoTruncLearnedAhead]] and [[PosthocAtwoLowvolLearnedAhead]] of [[csv:posthoc_2026-10-26_a2|classical=C2|#count]]), of the greedy in [[PosthocAtwoGreedyLearnedAhead]] of [[csv:posthoc_2026-10-26_a2|classical=C4|#count]], of the Ledoit-Wolf pre-selection in [[PosthocAtwoLwLearnedAhead]]",
      "not preregistered", P["posthoc"]),
 ]
 head = "| Exp. | Question | Design in one line | Result in one line | Verdict | Prereg. commit |\n|---|---|---|---|---|---|\n"

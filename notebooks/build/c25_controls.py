@@ -283,7 +283,7 @@ test windows). As with exchange rates, $\\nu$ sees fast spreads and misses slow 
 minimum variance [[DualASlowVar]]% on slow ones); the pair is the most cointegrated of its universe in only
 [[DualAAllCoint]]% of the windows. On pairs never seen in training, LightGBM, GCN and GAT put a candidate holding the pair first
 in [[DualCLgbmFirst]]% of the test windows against [[DualCNuFirst]]% for $\\nu$; but so does a one-line rule, the maximum return
-correlation between two stocks of the support ([[DualSingleName]], training AUC [[DualSingleAuc]]), and minimum variance does
+correlation between two stocks of the support (training AUC [[DualSingleAuc]]), and minimum variance does
 [[DualCMinvarFirst]]%. With permuted labels the models drop to [[DualCLgbmpermFirst]]%. The graph does not add to a pairwise
 statistic. Against the predictions above: recovery by minimum variance and the ranking of the learned models held (not for
 GraphSAGE, [[DualCSageFirst]]%), and $\\nu$ missed slow spreads less often than predicted.

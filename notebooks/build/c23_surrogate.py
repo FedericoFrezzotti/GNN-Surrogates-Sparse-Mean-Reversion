@@ -41,8 +41,8 @@ display(table(top[["family", "label", "feature", "median", "q25", "q75", "same_s
 ''')
 md("""
 **Comment.** The dataset holds the candidates counted in the first table. No feature predicts the label: the best
-single feature for $\\hat\\varphi^2$ on the S&P 500 is [[DatasetBestPhiSpxName]] with a median Spearman of
-[[DatasetBestPhiSpxSpearman]], in the sectors [[DatasetBestPhiSectorName]] with [[DatasetBestPhiSectorSpearman]]; in-sample $\\nu$
+single feature for $\\hat\\varphi^2$ on the S&P 500 is the volatility of the basket with a median Spearman of
+[[DatasetBestPhiSpxSpearman]], in the sectors the largest Engle-Granger cointegration score between two of its assets with [[DatasetBestPhiSectorSpearman]]; in-sample $\\nu$
 itself gives [[DatasetNuPhiSpx]] and [[DatasetNuPhiSector]]. exp09 shows that even these small values need a fair null.
 
 *Correction (26 October):* the check run inside exp08 compared two identical inputs and could not detect a leak; the
@@ -266,11 +266,15 @@ for (K, src), g in c.groupby(["K", "source"]):
 display(table(pd.DataFrame(rows), {"supports": "{:,}", "premise Spearman (median)": "{:+.3f}", "windows > 0 (%)": "{:.0f}",
                                    "split-half r": "{:+.3f}", "ceiling": "{:.3f}"}, caption="(a) Cardinality"))
 cl = x[x.part == "clust"]
-display(table(pd.DataFrame([{"universe": "most correlated with a seed stock", "windows": len(cl),
-                             "premise Spearman": cl.spearman.median(), "split-half r": cl.r_within.median(),
-                             "pairs cointegrated (%)": 100 * cl.coint_share.median(), "mean correlation": cl.mean_corr.median()}]),
+# the references of (b): part (a) at K = cfg.K, exp01's random universes ("real") and their panels of random walks ("noise")
+c5 = x[(x.part == "card") & (x.K == cfg.K)]
+groups = [("most correlated with a seed stock", cl), ("random universes (exp01)", c5[c5.source == "real"]),
+          ("noise", c5[c5.source == "noise"])]
+display(table(pd.DataFrame([{"universe": name, "windows": len(g), "premise Spearman": g.spearman.median(),
+                             "split-half r": g.r_within.median(), "pairs cointegrated (%)": 100 * g.coint_share.median(),
+                             "mean correlation": g.mean_corr.median()} for name, g in groups]),
               {"premise Spearman": "{:+.3f}", "split-half r": "{:+.3f}", "pairs cointegrated (%)": "{:.1f}", "mean correlation": "{:.3f}"},
-              caption="(b) Correlated universes"))
+              caption="(b) Correlated universes, against exp01's random universes and noise"))
 ''')
 md("""
 **Comment.** With $K$ in [[cfg:CARD_KS]] the premise stays between [[CardSixPremise]] and [[CardThreePremise]], like noise
@@ -326,6 +330,8 @@ the unconstrained minimum (p = [[BandRuleFivetwentySpxMinnuHlVsRuleP]]).
 
 section("exp24")
 md("""
+<a id="exp24"></a>
+
 ### exp24: every selector on the same out-of-sample layer
 
 **Question.** The comparison the supervisor asked for: the classical criterion and every surrogate on the same

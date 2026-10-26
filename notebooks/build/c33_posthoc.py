@@ -25,25 +25,32 @@ show_code("posthoc_2026_10_26", ["lw", "a1", "a2"])
 ''')
 code('''
 a1 = pd.read_csv(cfg.RESULTS / "posthoc_2026-10-26_a1.csv")
-a1 = a1.assign(timing=a1.timing.map(TIMING))
+SEEDS_A1 = {"one": "seed 1", "two": "seed 2", "three": "seed 3", "mean": "seed-averaged portfolio"}
+a1 = a1.assign(timing=a1.timing.map(TIMING), seed=a1.seed.map(SEEDS_A1),
+               level=a1.level.map({"net": f"net of {cfg.COST_RULE_BP:g} bp", "gross": "gross"}))
 cols = ["study", "period", "timing", "level", "seed", "sharpe_net", "sharpe_ou", "diff", "se", "p", "p_holm", "outcome"]
-display(table(a1[a1.family == "A1"][cols].rename(columns={"sharpe_net": "Sharpe network", "sharpe_ou": "Sharpe OU",
-                                                           "diff": "difference"}),
-              {"Sharpe network": "{:+.2f}", "Sharpe OU": "{:+.2f}", "difference": "{:+.2f}", "se": "{:.2f}", "p": "{:.3f}", "p_holm": "{:.3f}"},
-              caption="A1 (post hoc): network minus OU, annualised Sharpe ratios, Ledoit-Wolf HAC test; Holm on the 20"))
-display(table(a1[a1.family != "A1"][cols[:-2]].rename(columns={"sharpe_net": "Sharpe network", "sharpe_ou": "Sharpe OU",
-                                                                 "diff": "difference"}),
-              {"Sharpe network": "{:+.2f}", "Sharpe OU": "{:+.2f}", "difference": "{:+.2f}", "se": "{:.2f}", "p": "{:.4f}"},
-              caption="Reference, outside the family: exp33's R1 (timing a), recomputed; equal to exp33's own Ledoit-Wolf values"))
+ca1 = {"study": "experiment", "level": "returns", "seed": "network", "sharpe_net": "Sharpe, network", "sharpe_ou": "Sharpe, OU",
+       "diff": "difference", "se": "standard error"}
+display(part2(a1[a1.family == "A1"][cols],
+              {"sharpe_net": "{:+.2f}", "sharpe_ou": "{:+.2f}", "diff": "{:+.2f}", "se": "{:.2f}", "p": "{:.3f}", "p_holm": "{:.3f}"},
+              cols=ca1, caption="A1 (post hoc): network minus OU, annualised Sharpe ratios, Ledoit-Wolf HAC test; Holm on the 20"))
+display(part2(a1[a1.family != "A1"][cols[:-2]],
+              {"sharpe_net": "{:+.2f}", "sharpe_ou": "{:+.2f}", "diff": "{:+.2f}", "se": "{:.2f}", "p": "{:.4f}"},
+              cols=ca1, caption="Reference, outside the family: exp33's R1 (timing a), recomputed; equal to exp33's own Ledoit-Wolf values"))
 a2 = pd.read_csv(cfg.RESULTS / "posthoc_2026-10-26_a2.csv")
 a2 = a2.assign(learned=a2.learned.map({"L1": "L1 LightGBM", "L2": "L2 GraphSAGE"}),
                classical=a2.classical.map({"C1": "C1 Ledoit-Wolf", "C2": "C2 truncation", "C3": "C3 low volatility", "C4": "C4 greedy"}))
-display(table(a2[["K", "budget", "learned", "classical", "regret_learned", "regret_classical", "median_diff", "learned_better",
+display(part2(a2[["K", "budget", "learned", "classical", "regret_learned", "regret_classical", "median_diff", "learned_better",
                   "classical_better", "p", "p_holm", "outcome"]],
-              {"budget": "{:g}", "regret_learned": "{:.4f}", "regret_classical": "{:.4f}", "median_diff": "{:+.4f}", "p": "{:.2g}", "p_holm": "{:.2g}"},
+              {"budget": "{:g}", "regret_learned": "{:.4f}", "regret_classical": "{:.4f}", "median_diff": "{:+.4f}", "p": "{:.2g}",
+               "p_holm": "{:.2g}"},
+              cols={"budget": "budget (s)", "learned": "learned pre-selection", "regret_learned": "regret, learned",
+                    "regret_classical": "regret, classical", "learned_better": "windows learned lower",
+                    "classical_better": "windows classical lower"},
               caption="A2 (post hoc): learned minus classical pre-selection, regret per window (mean over seeds), Wilcoxon on the 20 "
-                      "windows, Holm on the 64; learned_better / classical_better = windows with the lower regret"))
+                      "windows, Holm on the 64"))
 cnt = a2.groupby("classical").outcome.value_counts().unstack(fill_value=0)
+cnt.columns.name, cnt.index.name = None, "classical method"
 display(table(cnt, index=True, caption="A2: outcomes by classical method (both models, both K, the four budgets)"))
 ''')
 md("""

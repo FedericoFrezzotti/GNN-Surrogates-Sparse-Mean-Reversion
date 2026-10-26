@@ -1,5 +1,7 @@
 section("part2")
 md("""
+<a id="part2"></a>
+
 # Part II: amortised search, residual statistical arbitrage, pairs
 
 Part I closed on a negative result for selecting sparse baskets on stocks. Part II tried three directions, each preregistered:
@@ -12,19 +14,22 @@ chapter; these use all the weekdays of the file, as Part I (section 4).
 """)
 code('''
 import matplotlib.pyplot as plt
-from src.reporting import use_thesis_style
+from src.reporting import use_thesis_style, ACCENT, INK, MUTED, CLOUD
 use_thesis_style()
+# Part I's colours, with line styles to tell up to six series apart
+STYLES = [(ACCENT, "-"), (INK, "-"), (MUTED, "--"), (ACCENT, "--"), (INK, ":"), (MUTED, ":")]
 
 
-def cumulative(series, title, ylabel="cumulative net return (sum of daily returns)"):
-    """Cumulative sums of daily return series (a dict label -> pd.Series indexed by date), one line each."""
-    fig, ax = plt.subplots(figsize=(7.5, 3.4))
-    for lab, s in series.items():
-        ax.plot(pd.to_datetime(s.index), s.cumsum().values, lw=1.1, label=lab)
-    ax.axhline(0, color="#888888", lw=0.6)
+def cumulative(series, title, ylabel="cumulative net return\\n(sum of daily returns)"):
+    """Cumulative sums of daily return series (a dict label -> pd.Series indexed by date), one line each, the legend
+    outside the curves."""
+    fig, ax = plt.subplots(figsize=(8.2, 3.4))
+    for (lab, s), (col, ls) in zip(series.items(), STYLES):
+        ax.plot(pd.to_datetime(s.index), s.cumsum().values, color=col, ls=ls, lw=1.1, label=lab)
+    ax.axhline(0, color=CLOUD, lw=0.6)
     ax.set_title(title)
     ax.set_ylabel(ylabel)
-    ax.legend(loc="upper left", ncol=2)
+    ax.legend(loc="upper left", bbox_to_anchor=(1.01, 1.0), frameon=False)
     show_plot(fig)
 ''')
 
@@ -64,8 +69,8 @@ sp.columns = ["median Spearman (in-sample objective, out-of-sample measure)", "s
 display(table(sp, "{:.3f}", index=True))
 ''')
 md("""
-**Comment.** No objective passes the stopping rule (passes: gmv [[AmortStopGmvPass]], spread [[AmortStopSpreadPass]],
-$\\nu$ [[AmortStopNuPass]]), so this line of work stopped as preregistered. On gmv the learned pre-selection keeps the best
+**Comment.** No objective passes the stopping rule, neither gmv nor the spread nor $\\nu$, so this line of work stopped as
+preregistered. On gmv the learned pre-selection keeps the best
 support in [[AmortAGmvLearnedRecallthirty]]% of the windows of test A (the classical pre-selection [[AmortAGmvClassicalRecallthirty]]%),
 but at full scale it beats a short simulated annealing in only [[AmortBGmvLearnedBeatssanine]]% of the windows; on spread the
 recall is [[AmortASpreadLearnedRecallthirty]]%; on $\\nu$ [[AmortANuLearnedRecallthirty]]%. The search is not the bottleneck: on gmv
@@ -120,7 +125,9 @@ display(table(t, {c: "{:+.2f}" for c in t.columns[:-1]} | {"turnover / day": "{:
 display(table(r[r.part.isin(["lw", "stop", "prediction"])][["part", "strategy", "diff", "p", "value", "threshold", "holds"]],
               {"diff": "{:+.2f}", "p": "{:.3f}", "value": "{:+.3f}", "threshold": "{:.2f}"}, caption="Tests, stopping rule, predictions"))
 d = parquet("exp32_daily").assign(net=lambda x: x.gross - cfg.RESID_COST_MAIN / 1e4 * x.traded)
-cumulative({k: g.set_index("date").net for k, g in d.groupby("strategy")}, f"exp32: net of {cfg.RESID_COST_MAIN:g} bp per side")
+STRAT32 = {"ltr": "learning to rank", "ou": "OU s-score", "rev5": "reversal 5 days", "rev20": "reversal 20 days"}
+cumulative({STRAT32.get(k, k): g.set_index("date").net for k, g in d.groupby("strategy")},
+           f"exp32: net of {cfg.RESID_COST_MAIN:g} bp per side")
 ''')
 md("""
 **Comment.** Every strategy is negative after costs: at [[cfg:RESID_COST_MAIN]] bp the learned ranker has a net Sharpe of
@@ -129,7 +136,7 @@ md("""
 ([[ResidRevtwentyGrossSharpe]]). Net of [[cfg:RESID_COST_MAIN]] bp it beats OU and reversal-5 significantly (against OU,
 [[ResidLtrFiveSharpe]] against [[ResidOuFiveSharpe]]: Ledoit-Wolf difference [[ResidLtrVsOuDiff]], p [[ResidLtrVsOuP]]), but only
 because those trade more ([[ResidOuTurnover]] against [[ResidLtrTurnover]] a day); against reversal-20, [[ResidRevtwentyFiveSharpe]],
-the difference is [[ResidLtrVsRevtwentyDiff]]. Stopping rule: [[ResidStop]]; the pilot did not justify a
+the difference is [[ResidLtrVsRevtwentyDiff]]. The stopping rule fails; the pilot did not justify a
 learned ranker as the second part.
 """)
 
@@ -166,14 +173,16 @@ display(table(t, "{:.3f}", index=True, caption="Out of sample, no costs; network
 display(table(csv("exp33_rules"), {"value": "{:+.3f}", "diff": "{:+.2f}", "se": "{:.2f}", "p": "{:.4f}"}))
 d = parquet("exp33_daily")
 dd = d.groupby(["date", "model", "timing"]).ret.mean().reset_index()
-cumulative({f"{m} ({tm})": g.set_index("date").ret for (m, tm), g in dd.groupby(["model", "timing"]) if m != "fourier"},
-           "exp33: gross excess returns, timing (paper) and (delay); networks: mean over seeds")
+g33 = {k: g.set_index("date").ret for k, g in dd.groupby(["model", "timing"])}
+cumulative({f"{MODELS33[m]}, timing {'(a)' if tm == 'paper' else '(b)'}": g33[(m, tm)] for m in ("cnn", "ou") for tm in ("paper", "delay")},
+           "exp33: gross excess returns, timings (a) and (b); networks: mean over seeds",
+           ylabel="cumulative gross excess return\\n(sum of daily returns)")
 ''')
 md("""
 **Comment.** The ordering is replicated: in timing (a) CNN+Transformer has a gross Sharpe of [[ReplCnnPaperSharpe]] (paper
 [[ReplPaperCnnSharpe]]), Fourier+FFN [[ReplFourierPaperSharpe]] (paper [[ReplPaperFourierSharpe]]), OU [[ReplOuPaperSharpe]] (paper
 [[ReplPaperOuSharpe]]); R1 holds (difference [[ReplROneDiff]]). One more day of delay removes [[ReplCnnDelayCut]]% of the CNN's mean
-return: Sharpe [[ReplCnnDelaySharpe]], below the bar of R2 (R2: [[ReplRTwo]]); OU falls to [[ReplOuDelaySharpe]]. The CNN
+return: Sharpe [[ReplCnnDelaySharpe]], below the bar of R2, so R2 fails; OU falls to [[ReplOuDelaySharpe]]. The CNN
 turns over [[ReplCnnTurnover]] of the book a day, so its break-even cost is [[ReplCnnPaperBreakeven]] bp per side in timing (a) and
 [[ReplCnnDelayBreakeven]] in timing (b). Stage 2 (the later years) was conditional on R2 and was not run; exp34 is a different, new
 experiment.
@@ -274,7 +283,7 @@ cumulative({names[k]: g.set_index("date").net for k, g in d.groupby("config") if
            f"exp34: net of {cfg.COST_RULE_BP:g} bp per side, timing (a); networks: mean over seeds")
 ''')
 md("""
-**Comment.** The rule is not met (success: [[CostSuccess]]). The CNN with costs has a net Sharpe of [[CostCnnwithPaperTwo]] at
+**Comment.** The rule is not met. The CNN with costs has a net Sharpe of [[CostCnnwithPaperTwo]] at
 [[cfg:COST_RULE_BP]] bp in timing (a) (the mean of the seeds' Sharpe ratios, the rule's statistic), just below the bar, against
 [[CostRevtwentyPaperTwo]] for the best banded rule (reversal): a difference of
 [[csv:exp34_rules|part=rule,item=cnncost_minus_rev20_ge_0.3|value@r2]], short of the required [[cfg:COST_MARGIN]]. The seed-averaged
@@ -339,8 +348,16 @@ cumulative({VARIANT[v]: d[d.variant == v].set_index("date").net for v in ("base"
            f"exp35: net of {cfg.PAIRSML_COST_MAIN:g} bp per side, timing (b), committed capital")
 ''')
 md("""
-**Comment.** The rule is not met (success: [[PairsmlSuccess]]): variant 7 has a net Sharpe of [[PairsmlBothNextTwo]], above
-[[cfg:PAIRSML_MIN_SHARPE]], but only [[PairsmlRuleDiff]] above the best simple filter ([[PairsmlBestSimple]],
+*Reading the figure.* The learned filter (variant 5) enters about half of the openings: it skips [[PairsmlRejectedLgbm]]% of them,
+[[PairsmlLearnedNextTrades]] trades against [[PairsmlBaseNextTrades]] for the base. Its volatility is therefore lower
+([[PairsmlLearnedNextSigma]]% a year against [[PairsmlBaseNextSigma]]%), and so its Sharpe is higher ([[PairsmlLearnedNextTwo]]
+against [[PairsmlBaseNextTwo]]) with a lower gross return ([[PairsmlLearnedNextGrossMu]]% a year against
+[[PairsmlBaseNextGrossMu]]%) and a net return of about the same size ([[PairsmlLearnedNextMu]]% against [[PairsmlBaseNextMu]]%):
+its cumulative net curve stays close to the base's, below those of the Engle-Granger filter and of variant 7.
+""")
+md("""
+**Comment.** The rule is not met: variant 7 has a net Sharpe of [[PairsmlBothNextTwo]], above
+[[cfg:PAIRSML_MIN_SHARPE]], but only [[PairsmlRuleDiff]] above the best simple filter (Engle-Granger,
 [[PairsmlCointNextTwo]]); Ledoit-Wolf p = [[PairsmlLwBestP]] against it and [[PairsmlLwRandomP]] against random pairs. The base
 rule nets [[PairsmlBaseNextTwo]] (inside the predicted range), better before the split year than after
 ([[PairsmlBaseNextTwoPre]] against [[PairsmlBaseNextTwoPost]], as predicted). The learned filter barely separates the outcome (AUC
@@ -389,13 +406,13 @@ cumulative({VARIANT[v]: d[d.variant == v].set_index("date").net for v in ("base"
 ''')
 md("""
 **Comment.** In Europe D is [[PairseuD]] (standard error [[PairseuDSe]], 95% interval [[PairseuDLow]] to [[PairseuDHigh]],
-p = [[PairseuDP]]) against the best simple filter ([[PairseuDBest]]): variant 5 nets [[PairseuLearnedNextTwo]], the simple filter
+p = [[PairseuDP]]) against the best simple filter (Engle-Granger): variant 5 nets [[PairseuLearnedNextTwo]], the simple filter
 [[PairseuCointNextTwo]]. Recomputed on the US with the volatility filter added, D
-shrinks to [[PairseuDus]] (best simple filter: [[PairseuDusBest]]); combined, [[PairseuCombined]] (standard error
+shrinks to [[PairseuDus]] (best simple filter: the volatility filter); combined, [[PairseuCombined]] (standard error
 [[PairseuCombinedSe]], p = [[PairseuCombinedP]]). The surprise is in the US: the one-line volatility filter reaches
 [[PairseuUsVolatility]] against [[PairsmlLearnedNextTwo]] for the learned filter, so exp35's edge was mostly volatility timing; in
 Europe the same filter does not work ([[PairseuVolatilityNextTwo]]). The European base nets [[PairseuBaseNextTwo]] (just outside
-the predicted range); exp35's full rule is not met in Europe either (success: [[PairseuSuccess]]); the US filter transferred without any European label
+the predicted range); exp35's full rule is not met in Europe either; the US filter transferred without any European label
 nets [[PairseuTransferNextTwo]], close to the locally trained [[PairseuLearnedNextTwo]]. Limits as exp35, and a smaller universe
 ([[PairseuStocksMedian]] stocks per cohort in median).
 """)

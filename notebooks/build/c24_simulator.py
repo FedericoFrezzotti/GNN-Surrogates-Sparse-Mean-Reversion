@@ -55,6 +55,8 @@ helps little (rank [[SimsurShortLgbmtruthRank]] against [[SimsurShortNulongRank]
 
 section("exp18")
 md("""
+<a id="exp18"></a>
+
 ### exp18: graph neural networks on the same simulator
 
 **Question.** Does a GNN, which sees the market graph, do better than LightGBM on the truth, and does it also fail on the
