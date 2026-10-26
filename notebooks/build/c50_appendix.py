@@ -67,26 +67,61 @@ md("""
 # Appendix C. Every number in the text, checked
 
 Every number written in the text of this notebook was inserted from `manuscript/numbers.json` (a macro), from `config.py` (a
-parameter) or from a constant of a script, when the notebook was built. The cell below lists them all, as printed, and compares each
-with its source now. A random sample of the macros is shown; any mismatch is listed in full.
+parameter), from a constant of a script or from a value of a results CSV, when the notebook was built (`notebooks/build/`). A few
+are printed with a layout that does not change the value (a thousands separator, a share as a percentage, the first element of a
+tuple); the name then ends with it, e.g. `@thousands`. The cell below lists them all, as printed, and compares each with its source
+now, with the same layout. A random sample of the macros is shown; any mismatch is listed in full.
 """)
 code('''
 # <<CITED>>
 ''')
 code('''
+import ast
+
+
+def layout(val, mods):
+    """The same layouts as notebooks/build/build.py: first element of a tuple, thousands separator, percentage."""
+    for m in mods:
+        if m == "first":
+            val = str(ast.literal_eval(val)[0])
+        elif m == "thousands":
+            val = f"{int(float(val.replace(',', ''))):,}"
+        elif m == "pct":
+            val = f"{100 * float(val):g}"
+    return val
+
+
+def csv_value(spec):
+    """A value of a results CSV, as notebooks/build/build.py reads it: "file|col=value,...|column" (or "#count")."""
+    name, filters, col = spec.split("|")
+    d = csv(name)
+    for f in filter(None, filters.split(",")):
+        k, v = f.split("=")
+        d = d[d[k].astype(str) == v]
+    if col == "#count":
+        return str(len(d))
+    v = d[col].iloc[0]
+    return str(int(v)) if float(v).is_integer() else str(v)
+
+
 rows = []
 for sec, kind, name, shown in CITED:
+    base, *mods = name.split("@")
     if kind == "macro":
-        now = macro(name)
+        now = macro(base)
     elif kind == "config":
-        now = str(getattr(cfg, name))
+        now = str(getattr(cfg, base))
+    elif kind == "csv":
+        now = csv_value(base)
     else:
-        mod, attr = name.split(".", 1)
+        mod, attr = base.split(".", 1)
         now = str(getattr(module(mod), attr))
+    now = layout(now, mods)
     rows.append({"section": sec, "source": kind, "name": name, "in the text": shown, "now": now, "match": shown == now})
 chk = pd.DataFrame(rows)
 say(f"**{len(chk)}** numbers in the text: {(chk.source == 'macro').sum()} macros, {(chk.source == 'config').sum()} config parameters, "
-    f"{(chk.source == 'script').sum()} script constants; **{int(chk.match.sum())}** match their source, "
+    f"{(chk.source == 'script').sum()} script constants, {(chk.source == 'csv').sum()} values of results CSVs; "
+    f"**{int(chk.match.sum())}** match their source, "
     f"**{int((~chk.match).sum())}** do not. Distinct macros cited: {chk[chk.source == 'macro'].name.nunique()}.")
 n = 40
 display(table(chk[chk.source == "macro"].sample(n, random_state=0).sort_index(), caption=f"A random sample of {n} cited macros"))

@@ -71,8 +71,8 @@ md("""
 median of [[SearchSpreadSageHitEvals]] evaluations, [[SearchSoneSpreadSageRatio]] of the classical competitor chosen on validation
 (the analytical filter, censored at [[SearchSpreadAnalyticHitEvals]]): fewer evaluations, not half, faster in
 [[SearchSoneSpreadSageFaster]] windows and slower in [[SearchSoneSpreadSageSlower]] (Holm p = [[SearchSoneSpreadSageP]]). The
-classical methods that did best on the test windows, the warm start and SA from random, hit in [[SearchSpreadWarmHitEvals]] and
-[[SearchSpreadSarandomHitEvals]]. S2 holds (S2: [[SearchStwo]]): on the spread GraphSAGE's regret at the smallest budget is below
+classical methods that did best on the test windows, the warm start and SA from random, hit in [[SearchSpreadWarmHitEvals@thousands]] and
+[[SearchSpreadSarandomHitEvals@thousands]]. S2 holds (S2: [[SearchStwo]]): on the spread GraphSAGE's regret at the smallest budget is below
 LightGBM's (median difference [[SearchStwoSpreadDiff]], Holm p = [[SearchStwoSpreadP]]); on $\\nu$ the difference is
 [[SearchStwoNuDiff]] (p = [[SearchStwoNuP]]). In seconds the learned filters lose: on the spread GraphSAGE needs
 [[SearchSthreeSpreadSageSeconds]] s to the hit against [[SearchSthreeSpreadSageClassical]] s for the analytical filter, because

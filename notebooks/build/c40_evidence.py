@@ -22,8 +22,8 @@ md("""
 basket does not repeat between the two halves of the same period (within-query correlation [[RelSpxPhiHalfyearWithin]] for
 $\\hat\\varphi^2$ on the S&P 500, at most [[RelSectorVrTwoyearsWithin]] for any measure of mean reversion), while the volatility of
 the same baskets does ([[RelSpxVolHalfyearWithin]] to [[RelSpxVolTwoyearsWithin]]; exp09, exp11). So the surrogates do not beat
-$\\nu$ or the simple rules out of sample (no model above a median Spearman of [[BaseSectorPhiNuSpearman]], exp10; exp24), and the
-graph adds no demonstrable information to LightGBM (exp18). Where the structure exists for economic reasons the same pipeline finds
+$\\nu$ or the simple rules out of sample (no model above a median Spearman of [[BaseSectorPhiNuSpearman]], exp10; exp24), and in
+this first part, the prediction of persistence, the graph adds no demonstrable information to LightGBM (exp18). Where the structure exists for economic reasons the same pipeline finds
 it (Treasury butterflies, currency pegs, dual-class shares: exp14, exp26, exp28), but there a one-line rule finds it as well (exp28),
 and the selected basket does not earn more than a random one after costs and one day of delay (exp22, exp23, exp26, exp29).
 
@@ -41,13 +41,23 @@ there ([[PosthocAoneCostPaperNetMeanOu]]), by [[PosthocAoneCostPaperNetMeanDiff]
 [[CostLwMeanP]]), and with the paper's cost of the short side its net falls to [[CostCnnwithPaperTwoshort]].
 
 **3. Surrogate-guided search (exp30, exp38-exp40 and A2).** At the same budget of exact evaluations a learned filter reaches the
-best known spread with fewer evaluations than the classical search (GraphSAGE [[SearchSpreadSageHitEvals]], against
-[[SearchSpreadWarmHitEvals]] for the best classical method on the test windows: [[SearchSoneSpreadSageRatio]] of the competitor
-chosen on validation), short of the preregistered half, and on $\\nu$ no method reaches the best known in most runs; in seconds it is
-slower ([[SearchSthreeSpreadSageSeconds]] s against [[SearchSthreeSpreadSageClassical]] s), because one exact evaluation costs
-microseconds (exp38). The learned pre-selection beats the classical search methods on the spread (against greedy + SA
+best known spread with fewer evaluations than the classical search: GraphSAGE needs [[SearchSpreadSageHitEvals]], against
+[[SearchSpreadWarmHitEvals@thousands]] for the best classical method on the test windows, and it gets there before the classical
+competitor chosen on validation in [[SearchSoneSpreadSageFaster]] windows against [[SearchSoneSpreadSageSlower]] (Holm p =
+[[SearchSoneSpreadSageP]]); S1 fails only on the threshold of half the evaluations (ratio [[SearchSoneSpreadSageRatio]]). The
+preregistered S2 holds: on the spread, at [[mod:exp38_guided_search.BUDGETS@first@thousands]] evaluations, the GraphSAGE filter has
+a lower regret than the LightGBM filter (median difference [[SearchStwoSpreadDiff]], lower in
+[[csv:exp38_guided_search|part=s2,obj=spread|sage_better]] windows against [[csv:exp38_guided_search|part=s2,obj=spread|lgbm_better]],
+Holm p = [[SearchStwoSpreadP]]). In exp38b the same direction appears in [[SearchcheckSpreadSageLower]] of
+[[csv:exp38b_robustness|part=part1_same_config,obj=spread|#count]] configurations, but no single configuration is significant after Holm
+([[SearchcheckSpreadSageSig]] of them), and as a predictor of the gain of new moves LightGBM is the better model (Spearman
+[[SearchcheckOfflineSpreadNewLgbm]] against [[SearchcheckOfflineSpreadNewSage]]); on $\\nu$ the difference is not significant
+(p = [[SearchStwoNuP]]). On $\\nu$ no method reaches the best known in most runs. In seconds the learned filter is slower
+(on the spread [[SearchSthreeSpreadSageSeconds]] s to the best known against [[SearchSthreeSpreadSageClassical]] s for the analytical
+filter), because one exact evaluation costs microseconds (exp38). The learned pre-selection beats the classical search methods on the spread (against greedy + SA
 [[SearchcheckClassicalSpreadOneGreedysaDiff]], Holm p [[SearchcheckClassicalSpreadOneGreedysaP]], exp38b) and, on the sparse
-minimum-variance portfolio, the greedy in [[PosthocAtwoGreedyLearnedAhead]] of its comparisons, while it is never better than the
+minimum-variance portfolio, the greedy in [[PosthocAtwoGreedyLearnedAhead]] of its
+[[csv:posthoc_2026-10-26_a2|classical=C4|#count]] comparisons, while it is never better than the
 classical Ledoit-Wolf pre-selection ([[PosthocAtwoLwLearnedAhead]] comparisons ahead, A2). The rule "the most correlated assets"
 ties with it (learned minus correlation [[SearchpreselSingleSpreadOneCorrDiff]], p = [[SearchpreselSingleSpreadOneCorrP]],
 exp38c), and simulated annealing on the whole universe beats it at the same time (learned minus SA from the greedy at
@@ -57,9 +67,9 @@ scores, exp39), and imitating the search passes none of exp30's stopping rules.
 
 **4. Learning risk instead of mean reversion (exp41).** The run stops in validation: the simplified network of Bongiorno,
 Manolakis and Mantegna has a long-only minimum-variance volatility of [[CovnetValLongonlyNetVol]]% against
-[[CovnetValLongonlyLwVol]]% for Ledoit-Wolf (a relative gain of [[CovnetStopGain]]%, where at least [[mod:exp41_covnet.STOP_GAIN]] was
-required), and it does not beat Ledoit-Wolf;
-the test years were not touched. It learned an eigenvalue profile close to the Average Oracle's and trades less, but its lag weights
+[[CovnetValLongonlyLwVol]]% for Ledoit-Wolf (a relative gain of [[CovnetStopGain]]%, where at least
+[[mod:exp41_covnet.STOP_GAIN@pct]]% was required), and it does not beat Ledoit-Wolf; the test years were not touched.
+It learned an eigenvalue profile close to the Average Oracle's and trades less, but its lag weights
 stayed near their initialisation (exponent [[CovnetLagExponent]]) and it is far smaller and more briefly trained than the paper's.
 
 **5. Bottom line.** The learned models beat the classical reference models under the conditions of the literature. A simple rule

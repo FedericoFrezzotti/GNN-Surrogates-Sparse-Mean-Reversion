@@ -4,9 +4,11 @@ Run from anywhere: python notebooks/build/build.py; then, in notebooks/,
 jupyter nbconvert --to notebook --execute --inplace thesis_notebook.ipynb and jupyter nbconvert --to html thesis_notebook.ipynb.
 NB_OUT=<path> writes the notebook elsewhere (a trial build).
 
-Markdown text may cite numbers only through placeholders: [[MacroName]] (a macro of manuscript/numbers.json) or
-[[cfg:NAME]] (a parameter of config.py). They are replaced here by the value as the notebook prints it, and every
-citation is recorded; the notebook re-checks all of them against numbers.json and config.py when it runs.
+Markdown text may cite numbers only through placeholders: [[MacroName]] (a macro of manuscript/numbers.json),
+[[cfg:NAME]] (a parameter of config.py), [[mod:script.NAME]] (a constant of an experiment script) or
+[[csv:file|filters|column]] (a value of a results CSV), with optional layouts (render). They are replaced here by the
+value as the notebook prints it, and every citation is recorded; the notebook re-checks all of them against their
+sources when it runs (appendix C).
 """
 import json, os, re, sys, subprocess, textwrap
 from pathlib import Path
@@ -42,26 +44,59 @@ def script_const(dotted):
     return getattr(_SCRIPTS[name], attr)
 
 
+def csv_value(spec):
+    """A value of a results CSV, "file|col=value,col=value|column": the one row matching the filters (string
+    comparison), or "#count" for the number of matching rows. Integral values are printed without decimals.
+    The notebook's appendix C reads it again with the same rule."""
+    import pandas as pd
+    name, filters, col = spec.split("|")
+    d = pd.read_csv(ROOT / "results" / f"{name}.csv", low_memory=False)
+    for f in filter(None, filters.split(",")):
+        k, v = f.split("=")
+        d = d[d[k].astype(str) == v]
+    if col == "#count":
+        return str(len(d))
+    assert len(d) == 1, f"{spec}: {len(d)} rows"
+    v = d[col].iloc[0]
+    return str(int(v)) if float(v).is_integer() else str(v)
+
+
+def layout(val, mods):
+    """The layout of a cited value in the text, never its content: "first" (first element of a tuple), "thousands"
+    (a thousands separator), "pct" (a share as a percentage). The notebook's appendix C applies the same."""
+    import ast
+    for m in mods:
+        if m == "first":
+            val = str(ast.literal_eval(val)[0])
+        elif m == "thousands":
+            val = f"{int(float(val.replace(',', ''))):,}"
+        elif m == "pct":
+            val = f"{100 * float(val):g}"
+        else:
+            raise ValueError(f"unknown layout {m}")
+    return val
+
+
 def render(text):
+    """Placeholders: [[Macro]], [[cfg:NAME]], [[mod:script.NAME]], [[csv:file|filters|column]], each optionally followed
+    by layouts, e.g. [[Macro@thousands]] or [[mod:exp41_covnet.STOP_GAIN@pct]]."""
     def sub(m):
         key = m.group(1)
-        if key.startswith("mod:"):
-            name = key[4:]
-            val = str(script_const(name))
-            CITED.append((SECTION[0], "script", name, val))
-            return val
-        if key.startswith("cfg:"):
-            name = key[4:]
-            val = getattr(cfg, name)
-            val = str(val)
-            CITED.append((SECTION[0], "config", name, val))
-            return val
-        if key not in MACROS:
-            raise KeyError(f"unknown macro {key} in section {SECTION[0]}")
-        val = shown(MACROS[key])
-        CITED.append((SECTION[0], "macro", key, val))
+        base, *mods = key.split("@")
+        if base.startswith("mod:"):
+            kind, name, val = "script", base[4:], str(script_const(base[4:]))
+        elif base.startswith("cfg:"):
+            kind, name, val = "config", base[4:], str(getattr(cfg, base[4:]))
+        elif base.startswith("csv:"):
+            kind, name, val = "csv", base[4:], csv_value(base[4:])
+        else:
+            if base not in MACROS:
+                raise KeyError(f"unknown macro {base} in section {SECTION[0]}")
+            kind, name, val = "macro", base, shown(MACROS[base])
+        val = layout(val, mods)
+        CITED.append((SECTION[0], kind, "@".join([name, *mods]), val))
         return val
-    return re.sub(r"\[\[([A-Za-z0-9_:.]+)\]\]", sub, text)
+    return re.sub(r"\[\[([A-Za-z0-9_:.|,=#@-]+)\]\]", sub, text)
 
 
 def md(text):
@@ -74,7 +109,7 @@ def md(text):
 
 def code(src):
     src = textwrap.dedent(src).strip()
-    if "[[" in src and "]]" in src and re.search(r"\[\[[A-Za-z0-9_:.]+\]\]", src):
+    if "[[" in src and "]]" in src and re.search(r"\[\[[A-Za-z0-9_:.|,=#@-]+\]\]", src):
         raise ValueError(f"placeholder inside a code cell in section {SECTION[0]}")
     CELLS.append(new_code_cell(src))
 

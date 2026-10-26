@@ -20,7 +20,7 @@ Oracle (an eigenvalue profile by rank, calibrated on the training period); C4 QI
 [[mod:exp41_covnet.EWMA_HALF_LIVES]]; C5 inverse variance (descriptive). Portfolios: P1 long-only GMV on all assets (primary,
 an exact active-set QP checked against cvxpy), P2 GMV without sign constraints, P3 and P4 sparse with $K$ in
 [[mod:exp41_covnet.KS]] (exp40's greedy on each estimator's covariance).
-**Rules.** Stop on validation: if on P1 the network's volatility is not at least a relative [[mod:exp41_covnet.STOP_GAIN]] below the
+**Rules.** Stop on validation: if on P1 the network's volatility is not at least [[mod:exp41_covnet.STOP_GAIN@pct]]% (relative) below the
 best classical chosen on validation, stop, and the test is not touched. R1 (on the test, P1) and R2 (P3 and P4) would compare the
 realised volatilities with a paired block bootstrap.
 """)
@@ -69,7 +69,7 @@ md("""
 **Comment.** The run stops in validation (stop: [[CovnetStop]]). On P1 the network has a realised volatility of
 [[CovnetValLongonlyNetVol]]% against [[CovnetValLongonlyLwVol]]% for Ledoit-Wolf, the best classical chosen on validation
 ([[CovnetBestLongonly]]): a relative gain of [[CovnetStopGain]]% (the network is above), where the rule required a gain of at least
-[[mod:exp41_covnet.STOP_GAIN]]. So, as preregistered,
+[[mod:exp41_covnet.STOP_GAIN@pct]]%. So, as preregistered,
 there is no final training and no test, and R1 and R2 are not evaluated. The network is also behind the best classical on the other
 portfolios: unconstrained (P2) [[CovnetValFreeNetVol]]% against [[CovnetValFreeQisVol]]% for QIS, the sparse P3
 [[CovnetValKtenNetVol]]% and P4 [[CovnetValKtwentyNetVol]]% against [[CovnetValKtenLwVol]]% and [[CovnetValKtwentyLwVol]]% for
