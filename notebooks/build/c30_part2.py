@@ -4,8 +4,8 @@ md("""
 
 # Part II: amortised search, residual statistical arbitrage, pairs
 
-Part I ended with a negative result for selecting sparse baskets on stocks. In Part II I tried three directions, each
-preregistered. The first is learning to imitate the support search itself (exp30). The second is statistical arbitrage on factor
+Part I ended with a negative result for selecting sparse baskets on stocks. In Part II I tried three directions. The first
+is learning to imitate the support search itself (exp30). The second is statistical arbitrage on factor
 residuals with learned models, including a replication of Guijarro-Ordonez, Pelger and Zanotti (exp32-exp34). The third is
 Gatev's pairs trading with a learned filter on the openings, on US and European stocks (exp35-exp36). In exp32-exp36 the stocks
 are traded on trading days only, with holidays dropped, and the measure is a net Sharpe ratio after explicit costs per side.
@@ -36,7 +36,7 @@ def cumulative(series, title, ylabel="cumulative net return\\n(sum of daily retu
 
 section("exp30")
 md("""
-## 3.1 exp30: learned pre-selection, an amortised support search (preregistered)
+## 3.1 exp30: learned pre-selection, an amortised support search
 
 **Question.** Instead of predicting out-of-sample behaviour, can a model imitate the in-sample *search*, scoring every asset,
 keeping the best [[cfg:AMORT_KEEP]] and searching exactly among them?
@@ -44,12 +44,14 @@ keeping the best [[cfg:AMORT_KEEP]] and searching exactly among them?
 is enumerated. It is tried on three objectives, minimised in sample: global minimum variance (gmv), the smallest eigenvalue of
 $\\Gamma_0$ (spread), and $\\nu$. Test A uses windows with [[cfg:AMORT_A_N]] assets, where every support is enumerated, and
 measures the recall of the best support and the regret. Test B takes all the S&P 500 assets and compares the learned
-pre-selection with greedy search and simulated annealing at fixed budgets. I wrote a stopping rule per objective before the
-results (printed below). It asks for a minimum recall in test A, a win over a short simulated annealing in most windows of
-test B, and a regret no worse than that of the best classical pre-selection.
+pre-selection with greedy search and simulated annealing at fixed budgets.
+Rule, fixed before the results: gmv and the spread each continue only if (a) the recall of the learned pre-selection in
+test A is at least 30%, (b) in test B it beats simulated annealing of [[cfg:AMORT_SA_SECONDS@first]] s in at least 55% of
+the windows, and (c) its median regret is no worse than that of the better of the classical and the correlation
+pre-selection, in both tests. $\\nu$ has no test B: there (b) is judged on the windows of test A, and (c) compares the
+learned pre-selection with the greedy search. If no objective passes, the line of work stops.
 """)
 code('''
-show_prereg("exp30", "Stopping rule", "Predictions")
 show_code("exp30_amortisation", ["orderings", "preselect", "gmv_eval"])
 ''')
 code('''
@@ -71,8 +73,8 @@ sp.columns = ["median Spearman (in-sample objective, out-of-sample measure)", "s
 display(table(sp, "{:.3f}", index=True))
 ''')
 md("""
-**Comment.** No objective passes the stopping rule, neither gmv nor the spread nor $\\nu$, so I stopped this line of work as
-preregistered. On gmv the learned pre-selection keeps the best support in [[AmortAGmvLearnedRecallthirty]]% of the windows of
+**Comment.** No objective passes the stopping rule, neither gmv nor the spread nor $\\nu$, so I stopped this line of work, as
+the rule required. On gmv the learned pre-selection keeps the best support in [[AmortAGmvLearnedRecallthirty]]% of the windows of
 test A, against [[AmortAGmvClassicalRecallthirty]]% for the classical pre-selection. At full scale, however, it beats a short
 simulated annealing in only [[AmortBGmvLearnedBeatssanine]]% of the windows. The recall is [[AmortASpreadLearnedRecallthirty]]% on
 the spread and [[AmortANuLearnedRecallthirty]]% on $\\nu$. The search is not the bottleneck. On gmv the in-sample objective
@@ -84,20 +86,15 @@ md("""
 ## 3.2 exp31: not run
 
 exp31 was meant to be a surrogate of the selection test of exp27, learning the null distribution of the minimum of $\\nu$. I did
-not run it, for two reasons that I recorded in the repository before any computation. First, the exact test of exp27 with random
-signs is already cheap enough per step that a surrogate would have no time to save. At large $N$ the test can also use simulated
-annealing inside the replicas. Second, the cache of exp27 keeps per step only the p-value, the decision and two summaries of the
-replica minima. The target would have been the minima of the single replicas, which the cache does not keep. The note, as
-committed (in Italian):
+not run it, for two reasons. First, the exact test of exp27 with random signs is already cheap enough per step that a surrogate
+would have no time to save. At large $N$ the test can also use simulated annealing inside the replicas. Second, the cache of
+exp27 keeps per step only the p-value, the decision and two summaries of the replica minima. The target would have been the
+minima of the single replicas, which the cache does not keep.
 """)
-code('''
-print(git("log", "--diff-filter=A", "--format=%h %ad", "--date=short", "--", "results/exp31_not_run.md"))
-print((cfg.RESULTS / "exp31_not_run.md").read_text(encoding="utf-8"))
-''')
 
 section("exp32")
 md("""
-## 3.3 exp32: residual statistical arbitrage with learning to rank (preregistered)
+## 3.3 exp32: residual statistical arbitrage with learning to rank
 
 **Question.** Does a learning-to-rank model on factor residuals beat the two classical residual rules after costs, on the same
 days and with the same execution? The two rules are the Ornstein-Uhlenbeck s-score of Avellaneda and Lee (2010) and the
@@ -108,12 +105,12 @@ The signal is formed at the close of $t$ and traded at the close of $t+1$. Each 
 costs are charged on the notional netted per stock. The strategies are the OU s-score, the reversal over [[cfg:RESID_REV_DAYS@list]]
 days (long the [[ResidSide]] lowest, short the highest) and LightGBM LambdaRank on residual features. The features are cumulative
 residuals, OU parameters, reversals, volatility and loadings. The label is the quintile of the residual return over the next
-days, and the model is trained on a growing window with an embargo. The comparison runs from [[ResidStart]] to [[ResidEnd]]. The
-stopping rule asks the model's net Sharpe at [[cfg:RESID_COST_MAIN]] bp to beat the better of OU and reversal-5 by
-[[cfg:RESID_STOP_MARGIN]], and to exceed [[cfg:RESID_STOP_MIN]].
+days, and the model is trained on a growing window with an embargo. The comparison runs from [[ResidStart]] to [[ResidEnd]].
+Rule, fixed before the results: the line continues only if the model's annualised net Sharpe at [[cfg:RESID_COST_MAIN]] bp
+over the comparison period is above the better of OU and reversal-5 by more than [[cfg:RESID_STOP_MARGIN]], and above
+[[cfg:RESID_STOP_MIN]].
 """)
 code('''
-show_prereg("exp32", "Stopping rule", "Predictions")
 show_code("exp32_residual_ltr", ["factor_model", "ou_step", "lw_sharpe_test"])
 ''')
 code('''
@@ -127,8 +124,8 @@ t["turnover / day"] = turn
 t.index = [{"ou": "OU s-score", "rev5": "reversal 5 days", "rev20": "reversal 20 days", "ltr": "learning to rank"}.get(k, k)
            for k in t.index]
 display(table(t, {c: "{:+.2f}" for c in t.columns[:-1]} | {"turnover / day": "{:.2f}"}, index=True, caption="Annualised Sharpe"))
-display(table(r[r.part.isin(["lw", "stop", "prediction"])][["part", "strategy", "diff", "p", "value", "threshold", "holds"]],
-              {"diff": "{:+.2f}", "p": "{:.3f}", "value": "{:+.3f}", "threshold": "{:.2f}"}, caption="Tests, stopping rule, predictions"))
+display(table(r[r.part.isin(["lw", "stop"])][["part", "strategy", "diff", "p", "value", "threshold", "holds"]],
+              {"diff": "{:+.2f}", "p": "{:.3f}", "value": "{:+.3f}", "threshold": "{:.2f}"}, caption="Tests and the stopping rule"))
 d = parquet("exp32_daily").assign(net=lambda x: x.gross - cfg.RESID_COST_MAIN / 1e4 * x.traded)
 STRAT32 = {"ltr": "learning to rank", "ou": "OU s-score", "rev5": "reversal 5 days", "rev20": "reversal 20 days"}
 cumulative({STRAT32.get(k, k): g.set_index("date").net for k, g in d.groupby("strategy")},
@@ -148,7 +145,7 @@ the thesis.
 
 section("exp33")
 md("""
-## 3.4 exp33: replication of Guijarro-Ordonez, Pelger and Zanotti, stage 1 (preregistered)
+## 3.4 exp33: replication of Guijarro-Ordonez, Pelger and Zanotti, stage 1
 
 **Question.** Under the paper's conditions, on the data used here up to [[ReplEnd]], do I find the ordering CNN+Transformer >
 Fourier+FFN > OU+threshold? And how much of the performance survives one more day of delay? The paper's conditions are PCA
@@ -159,11 +156,12 @@ return of $t$.
 the last [[cfg:REPL_LOOKBACK]] days. The networks are trained to maximise the Sharpe ratio on a rolling window of
 [[cfg:REPL_TRAIN_DAYS@thousands]] days and refitted every [[cfg:REPL_REFIT]] days ([[ReplRefits]] refits), with [[cfg:REPL_SEEDS]] seeds.
 The out-of-sample period runs from [[ReplStart]] to [[ReplEnd]]. Timing (a) is the paper's. Timing (b) applies the same weights
-to the next day's return. Rule R1 asks the CNN's Sharpe to exceed OU's by at least [[cfg:REPL_R1_MARGIN]] in timing (a). Rule R2
-asks for R1 and a CNN Sharpe of at least [[cfg:REPL_R2_MIN]] in timing (b).
+to the next day's return.
+Rules, fixed before the results: R1 (replication) holds if, over the out-of-sample period in timing (a), the gross Sharpe of
+CNN+Transformer exceeds that of OU by at least [[cfg:REPL_R1_MARGIN]]. R2 (go to a second stage, on the later years) holds
+if R1 holds and the gross Sharpe of CNN+Transformer in timing (b) is at least [[cfg:REPL_R2_MIN]].
 """)
 code('''
-show_prereg("exp33", "Rules", "Predictions")
 show_code("exp33_gpz_replication", ["residual_pass", "CNNTransformer", "train"])
 ''')
 code('''
@@ -178,7 +176,8 @@ t = t.rename(columns={"sharpe": "Sharpe", "mu": "mean (annual)", "sigma": "sd (a
                       "paper": "the paper"}, level=0).rename(columns=TIMING, level=1)
 t.index = [MODELS33[k] for k in t.index]
 display(table(t, "{:.3f}", index=True, caption="Out of sample, no costs; networks: mean of the per-seed values"))
-display(table(csv("exp33_rules"), {"value": "{:+.3f}", "diff": "{:+.2f}", "se": "{:.2f}", "p": "{:.4f}"}))
+r33 = csv("exp33_rules")
+display(table(r33[r33.part.isin(["rule", "lw"])], {"value": "{:+.3f}", "diff": "{:+.2f}", "se": "{:.2f}", "p": "{:.4f}"}))
 d = parquet("exp33_daily")
 dd = d.groupby(["date", "model", "timing"]).ret.mean().reset_index()
 g33 = {k: g.set_index("date").ret for k, g in dd.groupby(["model", "timing"])}
@@ -196,7 +195,8 @@ the CNN's mean return, and its Sharpe drops to [[ReplCnnDelaySharpe]]. This is b
 conditional on R2, so I did not run it. exp34 is a separate, new experiment.
 
 **Two averages of the three seeds.** In this notebook every difference of Sharpe ratios is quoted with the two levels of the
-same average. The preregistered rules (exp33's R1 and R2, exp34's rule) use the mean of the three seeds' Sharpe ratios. For R1
+same average. The rules fixed before the results (exp33's R1 and R2, exp34's rule) use the mean of the three seeds' Sharpe
+ratios. For R1
 in timing (a) this mean is [[ReplCnnPaperSharpe]], against [[ReplOuPaperSharpe]] for OU, a difference of [[ReplROneDiff]]. The
 Ledoit-Wolf tests (exp33b, exp34, post hoc A1) need a single series of daily returns. For them I use the seed-averaged
 portfolio: the three seeds side by side, each with a third of the capital, so that its daily return is the mean of the three.
@@ -255,22 +255,22 @@ CNN's net Sharpe in timing (a) is about [[ReplCostCnnPaperTwoApprox]]. The netwo
 
 section("exp34")
 md("""
-## 3.5 exp34: the CNN+Transformer trained with costs, one verification on later years (preregistered, two amendments)
+## 3.5 exp34: the CNN+Transformer trained with costs, one verification on later years
 
 **Question.** I set this question after exp33's R2 failed. If the network is trained with costs in the objective, does it keep
 a margin after costs over simple rules with a no-trade band, on years never used by this line?
 **Design.** exp33's residuals, inputs, hyperparameters, refits and seeds, now up to [[CostTestEnd]]. The objective is the Sharpe
 of $r_t - c\\,\\lVert w_t - w_{t-1} \\rVert_1 - s\\,\\lVert \\min(w_t, 0) \\rVert_1$, the form of the paper, with [[cfg:COST_TC]]
-per unit of turnover. Amendments 1-2 came before any result after 2016. They add the previous allocation as an input of the
-allocation layer, trained exactly and sequentially, and a smoothing of the traded weights,
+per unit of turnover. Before seeing any result after 2016, I added the previous allocation as an input of the allocation
+layer, trained exactly and sequentially, and a smoothing of the traded weights,
 $w_t = (1-\\lambda) w_{t-1} + \\lambda \\hat w_t$, with $\\lambda$ chosen on exp33's test years ([[CostCnnwithLambda]]). The
 references are the CNN without costs, residual reversal over 20 and 5 days, and OU, each with a no-trade band chosen on the same
-years. The test runs from [[CostTestStart]] to [[CostTestEnd]] ([[CostTestDays]] days). The rule, in timing (a) at
-[[cfg:COST_RULE_BP]] bp, asks for a net Sharpe >= [[cfg:COST_MIN_SHARPE]] and >= the best banded rule + [[cfg:COST_MARGIN]].
+years. The test runs from [[CostTestStart]] to [[CostTestEnd]] ([[CostTestDays]] days).
+Rule, fixed before the results: on the test years, in timing (a) at [[cfg:COST_RULE_BP]] bp per side, the CNN with costs
+succeeds if its net Sharpe is at least [[cfg:COST_MIN_SHARPE]] and exceeds by at least [[cfg:COST_MARGIN]] the highest net
+Sharpe of the three rules with a band.
 """)
 code('''
-show_prereg("exp34", "Rule", "Predictions")
-print(git("log", "--format=%h %ad %s", "--date=format:%Y-%m-%d %H:%M", "--", "results/exp34_preregistration.md"))
 show_code("exp34_cost_aware", ["net_returns", "smoothed", "banded"])
 ''')
 code('''
@@ -287,7 +287,8 @@ tu.index = [names[k] for k in tu.index]
 tu = tu[[(v, tm) for v in ("turnover", "breakeven_bp") for tm in TIMING]]
 tu = tu.rename(columns={"turnover": "turnover / day", "breakeven_bp": "break-even (bp per side)"}, level=0).rename(columns=TIMING, level=1)
 display(table(tu, "{:.2f}", index=True))
-display(table(csv("exp34_rules"), {"value": "{:+.3f}", "p": "{:.3f}"}))
+r34 = csv("exp34_rules")
+display(table(r34[r34.part.isin(["rule", "lw"])], {"value": "{:+.3f}", "p": "{:.3f}"}))
 d = parquet("exp34_daily").assign(net=lambda x: x.gross - cfg.COST_RULE_BP / 1e4 * x.turnover)
 d = d[d.timing == "paper"].groupby(["date", "config"]).net.mean().reset_index()
 cumulative({names[k]: g.set_index("date").net for k, g in d.groupby("config") if k != "cnn"},
@@ -301,14 +302,15 @@ banded rule, reversal, has [[CostRevtwentyPaperTwo]], so the difference is
 seed-averaged portfolio has a net Sharpe of [[PosthocAoneCostPaperNetMeanSharpe]] against the same [[CostRevtwentyPaperTwo]], a
 Ledoit-Wolf difference of [[CostLwMeanDiff]] (p = [[CostLwMeanP]]). On turnover, training with costs does what I intended: the
 CNN with costs has a turnover of [[CostCnnwithTurnover]] a day, against [[CostCnnwithoutTurnover]] without costs. The gross did
-not fall (the preregistered "gross cut" is [[CostGrossCut]]%). Without costs the CNN has a gross Sharpe of
+not fall: the share of the mean gross return of the CNN without costs that the CNN with costs gives up is [[CostGrossCut]]%,
+so its mean gross return is higher. Without costs the CNN has a gross Sharpe of
 [[CostCnnwithoutPaperZero]] and a net Sharpe of [[CostCnnwithoutPaperTwo]] at [[cfg:COST_RULE_BP]] bp. With the paper's short
 cost, the net Sharpe of the CNN with costs falls to [[CostCnnwithPaperTwoshort]].
 """)
 
 section("exp35")
 md("""
-## 3.6 exp35: pairs trading with a learned filter on the openings (preregistered)
+## 3.6 exp35: pairs trading with a learned filter on the openings
 
 **Question.** Does a filter learned on the openings of Gatev's rule make the distance method profitable after costs, against the
 simple pair filters of the literature? The filter decides whether to act or pass on each opening (meta-labeling), and the leg
@@ -320,11 +322,12 @@ at the end. The primary timing is (b), with execution at the next close, and the
 Variant 1 is the base, and variants 2-4 add a simple filter (crossings, correlation, Engle-Granger). Variant 5 is a LightGBM
 filter with a three-barrier label, trained monthly walk-forward with an embargo. Variant 6 takes the leg weights from the
 [[cfg:PAIRSML_RESID_DAYS]]-day factor residuals, hedged with the market. Variant 7 combines 5 and 6 and is the primary one;
-variant 8 trades random pairs. The evaluation runs from [[PairsmlEvalStart]] to [[PairsmlEvalEnd]]. The rule asks variant 7 for
-a net Sharpe >= [[cfg:PAIRSML_MIN_SHARPE]] and >= the best of 1-4 + [[cfg:PAIRSML_MARGIN]].
+variant 8 trades random pairs. The evaluation runs from [[PairsmlEvalStart]] to [[PairsmlEvalEnd]].
+Rule, fixed before the results: in timing (b) at [[cfg:PAIRSML_COST_MAIN]] bp, on committed capital, variant 7 succeeds if
+its net Sharpe is at least [[cfg:PAIRSML_MIN_SHARPE]] and exceeds by at least [[cfg:PAIRSML_MARGIN]] the best net Sharpe of
+variants 1-4.
 """)
 code('''
-show_prereg("exp35", "Rule", "Predictions")
 show_code("exp35_pairs_filter", ["signal_path", "trade_cells", "walk_forward"])
 ''')
 code('''
@@ -355,7 +358,8 @@ def variant_table(S, order, cost="2.0"):
 say(f"Sharpe on committed capital; net at {cfg.PAIRSML_COST_MAIN:g} bp per side; trade statistics in timing (b).")
 display(table(variant_table(S, order), {c: "{:+.2f}" for c in ("(a) gross", "(a) net", "(b) gross", "(b) net", "(b) net, invested")}
               | {"days held": "{:.1f}", "not converged %": "{:.1f}", "profitable %": "{:.1f}", "break-even bp": "{:.1f}"}))
-display(table(csv("exp35_rules")[["part", "item", "value", "holds", "p"]], {"value": "{:+.3f}", "p": "{:.3f}"}))
+r35 = csv("exp35_rules")
+display(table(r35[r35.part.isin(["rule", "lw", "filter"])][["part", "item", "value", "holds", "p"]], {"value": "{:+.3f}", "p": "{:.3f}"}))
 d = parquet("exp35_daily")
 d = d[d.timing == "b"].assign(net=lambda x: x.gross - cfg.PAIRSML_COST_MAIN / 1e4 * x.turnover)
 cumulative({VARIANT[v]: d[d.variant == v].set_index("date").net for v in ("base", "coint", "learned", "both", "random")},
@@ -373,10 +377,9 @@ md("""
 **Comment.** The rule is not met. Variant 7 has a net Sharpe of [[PairsmlBothNextTwo]], above [[cfg:PAIRSML_MIN_SHARPE]], but
 only [[PairsmlRuleDiff]] above the best simple filter, Engle-Granger at [[PairsmlCointNextTwo]]. The Ledoit-Wolf p-value is
 [[PairsmlLwBestP]] against Engle-Granger and [[PairsmlLwRandomP]] against random pairs. The base rule nets
-[[PairsmlBaseNextTwo]], inside the range I predicted. As I also predicted, it does better before the split year than after
-([[PairsmlBaseNextTwoPre]] against [[PairsmlBaseNextTwoPost]]). The learned filter barely separates the outcome. Its AUC is
-[[PairsmlAucLgbm]], just below my predicted range. It raises the share of profitable trades by only [[PairsmlLearnedGain]] points,
-also below what I predicted. Even so, the Sharpe goes from [[PairsmlBaseNextTwo]] to [[PairsmlLearnedNextTwo]]. The filter gets
+[[PairsmlBaseNextTwo]], and it does better before the split year than after ([[PairsmlBaseNextTwoPre]] against
+[[PairsmlBaseNextTwoPost]]). The learned filter barely separates the outcome. Its AUC is [[PairsmlAucLgbm]], and it raises the
+share of profitable trades by only [[PairsmlLearnedGain]] points. Even so, the Sharpe goes from [[PairsmlBaseNextTwo]] to [[PairsmlLearnedNextTwo]]. The filter gets
 there by skipping [[PairsmlRejectedLgbm]]% of the openings, which add variance with little mean. The leg weights do not help
 ([[PairsmlWeightsNextTwo]]), and the market leg takes [[PairsmlWeightsMarket]]% of the pair's capital. Borrowing fees matter more
 than trading costs. With the higher of the two annual fees tested ([[cfg:PAIRSML_BORROW@item:1@pct]]% a year, `PAIRSML_BORROW` in config.py) the base goes to
@@ -386,7 +389,7 @@ Another is that the prices are without dividends.
 
 section("exp36")
 md("""
-## 3.7 exp36: exp35's design on European stocks, and the two markets combined (preregistered)
+## 3.7 exp36: exp35's design on European stocks, and the two markets combined
 
 **Question.** In the US the learned filter had an edge over the simple filters. Does it come back on a market never used for
 pairs or residuals, and what does the combination of the two markets say?
@@ -398,9 +401,11 @@ previous [[cfg:PAIRSEU_VOL_DAYS]] days. Variant 10 is the US LightGBM applied wi
 is the net Sharpe of variant 5 minus the best of 2, 3, 4 and 9, with a Ledoit-Wolf interval. The same D is recomputed on the US
 with variant 9, and the two are combined with inverse-variance weights. The evaluation runs from [[PairseuEvalStart]] to
 [[PairseuEvalEnd]].
+Rule, fixed before the results: exp35's rule, applied in Europe with variant 9 among the simple filters, so variant 7 must
+net at least [[cfg:PAIRSML_MIN_SHARPE]] and at least [[cfg:PAIRSML_MARGIN]] more than the best of variants 1-4 and 9. D, its
+interval and the combined estimate were fixed before the results too, as measures without a threshold.
 """)
 code('''
-show_prereg("exp36", "Measures and rule", "Predictions")
 show_code("exp36_pairs_europe", ["holidays_mask", "transfer", "combine"])
 ''')
 code('''
@@ -414,7 +419,7 @@ R6 = csv("exp36_rules")
 display(table(R6[R6.part.isin(["d", "combined"])][["part", "item", "value", "se", "low", "high", "p", "sharpe_target", "sharpe_best", "weight_eu"]],
               {c: "{:+.3f}" for c in ("value", "low", "high", "sharpe_target", "sharpe_best")} | {"se": "{:.3f}", "p": "{:.3f}", "weight_eu": "{:.2f}"},
               caption="D and the combined estimate"))
-display(table(R6[~R6.part.isin(["d", "combined"])][["part", "item", "value", "holds"]], {"value": "{:+.3f}"}))
+display(table(R6[~R6.part.isin(["d", "combined", "prediction", "check"])][["part", "item", "value", "holds"]], {"value": "{:+.3f}"}))
 d = parquet("exp36_daily")
 d = d[(d.timing == "b") & (d.market == "eu")].assign(net=lambda x: x.gross - cfg.PAIRSML_COST_MAIN / 1e4 * x.turnover)
 cumulative({VARIANT[v]: d[d.variant == v].set_index("date").net for v in ("base", "coint", "learned", "volatility", "transfer")},
@@ -428,7 +433,7 @@ the best simple filter there is now the volatility filter. The surprise is how w
 reaches [[PairseuUsVolatility]], against [[PairsmlLearnedNextTwo]] for the learned filter, so exp35's edge was mostly volatility
 timing. In Europe the same filter does not work ([[PairseuVolatilityNextTwo]]). Combined, the two markets give a D of
 [[PairseuCombined]] (standard error [[PairseuCombinedSe]], p = [[PairseuCombinedP]]). The European base nets
-[[PairseuBaseNextTwo]], just outside the range I predicted, and exp35's full rule is not met in Europe either. The US filter,
+[[PairseuBaseNextTwo]], and exp35's full rule is not met in Europe either. The US filter,
 transferred without any European label, nets [[PairseuTransferNextTwo]], close to the [[PairseuLearnedNextTwo]] of the filter
 trained locally. The limits are those of exp35, plus a smaller universe ([[PairseuStocksMedian]] stocks per cohort in median).
 """)

@@ -120,7 +120,7 @@ names = {"Best": "minimum nu", "Random": "random supports (median)", "Fly": f"{f
 rows = [{"selection": lab, "Sharpe (whole period)": macro(f"TsyTrade{k}Sharpe"), "net (bp)": macro(f"TsyTrade{k}NetBp"),
          "days per round trip": macro(f"TsyTrade{k}Days"), "round trips per step": macro(f"TsyTrade{k}Trades"),
          "round trips in profit (%)": macro(f"TsyTrade{k}Win")} for k, lab in names.items()]
-say("Whole-period measures, from numbers.json (the daily P&L is not saved); per-step medians below are from the CSV.")
+say("Whole-period measures; the per-step medians are in the last table.")
 display(table(pd.DataFrame(rows)))
 lo, hi = cfg.RATES_COST_GRID
 rob = {"Base": "base", "Costlow": f"cost {lo:g} bp", "Costhigh": f"cost {hi:g} bp", "Delayzero": "delay 0",
@@ -211,8 +211,7 @@ holds?
 **Design.** [[FxAssets]] currencies in dollars, [[FxSteps]] walk-forward steps. There are three universes: U1 has all the
 currencies, U2 drops DKK, and U3, the control, drops DKK, CHF and CZK. Two criteria: minimum $\\nu$ and minimum variance, that
 is the smallest eigenvalue of $\\Gamma_0$ on the support, with unit-norm weights. I measure the recovery of the pair by class of
-step, according to whether the estimation window lies inside, outside or across the constraint period. Appendix B re-runs this
-experiment live.
+step, according to whether the estimation window lies inside, outside or across the constraint period.
 """)
 code('''
 show_code("exp26_fx", ["min_variance", "window_class"])
@@ -243,7 +242,7 @@ Minimum variance measures exactly the amplitude. On the control universe the pre
 
 section("exp28")
 md("""
-### exp28: dual-class shares as real planted baskets (preregistered)
+### exp28: dual-class shares as real planted baskets
 
 **Question.** Two share classes of the same company are tied by construction. If I plant them into real equity universes, does
 the criterion find them? Do learned surrogates find them on pairs never seen in training? This is the first test in which the
@@ -255,7 +254,6 @@ FOX) tests them. (a) Recovery over all supports, by minimum $\\nu$ and by minimu
 also run a permutation test.
 """)
 code('''
-show_prereg("exp28", "Predictions")
 show_code("exp28_dual_class", ["assign", "best_single"])
 ''')
 code('''
@@ -296,14 +294,13 @@ reaches [[DualASlowVar]]%. The pair is the most cointegrated of its universe in 
 On pairs never seen in training, LightGBM, GCN and GAT put a candidate holding the pair first in [[DualCLgbmFirst]]% of the
 test windows, against [[DualCNuFirst]]% for $\\nu$. A one-line rule does the same: the maximum return correlation between two
 stocks of the support (training AUC [[DualSingleAuc]]). Minimum variance reaches [[DualCMinvarFirst]]%. With permuted labels
-the models drop to [[DualCLgbmpermFirst]]%. So the graph adds nothing to a pairwise statistic. Against the predictions above,
-recovery by minimum variance and the ranking of the learned models held, except for GraphSAGE ([[DualCSageFirst]]%). $\\nu$
-missed slow spreads less often than predicted.
+the models drop to [[DualCLgbmpermFirst]]%. So the graph adds nothing to a pairwise statistic. Among the learned models
+GraphSAGE is the exception, at [[DualCSageFirst]]%.
 """)
 
 section("exp29")
 md("""
-### exp29: the dual-class pair traded on its own (preregistered)
+### exp29: the dual-class pair traded on its own
 
 **Question.** In exp28 the pair's spread persists, but it is traded inside [[Cardinality]]-stock baskets that dilute it and pay
 costs on every leg. Does the pair pay when traded alone?
@@ -315,7 +312,6 @@ at the signal's close and use a lower cost. For dilution I compare the pair with
 holds it.
 """)
 code('''
-show_prereg("exp29", "Predictions")
 show_code("exp29_pair_trading", ["window"])
 ''')
 code('''

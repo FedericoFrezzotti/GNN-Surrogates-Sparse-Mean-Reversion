@@ -70,8 +70,7 @@ section("exp13")
 md("""
 ### exp13: robustness of the simulator results
 
-**Question.** Four checks on exp05 and exp11, run as independent parts. They write no macros, and their results are only
-in `results/exp13_*.csv`.
+**Question.** Four checks on exp05 and exp11, run as independent parts.
 **Design.** E calibrates the split-half reliability test of exp11 on simulated AR(1) baskets with known, heterogeneous
 half-lives. B measures the same split-half stability on the [[cfg:DATASET_TOP]] best supports by $\\nu$ instead of random
 ones. A runs the planted grid of exp05 over universe size $N$, estimation window and half-life. D repeats exp03 with
@@ -116,6 +115,5 @@ arbitrage, it would see a clear correlation between the halves, growing with the
 almost none, and the data of exp11 behave like this last case. In B, the best supports by $\\nu$ are as unstable as random
 ones, and they are where a selection would look. In A the recovery threshold moves with $N/T$. In the simulator, where the
 planted basket lasts the whole window, longer estimation windows recover slower baskets; exp15 checks this on real data.
-In D, executing at the signal's close does not change the comparison of exp03. All the numbers are in the tables above,
-computed from the CSVs, because exp13 writes no macro.
+In D, executing at the signal's close does not change the comparison of exp03.
 """)

@@ -1,15 +1,15 @@
 section("posthoc")
 md("""
-## 3.12 Post hoc analyses of 26 October (post hoc, not preregistered)
+## 3.12 Post hoc analyses of 26 October
 
-**Post hoc, not preregistered; they do not change any preregistered outcome.** These are two secondary analyses, which I decided
-after the results of exp33, exp34 and exp40 were known. I committed their plan alone, before computing any of the statistics: the
-comparisons, the tests, the Holm families and the threshold [[mod:posthoc_2026_10_26.ALPHA]]. Nothing was trained or run again.
-The inputs are the daily series and caches those experiments saved.
+**Post hoc: they do not change the outcome of any rule.** These are two secondary analyses, which I decided after the results
+of exp33, exp34 and exp40 were known. Before computing any of the statistics I fixed the comparisons, the tests, the Holm
+families and the threshold [[mod:posthoc_2026_10_26.ALPHA]]. Nothing was trained or run again: the inputs are the daily series
+of those experiments.
 **A1. The network against the classical OU model.** On exp34's test years ([[CostTestStart]] to [[CostTestEnd]]) I compare two
 strategies, both chosen on the earlier years. One is the CNN+Transformer trained with costs (smoothing $\\lambda$ =
 [[CostCnnwithLambda]]). The other is OU+threshold with its no-trade band ($k$ = [[CostOuBand]]). I use timings (a) and (b), and returns both gross and net of
-[[cfg:COST_RULE_BP]] bp per side (exp34's preregistered cost). On exp33's years ([[ReplStart]] to [[ReplEnd]]) I compare the
+[[cfg:COST_RULE_BP]] bp per side (the cost of exp34's rule). On exp33's years ([[ReplStart]] to [[ReplEnd]]) I compare the
 CNN+Transformer with OU in the timing with one day of delay, gross. The paper's timing on those years is exp33's R1, so I show it
 only as a reference. The test is exp32's Ledoit-Wolf HAC test on the difference of the Sharpe ratios, the one exp33 and exp34
 used. I run it per seed and on the mean of the seeds' daily returns. The [[PosthocAoneComparisons]] comparisons form one Holm
@@ -20,8 +20,6 @@ I compare L1 (LightGBM) and L2 (GraphSAGE) with C1 (Ledoit-Wolf pre-selection), 
 comparisons form one Holm family. SA on the whole universe (C5g, C5r) is already in exp40's rule, so I do not repeat it.
 """)
 code('''
-print(git("log", "--format=%h %ad %s", "--date=format:%Y-%m-%d %H:%M", "--", "results/posthoc_2026-10-26.md"))
-print((cfg.RESULTS / "posthoc_2026-10-26.md").read_text(encoding="utf-8"))
 show_code("posthoc_2026_10_26", ["lw", "a1", "a2"])
 ''')
 code('''

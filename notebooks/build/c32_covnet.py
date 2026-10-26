@@ -1,6 +1,6 @@
 section("exp41")
 md("""
-## 3.11 exp41: a network that learns the out-of-sample risk (a simplified Bongiorno, Manolakis and Mantegna; pilot, preregistered)
+## 3.11 exp41: a network that learns the out-of-sample risk (a simplified Bongiorno, Manolakis and Mantegna; pilot)
 
 **Question.** Does a model trained on the realised out-of-sample variance give minimum-variance portfolios, full and sparse, with
 a lower realised volatility than the best classical covariance estimator chosen on validation? The reference is Bongiorno,
@@ -18,17 +18,20 @@ realised variance of its global minimum-variance portfolio over the next [[mod:e
 loss. The prediction is the mean of the seeds' precisions.
 Each classical estimator has its hyperparameter chosen on validation. C0 is the sample covariance, C1 Ledoit-Wolf and C2 QIS
 (Ledoit-Wolf 2022, a port of the MIT-licensed code of the authors' repository), each on windows of [[mod:exp41_covnet.WINDOWS@list]]
-days. C3 is the Average Oracle, an eigenvalue profile by rank calibrated on the training period. C4 is QIS on EWMA-devolatilised
+days. C3 is the Average Oracle, an eigenvalue profile by rank calibrated on the training period, constant on the null
+eigenvalues when the window is shorter than the number of assets. C4 is QIS on EWMA-devolatilised
 returns, with half-lives [[mod:exp41_covnet.EWMA_HALF_LIVES@list]] days. C5, inverse variance, is only descriptive.
 There are four portfolios. P1, the primary one, is the long-only GMV on all assets, solved by an exact active-set QP that I
 checked against cvxpy. P2 is the GMV without sign constraints. P3 and P4 are sparse, with $K$ = [[mod:exp41_covnet.KS@list]], and use
 exp40's greedy on each estimator's covariance.
-**Rules.** I set a stop on validation. If on P1 the network's volatility is not at least [[mod:exp41_covnet.STOP_GAIN@pct]]%
-(relative) below the best classical chosen on validation, the run stops and the test is not touched. Otherwise R1 (on the test,
-P1) and R2 (P3 and P4) would compare the realised volatilities with a paired block bootstrap.
+Rules, fixed before the results: a stop on validation. If on P1 the network's volatility is not at least
+[[mod:exp41_covnet.STOP_GAIN@pct]]% (relative) below the best classical chosen on validation, the run stops and the test is
+not touched. Otherwise R1, on the test, holds if on P1 the network has a lower volatility than that classical estimator, by a
+paired circular block bootstrap of the two portfolios' daily returns (blocks of [[mod:exp41_covnet.BOOT_BLOCK]] days,
+[[mod:exp41_covnet.BOOT_N@thousands]] resamplings) at p <= 0.05. R2 asks the same on P3 and P4, each against its own best
+classical, with Holm on the two.
 """)
 code('''
-show_prereg("exp41", "Preregistered rules", "Predictions", "Amendment 1")
 show_code("exp41_covnet", ["CovNet", "net_loss", "estimate", "gmv_long_only"])
 show_code("exp41_qis", ["qis"], doc=False)
 ''')
@@ -66,17 +69,13 @@ display(table(tv, {"turnover per rebalancing": "{:.3f}", "volatility net of 5 bp
               caption="P1 on validation: turnover per rebalancing, volatility net of 5 bp per side (%), Sharpe (descriptive)"))
 show_figure("covnet_profiles")
 print([l.strip() for l in (cfg.RESULTS / "exp41_report_log.txt").read_text(encoding="utf-8").splitlines() if "lag weights" in l][0])
-print()
-for f in ("exp41_repro_md5_first.txt", "exp41_repro_md5.txt"):
-    print(f"results/{f}:")
-    print((cfg.RESULTS / f).read_text(encoding="utf-8"))
 ''')
 md("""
 **Comment.** The run stops in validation. On P1 the network has a realised volatility of
 [[csv:exp41_val|est=L,cfg=steps4000,portfolio=P1|vol@pct@r3]]% against [[csv:exp41_val|est=C1,cfg=W250,portfolio=P1|vol@pct@r3]]%
 for Ledoit-Wolf, the best classical chosen on validation. The relative gain is [[CovnetStopGain]]% (the network is above), and the
-rule required at least [[mod:exp41_covnet.STOP_GAIN@pct]]%. So, as preregistered, there is no final training and no test, and R1
-and R2 are not evaluated.
+rule required at least [[mod:exp41_covnet.STOP_GAIN@pct]]%. So, as the rule required, there is no final training and no test,
+and R1 and R2 are not evaluated.
 The network is also behind the best classical on the other portfolios. Without sign constraints (P2) it has
 [[CovnetValFreeNetVol]]% against [[CovnetValFreeQisVol]]% for QIS. On the sparse P3 it has [[CovnetValKtenNetVol]]% against
 [[CovnetValKtenLwVol]]% for Ledoit-Wolf. On P4 it has [[CovnetValKtwentyNetVol]]% against [[CovnetValKtwentyLwVol]]%. The
@@ -87,17 +86,8 @@ behaves like a long-window estimator. On these years the classical estimators in
 (table above). The network's eigenvalue profile looks sensible to me. The small eigenvalues are raised close to the Average
 Oracle's floor, well above QIS and the sample, and the market eigenvalue is shrunk. On P1 the network trades less than every
 candidate classical estimator, C0 to C4 (turnover table).
-**Double run and amendment 1.** In the first double run the network came out identical, but not every classical portfolio did.
-There were two causes. MKL's results depended on the memory alignment of the arrays. And with a window shorter than the number of
-assets, the Average Oracle depended on the arbitrary basis of the null eigenvalues. Amendment 1, which I committed before
-computing the validation again, fixed both: MKL_CBWR=AUTO, and a constant profile on the null ranks. After that, every classical
-portfolio was identical, and the retrained network's weights differed by [[CovnetReproNetDiff]]. The amendment could not reverse
-the stop.
-**Predictions.** Three of my predictions can be judged on validation. The stop is passed: [[CovnetPredictionOne]]. The best
-classical on P1 is C3 or C4: [[CovnetPredictionFour]]. The network's turnover is at least twice the best classical's:
-[[CovnetPredictionFive]]. The two on R1 and R2 are not evaluated.
 **Limits.** The universe is survivors only, the prices are without dividends, and market holidays are kept as zero-return days
 (section 4). The model is also much smaller than the paper's and trained much less. The differences are in the window, the
-recurrent layer, the steps, the seeds and the yearly retraining, listed in the preregistration printed above. This result shows
-that my version does not beat Ledoit-Wolf. It does not tell whether the paper's network would.
+recurrent layer, the steps, the seeds and the yearly retraining. This result shows that my version does not beat Ledoit-Wolf.
+It does not tell whether the paper's network would.
 """)

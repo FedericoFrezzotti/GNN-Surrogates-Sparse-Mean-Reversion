@@ -34,8 +34,8 @@ selected basket earns no more than a random one (exp22, exp23, exp26, exp29).
 **2. Learned against the classical reference model in statistical arbitrage (exp33-exp34 and A1).** With the literature's
 execution the CNN+Transformer beats the OU model and the best simple rule. In that execution the weights are decided at $t-1$ for
 the return of $t$, there are no costs, and the period runs from [[ReplStart]] to [[ReplEnd]]. The mean of the three seeds' gross
-Sharpe ratios is [[ReplCnnPaperSharpe]], against [[ReplOuPaperSharpe]] for OU, a difference of [[ReplROneDiff]] (exp33's
-preregistered R1). The seed-averaged portfolio has a gross Sharpe ratio of [[PosthocAoneReplPaperGrossMeanSharpe]]. It is ahead of
+Sharpe ratios is [[ReplCnnPaperSharpe]], against [[ReplOuPaperSharpe]] for OU, a difference of [[ReplROneDiff]] (exp33's R1,
+fixed before the results). The seed-averaged portfolio has a gross Sharpe ratio of [[PosthocAoneReplPaperGrossMeanSharpe]]. It is ahead of
 OU ([[ReplOuPaperSharpe]]) by [[PosthocAoneReplPaperGrossMeanDiff]], with a Ledoit-Wolf p [[PosthocAoneReplPaperGrossMeanP]]. Its
 lead over the 20-day reversal ([[ReplRevtwentyPaperSharpe]]) is [[ReplLwRulePaperMeanDiff]] (p [[ReplLwRulePaperMeanP]]). With one
 more day of delay the seeds' mean Sharpe falls to [[ReplCnnDelaySharpe]]. The seed-averaged portfolio, at
@@ -54,7 +54,7 @@ With the paper's cost of the short side the seeds' mean net Sharpe falls to [[Co
 
 **3. Surrogate-guided search (exp30, exp38-exp40 and A2).**
 
-- **(a) The graph against LightGBM.** The preregistered S2 holds. On the spread, at
+- **(a) The graph against LightGBM.** S2, fixed before the results, holds. On the spread, at
   [[mod:exp38_guided_search.BUDGETS@first@thousands]] evaluations, the GraphSAGE filter has a lower regret than the LightGBM filter
   (median difference [[SearchStwoSpreadDiff]], Holm p = [[SearchStwoSpreadP]]). GraphSAGE is lower in
   [[csv:exp38_guided_search|part=s2,obj=spread|sage_better]] windows and LightGBM

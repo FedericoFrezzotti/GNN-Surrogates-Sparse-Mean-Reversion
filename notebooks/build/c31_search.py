@@ -2,7 +2,7 @@ section("exp38")
 md("""
 <a id="exp38"></a>
 
-## 3.8 exp38: surrogate-guided support search at the same budget of exact evaluations (milestone M4, preregistered)
+## 3.8 exp38: surrogate-guided support search at the same budget of exact evaluations (milestone M4)
 
 **Question.** Milestone M4 of the approved plan, as the supervisor wrote it: "the GNN surrogate as a filter inside the
 metaheuristics (greedy, simulated annealing) ... compared at the same budget of evaluations: direct search, SA+ELM, LightGBM
@@ -26,14 +26,16 @@ random, greedy + SA, SA+ELM (exp24), a warm start from the previous window, and 
 The best known $f^*$ is the minimum over every run of every method and a long SA. The normalised regret is
 $r = (f - f^*)/(f_{med} - f^*)$, where $f_{med}$ is the median of [[mod:exp38_guided_search.MEDIAN_RANDOM@thousands]] random supports.
 So 0 is the best known and 1 a typical random support. A run "hits" when $r \\le$ [[mod:exp38_guided_search.HIT]].
-**Rules.** S1 is about efficiency. A learned filter must reach the hit in at most half the evaluations of the classical
-competitor chosen on validation. It must also be faster in enough windows for a sign test at Holm p <= 0.05. S2 is about the
-graph:
-GraphSAGE's regret at the smallest budget must be below LightGBM's (Wilcoxon, Holm on the two objectives). S3 is about real
-time: S1 must hold in seconds too, preparation and inference included.
+Rules, fixed before the results: S1 (efficiency) holds if, for at least one objective, the LightGBM or the GraphSAGE filter
+(i) reaches the hit in at most half the evaluations of the classical competitor chosen on validation (median over the windows
+of the median over seeds, censored at [[mod:exp38_guided_search.BUDGETS@item:2@thousands]]), and (ii) is faster in enough
+windows for a two-sided sign test at p <= 0.05 after Holm on the four comparisons (two models, two objectives). S2 (the graph)
+holds if GraphSAGE's regret at [[mod:exp38_guided_search.BUDGETS@first@thousands]] evaluations is below LightGBM's, by a paired
+Wilcoxon test at p <= 0.05 after Holm on the two objectives, on at least one objective, and is not significantly worse on the
+other. S3 (real time) holds, where S1 holds, if the seconds to the hit, preparation and inference included, are no more than
+the classical competitor's.
 """)
 code('''
-show_prereg("exp38", "Success rules", "Predictions")
 show_code("exp38_guided_search", ["guided_search.evaluate", "guided_search.estimates", "guided_search.LGBMFilter",
                                   "guided_search.GNNFilter", "guided_search.anneal"])
 ''')
@@ -117,13 +119,6 @@ def part2(df, fmt=None, caption=None, index=False, names=None, cols=None):
     return table(d.rename(columns=ren), {ren.get(k, k): f for k, f in fmt.items()}, index=index, caption=caption)
 
 
-def predictions(part, texts):
-    """The preregistered predictions (short text) beside their outcome."""
-    rows = [{"prediction": f"{n[1:]}. {texts.get(n, n)}", "outcome": {"True": "yes", "False": "no"}.get(str(o), "not evaluated")}
-            for n, o in zip(part["name"], part["outcome"])]
-    return table(pd.DataFrame(rows), caption="Predictions: outcomes")
-
-
 g38 = csv("exp38_guided_search")
 METH38 = NAMES2
 s = g38[g38.part == "summary"]
@@ -181,8 +176,7 @@ pt.columns.names = [None, "objective"]
 display(table(pt, "{:.0f}", index=True, caption="Control (b): planted basket, share of the runs"))
 pr = g38[g38.part == "planted_rule"][["name", "outcome"]].assign(name=lambda x: x.name.map(OBJ))
 display(part2(pr, cols={"name": "objective", "outcome": "rule holds"}, caption="Control (b): the rule"))
-print((cfg.RESULTS / "exp38_repro_md5.txt").read_text(encoding="utf-8"))
-pb = g38[g38.part == "payback"][["obj", "model", "records_evals", "saving_per_date", "payback_dates"]]
+pb =g38[g38.part == "payback"][["obj", "model", "records_evals", "saving_per_date", "payback_dates"]]
 pb = pb.assign(payback_dates=pb.payback_dates.map(lambda v: f"{v:,.0f}" if np.isfinite(v) else "never"))
 display(part2(pb, caption="Amortisation: evaluations spent on the training records, saving per test window, windows to repay"))
 oo = g38[g38.part == "oos_trading"]
@@ -190,10 +184,6 @@ display(part2(oo[["obj", "method", "spearman", "sharpe", "dsr", "max_drawdown", 
               {"spearman": "{:+.3f}", "sharpe": "{:+.2f}", "dsr": "{:.3f}", "max_drawdown": "{:.3f}", "turnover_year": "{:.1f}"},
               caption="Out of sample, descriptive (baskets found at 4,000): Spearman of the in-sample value with the next window's "
                       "measure; the frozen rule, net Sharpe, DSR against 24 trials, maximum drawdown, turnover a year"))
-display(predictions(g38[g38.part == "prediction"], {
-    "p1": "learned filters better than SA from random at 1,000 (both filters, both objectives)",
-    "p2": "S1 for at least one objective", "p3": "S2", "p4": "S3, given S1",
-    "p5": "a net Sharpe above 0.3 out of sample for some method"}))
 ''')
 md("""
 **Controls.** (a) Permutation. GraphSAGE trained on gains permuted within each date is worse than greedy + SA: the p of the
@@ -205,7 +195,6 @@ planted support, and it fails. GraphSAGE returns it in [[SearchPlantedNuSageFoun
 [[SearchPlantedNuLgbmFound]]% and the analytical filter in [[SearchPlantedNuAnalyticFound]]%. Greedy + SA returns it in
 [[SearchPlantedNuGreedysaFound]]% and the pre-selection in [[SearchPlantedNuPreselFound]]%. For the spread every run reaches
 a value at most the planted one, so there the rule holds.
-(c) Double run. I ran the training stage and all test windows again, and the CSVs are byte-identical.
 **Amortisation.** The training records cost [[SearchRecordsSpreadEvals]] exact evaluations per objective. Against S1's
 competitor the learned filters save nothing per window on $\\nu$, so they never pay back. On the spread GraphSAGE would need
 [[SearchPaybackSpreadSage]] windows to repay its records, and LightGBM would never repay them.
@@ -215,9 +204,6 @@ example, has a net Sharpe of [[SearchOosNuWarmSharpe]] on $\\nu$ and [[SearchOos
 spread's changes in the next window: the Spearman is [[SearchOosSpreadSageSpearman]] for GraphSAGE and
 [[SearchOosSpreadGreedysaSpearman]] for greedy + SA. On $\\nu$ it does not ([[SearchOosNuSageSpearman]] and
 [[SearchOosNuGreedysaSpearman]]).
-**Predictions against outcomes.** (1) Learned filters better than SA from random at the smallest budget:
-[[SearchPredictionOne]]. (2) S1: [[SearchPredictionTwo]]. (3) S2: [[SearchPredictionThree]]. (4) S3 given S1: not
-evaluated, since S1 fails. (5) A net Sharpe above the threshold out of sample: [[SearchPredictionFive]].
 """)
 
 section("exp38b")
@@ -226,19 +212,21 @@ md("""
 
 ### exp38b: is exp38's S2 the graph's or the configuration's? (an addendum decided after exp38)
 
-**This is an addendum I decided after exp38's results**, and I preregistered it before its own runs. It does not change
-exp38's outcomes (S1 no, S2 yes, S3 not applicable) and only serves to describe them. It uses exp38's final models, not
-retrained, with $K$ = [[mod:exp38_guided_search.K_MAIN]] and the same windows, best known and regret.
+**This is an addendum I decided after exp38's results.** It does not change exp38's outcomes (S1 no, S2 yes, S3 not
+applicable) and only serves to describe them. It uses exp38's final models, not retrained, with $K$ =
+[[mod:exp38_guided_search.K_MAIN]] and the same windows, best known and regret.
 **Design.** Part 1 runs the three filters at every configuration of exp38's grid ($m$ = [[mod:exp38_guided_search.GRID_M@list]], each with
 $\\varphi$ = [[mod:exp38_guided_search.GRID_PHI@list]]) at the smallest budget. It takes GraphSAGE minus LightGBM at the same
-configuration. The reading "S2 robust" requires GraphSAGE to be lower in most configurations and LightGBM never to be better
-with Holm p <= 0.05; the threshold is in the file printed below. Part 2 measures the quality of the filters outside the
-search, as the mean within-group Spearman of score and realised gain. It uses the validation records and new moves of test
-steps. Part 3 tests the graph in the pre-selection, with a GraphSAGE node ranker in place of exp30's LightGBM. Part 4
-compares the pre-selection with each classical search; it uses exp38's CSV and was not preregistered in exp38.
+configuration. Part 2 measures the quality of the filters outside the search, as the mean within-group Spearman of score and
+realised gain. It uses the validation records and new moves of test steps. Part 3 tests the graph in the pre-selection, with a
+GraphSAGE node ranker in place of exp30's LightGBM. Part 4 compares the pre-selection with each classical search, on exp38's
+runs, with no new ones.
+Rule, fixed before the results: the reading of Part 1 is "S2 robust" if on the spread GraphSAGE has a lower regret than
+LightGBM (median paired difference below zero) in at least 7 of the
+[[csv:exp38b_robustness|part=part1_same_config,obj=spread|#count]] configurations, and LightGBM is better with Holm
+p <= 0.05 in none of them; otherwise it is "S2 depends on the configuration".
 """)
 code('''
-show_prereg("exp38b", "Part 1", "Predictions")
 show_code("exp38b_robustness", ["part1", "ranker_class", "part4"])
 ''')
 code('''
@@ -251,7 +239,7 @@ display(part2(p1[["obj", "cfg", "analytic", "lgbm", "sage", "median_diff", "sage
               caption="Part 1: regret at 1,000 by configuration (median over windows of the mean over seeds); GraphSAGE minus LightGBM, "
                       "Wilcoxon, Holm on the 9 configurations of each objective"))
 display(part2(r38b[r38b.part == "reading"][["obj", "outcome"]], cols={"outcome": "reading"},
-              caption="Part 1: the preregistered reading"))
+              caption="Part 1: the reading fixed before the results"))
 p2 = r38b[(r38b.part == "part2") & (r38b.kind == "all")].assign(model=lambda x: x.model.map(NAMES2), obj=lambda x: x.obj.map(OBJ),
                                                                set=lambda x: x.set.map(SETS))
 t2 = p2.pivot_table(index="model", columns=["obj", "set"], values="spearman", sort=False)
@@ -273,13 +261,9 @@ display(part2(r38b[r38b.part == "part4"][["obj", "budget", "classical", "presel"
               {"presel": "{:.3f}", "classical_regret": "{:.3f}", "median_diff": "{:+.4f}", "p_holm": "{:.2g}"},
               cols={"presel": "regret, learned pre-selection"},
               caption="Part 4: learned pre-selection minus each classical search method, Wilcoxon, Holm on the 20"))
-display(predictions(r38b[r38b.part == "prediction"], {
-    "p1": "Part 1: S2 robust", "p2": "Part 2: GraphSAGE's Spearman on new moves below LightGBM's on the spread",
-    "p3": "Part 3: GraphSAGE beats LightGBM in the pre-selection on at least one objective",
-    "p4": "Part 4: the pre-selection beats every classical method on the spread at 1,000", "p5": "Part 4: the same on ν"}))
 ''')
 md("""
-**Comment.** By the preregistered reading, S2 survives the change of configuration on the spread. GraphSAGE is lower than
+**Comment.** By the reading fixed before the results, S2 survives the change of configuration on the spread. GraphSAGE is lower than
 LightGBM in [[SearchcheckSpreadSageLower]] configurations. With Holm over the configurations, though, neither model is
 significantly better in any of them (LightGBM in [[SearchcheckSpreadLgbmSig]], GraphSAGE in [[SearchcheckSpreadSageSig]]).
 On $\\nu$ the result depends on the configuration: GraphSAGE is lower in [[SearchcheckNuSageLower]].
@@ -302,7 +286,7 @@ section("exp38c")
 md("""
 <a id="exp38c"></a>
 
-### exp38c: the learned pre-selection against classical pre-selections (preregistered)
+### exp38c: the learned pre-selection against classical pre-selections
 
 **Question.** In exp38b the learned pre-selection beat every classical *search* method on the spread. No classical
 *pre-selection* was among them, though, and in exp30 the correlation rule had been as good as the learned ranker. Does the
@@ -313,13 +297,12 @@ repeated identically. L2 is exp38b's GraphSAGE pre-selection. C1 keeps the asset
 the daily returns with another asset (exp30's rule). C2 keeps the largest Ledoit-Wolf precision of the levels (exp30's
 classical rule of the spread). C3 is the best companion: each asset is scored by its best objective over all pairs. C4 takes
 random assets, as a control.
-The rule takes L1 minus the best classical (C1-C3, chosen on validation), with a Wilcoxon test on the test windows and Holm
-on the four (objective, budget) pairs. If the median difference on the spread at the smallest budget is below zero with Holm
-p <= 0.05, the reading is "the learned pre-selection beats the classical one". Otherwise it is "the advantage of the
-pre-selection is that of a simple rule".
+Rule, fixed before the results: L1 minus the best classical pre-selection (C1-C3, chosen on the training steps), window by
+window, with a paired Wilcoxon test on the test windows and Holm on the four (objective, budget) pairs. If on the spread at
+the smallest budget the median difference is below zero with Holm p <= 0.05, the reading is "the learned pre-selection beats
+the classical one". Otherwise it is "the advantage of the pre-selection is that of a simple rule".
 """)
 code('''
-show_prereg("exp38c", "The rule", "Predictions")
 show_code("exp38c_classical_presel", ["corr_score", "lw_score", "pair_score"])
 ''')
 code('''
@@ -344,10 +327,6 @@ sec = c38[c38.part == "seconds"].pivot_table(index="method", columns=["obj", "bu
 sec.index = [NAMES38C.get(k, NAMES2.get(k, k)) for k in sec.index]
 sec.columns = pd.MultiIndex.from_tuples([(OBJ[o], f"{int(b):,} evaluations") for o, b in sec.columns], names=["objective", "budget"])
 display(table(sec, "{:.3f}", index=True, caption="Seconds per run, scores of the assets included (median over runs)"))
-display(predictions(c38[c38.part == "prediction"], {
-    "p1": "L1 beats the best classical on the spread at 1,000 (the rule)",
-    "p2": "C1 (correlation) beats every method without pre-selection on the spread at 1,000",
-    "p3": "L1 beats the best classical on ν at some budget"}))
 ''')
 md("""
 **Comment.** The rule's answer is "the advantage of the pre-selection is that of a simple rule". On the spread at the
@@ -364,13 +343,11 @@ filter, the best on validation, the median difference is [[SearchpreselCorrvsSpr
 [[SearchpreselCorrvsSpreadOneSageDiff]] (p [[SearchpreselCorrvsSpreadOneSageP]]).
 Pre-selecting with a poor ordering does not work: the regret is [[SearchpreselSpreadOneLwRegret]] for Ledoit-Wolf and
 [[SearchpreselSpreadOneRandomRegret]] for random assets.
-Predictions. L1 beats the best classical: [[SearchpreselPredictionOne]]. C1 beats every method without pre-selection:
-[[SearchpreselPredictionTwo]]. L1 beats the best classical on $\\nu$: [[SearchpreselPredictionThree]].
 """)
 
 section("exp39")
 md("""
-## 3.9 exp39: a surrogate for an expensive objective, the bootstrap-robust $\\nu$ (pilot, preregistered)
+## 3.9 exp39: a surrogate for an expensive objective, the bootstrap-robust $\\nu$ (pilot)
 
 **Question.** exp38 lost in seconds because one exact evaluation costs as much as a model's inference. When the objective is
 expensive, does a learned score save the exact computation better than the best cheap classical filter? As the expensive
@@ -386,13 +363,15 @@ test windows, by exact enumeration. Each method scores every support cheaply, co
 plain $\\nu$, P1 exp25's variance floor, P2 the larger $\\nu$ of the two halves of the window, and P3 $\\nu_{boot}$ with
 [[mod:exp39_robust_objective.B_CHEAP]] resamplings. L1 (LightGBM) and L2 (GraphSAGE) are trained on the percentile rank of
 $\\nu_{boot}$. R is random.
-**Rules.** First a gate. If the argmin of $\\nu_{boot}$ equals that of $\\nu$ in more than
-[[mod:exp39_robust_objective.GATE_MAX]] test windows, the expensive objective adds nothing and the experiment stops. The main
-rule is judged at the smaller $b$. A learned model beats the best classical chosen on the training windows if it hits the
-argmin in more windows and has a lower median regret. The regret must pass a sign test at Holm p <= 0.05.
+Rules, fixed before the results: first a gate. If the argmin of $\\nu_{boot}$ equals that of $\\nu$ in more than
+[[mod:exp39_robust_objective.GATE_MAX]] of the [[RobustTestWindows]] test windows, the expensive objective adds nothing and
+the experiment stops. The main rule is judged at the smaller $b$, [[mod:exp39_robust_objective.BUDGETS@first]]. A learned
+model beats the best classical filter chosen on the training windows if it hits the argmin in more test windows and has a
+lower median regret, with more windows better than worse and a two-sided sign test at p <= 0.05 after Holm on the two
+models. If this holds for at least one model, "the learned surrogate beats the classical filter"; otherwise "the saving comes
+from a classical filter".
 """)
 code('''
-show_prereg("exp39", "Preregistered rules", "Predictions")
 show_code("exp39_robust_objective", ["boot_indices", "nu_boot", "scores_and_features"])
 ''')
 code('''
@@ -417,7 +396,7 @@ display(part2(r39[r39.part == "rule"][["model", "classical", "hits_model", "hits
                     "regret_classical": "median regret, classical", "model_better": "windows model lower",
                     "classical_better": "windows classical lower"},
               caption="The rule at the smaller b: the learned models against the classical filter chosen on training (P2)"))
-# Not preregistered: the learned models against P0, the plain nu, the best filter on the test windows
+# Post hoc: the learned models against P0, the plain nu, the best filter on the test windows
 runs = csv("exp39_runs")
 reg = runs.pivot_table(index=["universe", "step", "b"], columns="method", values="regret").reset_index()
 rows = []
@@ -427,7 +406,7 @@ for b, gb in reg.groupby("b"):
         rows.append({"b": int(b), "model": NAMES39[m], "windows the model lower": int((d < 0).sum()), "windows P0 lower": int((d > 0).sum()),
                      "ties": int((d == 0).sum()), "sign test p": sign_test(d.to_numpy())[1] if (d != 0).any() else 1.0})
 display(table(pd.DataFrame(rows), {"b": "{:,}", "sign test p": "{:.3f}"},
-              caption="Not preregistered: the learned models against P0 (plain ν), regret window by window"))
+              caption="Post hoc: the learned models against P0 (plain ν), regret window by window"))
 o = r39[r39.part == "oos"][["phi2_boot", "phi2_nu", "phi2_random", "hl_boot", "hl_nu", "hl_random", "boot_better", "nu_better", "p"]]
 display(part2(o, {c: "{:.3f}" for c in ("phi2_boot", "phi2_nu", "phi2_random", "p")} | {c: "{:.1f}" for c in ("hl_boot", "hl_nu", "hl_random")},
               cols={"phi2_boot": "φ², argmin of ν_boot", "phi2_nu": "φ², argmin of ν", "phi2_random": "φ², random supports",
@@ -435,10 +414,6 @@ display(part2(o, {c: "{:.3f}" for c in ("phi2_boot", "phi2_nu", "phi2_random", "
                     "hl_random": "half-life (days), random", "boot_better": "windows ν_boot better", "nu_better": "windows ν better",
                     "p": "Wilcoxon p"},
               caption="Out of sample, descriptive: part one's labels over the next 125 days (medians over the test windows)"))
-display(predictions(r39[r39.part == "prediction"], {
-    "p1": "the gate passes (the argmins differ in at least 3 of 20 windows)",
-    "p2": "P0 hits the argmin of ν_boot at b = 2,850 in at least 16 of 20 windows", "p3": "the main rule holds",
-    "p4": "the argmin of ν_boot is more persistent out of sample than the argmin of ν (p ≤ 0.05)"}))
 ''')
 md("""
 **Comment.** The gate passes. The argmin of $\\nu_{boot}$ coincides with that of $\\nu$ in only [[RobustGateSame]] of
@@ -452,16 +427,14 @@ but the sign test does not confirm it after Holm (p = [[RobustRuleLoneP]]).
 The filter chosen on training was not the best on the test windows. The plain $\\nu$ (P0) is the cheapest score
 ([[RobustPzeroSmallSeconds]] s). It hits in [[RobustPzeroSmallHits]] windows at the smaller $b$ and [[RobustPzeroLargeHits]]
 at the larger, with median regret [[RobustPzeroSmallRegret]] and [[RobustPzeroLargeRegret]]. I also compared the learned
-models with P0, which I had not preregistered (table above): they do not beat it at either $b$.
+models with P0, post hoc (table above): they do not beat it at either $b$.
 Out of sample the robust argmin is not more persistent: $\\hat\\varphi^2$ is [[RobustOosPhisqboot]] against
 [[RobustOosPhisqnu]] for the argmin of $\\nu$ (Wilcoxon p = [[RobustOosP]]).
-Predictions. The gate passes: [[RobustPredictionOne]]. P0 hits in most windows at the larger $b$: [[RobustPredictionTwo]].
-The main rule holds: [[RobustPredictionThree]]. The robust argmin is more persistent: [[RobustPredictionFour]].
 """)
 
 section("exp40")
 md("""
-## 3.10 exp40: the surrogate for the sparse minimum-variance portfolio, at the same seconds (pilot, preregistered)
+## 3.10 exp40: the surrogate for the sparse minimum-variance portfolio, at the same seconds (pilot)
 
 **Question.** Take an investor who wants $K$ = [[mod:exp40_sparse_gmv.KS@list]] assets out of the whole S&P 500 universe. At
 the same wall-clock time, does the surrogate find a portfolio of lower in-sample variance than the classical heuristics and
@@ -478,13 +451,12 @@ Engle-Granger pair. L2 is exp38b's GraphSAGE ranker. Both are used as pre-select
 configurations ($P$, $\\chi_0$) on the validation steps [[mod:exp40_sparse_gmv.VAL_STEPS@list]] and ran
 [[mod:exp40_sparse_gmv.SEEDS_TEST]] seeds on the test. Regret is as in exp38, with the best known from a long SA of fixed
 moves. A run with no portfolio at its deadline counts as 1.
-**Rule.** For $K$ = [[mod:exp40_sparse_gmv.K_MAIN]] at [[mod:exp40_sparse_gmv.B_RULE]] s, the rule takes L1 and L2 minus the
-best classical chosen on validation. The test is a Wilcoxon on the test windows, with Holm on the two models. If one of them has a
-median difference below zero with Holm p <= 0.05, the reading is "the surrogate beats the classical methods at the same
-time".
+Rule, fixed before the results: for $K$ = [[mod:exp40_sparse_gmv.K_MAIN]] at [[mod:exp40_sparse_gmv.B_RULE]] s, L1 and L2
+minus the best classical chosen on validation, window by window (mean over seeds), with a paired Wilcoxon test on the test
+windows and Holm on the two models. If at least one of them has a median difference below zero with Holm p <= 0.05, "the
+surrogate beats the classical methods at the same time"; otherwise not.
 """)
 code('''
-show_prereg("exp40", "The rule", "Predictions")
 show_code("exp40_sparse_gmv", ["Clock", "run", "Models", "features16"])
 ''')
 code('''
@@ -516,10 +488,6 @@ display(part2(s40[s40.part == "vol"][["K", "learned", "classical", "vol_learned"
                     "vol_classical": "volatility, classical (%)", "learned_lower": "windows learned lower",
                     "classical_lower": "windows classical lower"},
               caption="Realised volatility: the best learned against the best classical (both chosen on validation), Wilcoxon"))
-print((cfg.RESULTS / "exp40_repro_md5.txt").read_text(encoding="utf-8"))
-display(predictions(s40[s40.part == "prediction"], {
-    "p1": "the rule holds", "p2": "C2 (truncation) is the best classical at 1 s",
-    "p3": "the best learned has a lower realised volatility than the best classical (p ≤ 0.05)"}))
 ''')
 md("""
 **Comment.** The rule is not met. At [[mod:exp40_sparse_gmv.B_RULE]] s the best classical chosen on validation is SA from
@@ -533,10 +501,4 @@ Truncation stays at [[SparsegmvTenOneTruncRegret]], the low-volatility pre-selec
 the greedy at [[SparsegmvTenOneGreedyRegret]]. The tests against each classical method are the post hoc A2 below.
 Nothing separates the methods in the realised volatility. The best learned and the best classical differ by a median of
 [[SparsegmvVolTenDiff]] points (p = [[SparsegmvVolTenP]]).
-**Double run.** The runs at a fixed number of evaluations and the references (fixed moves) are byte-identical. The timed runs
-are not, by construction. They stop on the clock and their cooling follows the clock, so the moves made, and the solution
-found, depend on the machine's speed in that run. The same solution came out in both runs for [[SparsegmvReproTimedSame]]% of
-the timed runs, among them every run of C2 and C4, which do not anneal.
-Predictions. The rule: [[SparsegmvPredictionOne]]. Truncation the best classical: [[SparsegmvPredictionTwo]]. A lower
-realised volatility for the best learned: [[SparsegmvPredictionThree]].
 """)

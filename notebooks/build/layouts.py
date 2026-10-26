@@ -1,7 +1,7 @@
 """The layouts of a value cited in the notebook's text: how it is printed, never what it is.
 
-One definition for the two places that need it: build.py, which prints the value into the text, and the notebook's
-appendix C, which recomputes it from its source and compares. A cited name ends with its layouts, applied left to right,
+One definition for the two places that need it: build.py, which prints the value into the text, and numbers_check.py,
+which reads it again from its source and compares. A cited name ends with its layouts, applied left to right,
 e.g. [[cfg:SIMSUR_LEVELS@item:1@thousands]].
 
     first        the first element of a tuple or list

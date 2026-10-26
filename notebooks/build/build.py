@@ -7,8 +7,8 @@ NB_OUT=<path> writes the notebook elsewhere (a trial build).
 Markdown text may cite numbers only through placeholders: [[MacroName]] (a macro of manuscript/numbers.json),
 [[cfg:NAME]] (a parameter of config.py), [[mod:script.NAME]] (a constant of an experiment script) or
 [[csv:file|filters|column]] (a value of a results CSV), with optional layouts (layouts.py). They are replaced here by the
-value as the notebook prints it, and every citation is recorded; the notebook re-checks all of them against their
-sources when it runs (appendix C).
+value as the notebook prints it, and every citation is recorded. Before the notebook is written, numbers_check.py reads
+every cited value again from its source, in its own process, and the build stops if one differs.
 """
 import json, os, re, sys, subprocess, textwrap
 from pathlib import Path
@@ -20,7 +20,7 @@ HERE = Path(__file__).resolve().parent
 sys.path.insert(0, str(ROOT))
 sys.path.insert(0, str(HERE))
 import config as cfg
-from layouts import layout          # the layouts of a cited value, shared with the notebook's appendix C
+from layouts import layout          # the layouts of a cited value, shared with numbers_check.py
 
 MACROS = json.loads((ROOT / "manuscript" / "numbers.json").read_text(encoding="utf-8"))
 CELLS, CITED, SECTION = [], [], ["setup"]
@@ -49,7 +49,7 @@ def script_const(dotted):
 def csv_value(spec):
     """A value of a results CSV, "file|col=value,col=value|column": the one row matching the filters (string
     comparison), or "#count" for the number of matching rows. Integral values are printed without decimals.
-    The notebook's appendix C reads it again with the same rule."""
+    numbers_check.py reads it again with the same rule."""
     import pandas as pd
     name, filters, col = spec.split("|")
     d = pd.read_csv(ROOT / "results" / f"{name}.csv", low_memory=False)
@@ -104,26 +104,16 @@ def section(name):
     SECTION[0] = name
 
 
-def git(*args):
-    return subprocess.run(["git", *args], cwd=ROOT, capture_output=True, text=True).stdout.strip()
-
-
-def prereg(exp):
-    """Commit that added results/<exp>_preregistration.md (short hash), or ''."""
-    out = git("log", "--diff-filter=A", "--format=%h", "--", f"results/{exp}_preregistration.md")
-    return out.splitlines()[-1] if out else ""
-
-
-NS = dict(md=md, code=code, section=section, git=git, prereg=prereg, cfg=cfg, MACROS=MACROS, shown=shown)
-for f in sorted(HERE.glob("c*.py")):
+NS = dict(md=md, code=code, section=section, cfg=cfg, MACROS=MACROS, shown=shown)
+for f in sorted(HERE.glob("c[0-9]*.py")):
     exec(compile(f.read_text(encoding="utf-8"), str(f), "exec"), NS)
 
-# The check of every cited number, as the second-to-last code cell before the appendix (content file decides where:
-# it calls NS["spot_check"]() via the marker cell "<<SPOT_CHECK>>")
-cited_src = "CITED = [\n" + "".join(f"    {c!r},\n" for c in CITED) + "]"
-for i, c in enumerate(CELLS):
-    if c.cell_type == "code" and c.source.startswith("# <<CITED>>"):
-        CELLS[i] = new_code_cell(c.source.replace("# <<CITED>>", cited_src, 1))
+# Every cited number read again from its source in a separate process; the notebook is written only if all match
+check = subprocess.run([sys.executable, str(HERE / "numbers_check.py")], input=json.dumps(CITED), capture_output=True,
+                       text=True, encoding="utf-8", cwd=ROOT)
+print(check.stdout.rstrip())
+if check.returncode != 0:
+    sys.exit(f"build stopped: a cited number does not match its source\n{check.stderr.rstrip()}")
 
 nb = new_notebook(cells=CELLS, metadata={
     "kernelspec": {"display_name": "Python 3", "language": "python", "name": "python3"},

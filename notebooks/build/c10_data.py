@@ -22,7 +22,7 @@ code('''
 show_code("exp00_prepare_data", ["data_io.load_prices", "data_io.flat_runs"])
 ''')
 code('''
-# The sheets as the experiments use them; every count is a macro of numbers.json (exp00, exp07)
+# The sheets as the experiments use them (exp00, exp07)
 sheets = [("S&P 500", "DataSeriesTotal", "DataSeriesComplete"), ("Euro Stoxx 50", None, "SectorEurostoxxAssets"),
           ("Euro Stoxx utilities", None, "SectorUtilitiesAssets"), ("Euro Stoxx banks", None, "SectorBanksAssets"),
           ("Euro Stoxx technology", None, "SectorTechnologyAssets"), ("Euro Stoxx energy", None, "SectorEnergyAssets"),
@@ -40,6 +40,5 @@ display(table(pd.DataFrame(ctrl), caption="Control datasets"))
 md("""
 **Comment.** I kept the data layer simple on purpose. Part I uses one balanced panel of survivors, so that every support
 of a window is defined on the same days. Part II uses trading days only, because there "the next day" must be a trading
-day. exp00 writes no CSV, only `data/prices.pkl` and a few macros. The numbers above come from those macros and from the
-macros of the experiments that use each dataset.
+day.
 """)
