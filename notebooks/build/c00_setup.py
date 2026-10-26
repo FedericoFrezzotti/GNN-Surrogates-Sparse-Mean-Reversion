@@ -19,9 +19,11 @@ source of its key functions, taken from the repository as it is; (c) the results
 makes one; (e) a comment. The comment says what the result shows and what it does not show, its limits, and the
 preregistered predictions where there are any.
 
-**Forecasts in the preregistrations.** From exp38 to exp41 the predictions table has two columns. The first holds my
-forecasts, written before the run. The second holds those of Claude, the AI assistant I used to write the code, written
-after the pilot or smoke run. The forecasts are recorded to compare with the outcomes and do not enter any rule.
+**Forecasts in the preregistrations.** I wrote the predictions before the results, while designing each experiment with
+the help of Claude, the AI assistant I used to write the code. This is why the heading of exp30 and exp32 reads
+"the authors'". From exp38 to exp41 the two sets are kept apart: the first column holds my forecasts, written before the
+run, and the second Claude's, written after the pilot or smoke run. The forecasts are recorded to compare with the
+outcomes and do not enter any rule.
 """)
 
 section("readfirst")
@@ -174,11 +176,6 @@ def git(*args):
     return subprocess.run(["git", *args], cwd=ROOT, capture_output=True, text=True).stdout.strip()
 
 
-# Headings shown corrected (the files are frozen and not changed): exp30's and exp32's read "the authors'"
-PREREG_HEADINGS = {"## Predictions (the authors', written before the results)":
-                   "## Predictions (the author's, written before the results)"}
-
-
 def quoted(section):
     """A section of a preregistration as a quotation. The markdown renderer of the HTML export does not render a table
     inside a quotation, so the quotation is interrupted around each table, which is printed as a plain table."""
@@ -202,12 +199,7 @@ def show_prereg(exp, *headings):
     for h in headings:
         m = re.search(rf"^## {re.escape(h)}.*?(?=^## |\\Z)", text, flags=re.M | re.S)
         if m:
-            sec, note = m.group(0).strip(), ""
-            first = sec.split("\\n", 1)[0]
-            if first in PREREG_HEADINGS:
-                sec = PREREG_HEADINGS[first] + sec[len(first):]
-                note = "\\n\\n*In the file this heading reads “the authors’”; it is shown here as in the other preregistrations.*"
-            display(Markdown(quoted(sec) + note))
+            display(Markdown(quoted(m.group(0).strip())))
 
 
 print(f"project root: {ROOT}")
