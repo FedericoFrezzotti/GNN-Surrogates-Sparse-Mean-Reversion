@@ -5,8 +5,9 @@ md("""
 ### exp02: the criterion on pure noise
 
 **Question.** How low is the minimum of $\\nu$ when there is nothing to find?
-**Design.** [[NoiseReps]] replicas of [[NAssets]] independent random walks (daily volatility [[cfg:SIM_VOL]]) over
-[[TIn]] days; every support enumerated as in exp01; the minimum and the median of $\\nu$ over the supports.
+**Design.** I simulate [[NoiseReps]] replicas of [[NAssets]] independent random walks over [[TIn]] days, with daily
+volatility [[cfg:SIM_VOL]]. As in exp01 I enumerate every support, and I record the minimum and the median of $\\nu$ over
+the supports.
 """)
 code('''
 show_code("exp02_pure_noise", ["simulate.random_walks", "diagnostics.expected_best_by_chance", "diagnostics.half_life"])
@@ -23,10 +24,10 @@ display(table(pd.DataFrame(rows), {"median best nu": "{:.3f}", "median best half
 ''')
 md("""
 **Comment.** On pure noise the best of the [[PremiseSubsets]] supports has $\\nu$ = [[NoiseNuBest]], an apparent half-life
-of [[NoiseHalfLife]] days, although no basket reverts; the median support has [[NoiseNuMedian]]. On stocks the best basket
-is barely lower (second row). This is the optimiser's curse: the best of $n$ noisy estimates sits about
-$\\sqrt{2 \\ln n}$ = [[NoiseBestByChance]] standard deviations from their mean. The supports share assets, so the number is
-an order of magnitude, not an exact value; exp27 turns the comparison into a test.
+of [[NoiseHalfLife]] days, although no basket reverts. The median support has [[NoiseNuMedian]]. On stocks the best basket
+is only slightly lower (second row). This is the optimiser's curse. The best of $n$ noisy estimates sits about
+$\\sqrt{2 \\ln n}$ = [[NoiseBestByChance]] standard deviations from their mean. The supports share assets, so I take this
+number only as an order of magnitude. exp27 turns the comparison into a test.
 """)
 
 section("exp05")
@@ -34,10 +35,10 @@ md("""
 ### exp05: a planted basket in the simulator
 
 **Question.** If a truly mean-reverting basket is there, does the minimum of $\\nu$ find it?
-**Design.** [[NAssets]] simulated log prices; [[Cardinality]] of them hide one basket whose value is an AR(1) with a known
-half-life, every other direction is a random walk (`src/simulate.py`). [[PlantedReps]] replicas per half-life
-(from [[cfg:PLANTED_HALF_LIVES]] days). Estimate on [[TIn]] days, enumerate every support, record the rank of the planted
-support and its out-of-sample persistence against the chosen one.
+**Design.** I simulate [[NAssets]] log prices, and [[Cardinality]] of them hide one basket whose value is an AR(1) with a
+known half-life. Every other direction is a random walk (`src/simulate.py`). There are [[PlantedReps]] replicas for each
+half-life in [[cfg:PLANTED_HALF_LIVES]] days. I estimate on [[TIn]] days and enumerate every support. Then I record the rank
+of the planted support, and its out-of-sample persistence against that of the chosen one.
 """)
 code('''
 show_code("exp05_planted", ["simulate.planted_universe", "threshold"])
@@ -57,21 +58,24 @@ show_figure("planted_recovery")
 ''')
 md("""
 **Comment.** The criterion finds the planted basket in [[PlantedRecoveryOne]]% of the replicas when it reverts in one
-day, in [[PlantedRecoveryTwo]]% at two days, in [[PlantedRecoveryFive]]% at five and [[PlantedRecoveryTen]]% at ten; recovery
-drops below one half at a half-life of [[PlantedHalfLifeThreshold]] days. At the half-lives typical of statistical
-arbitrage the true basket is ranked like any support, although out of sample it would have been more persistent than
-the one chosen (last two columns). The threshold comes from two numbers: the planted $\\nu$ is estimated upward (an
-in-sample $R^2$ with $N$ regressors) and must beat the best of the other supports, which is as low as on pure noise.
+day, and in [[PlantedRecoveryTwo]]% at two days. The share falls to [[PlantedRecoveryFive]]% at five days and
+[[PlantedRecoveryTen]]% at ten. Recovery drops below one half at a half-life of [[PlantedHalfLifeThreshold]] days. At the
+half-lives typical of statistical arbitrage the true basket is ranked like any other support. Yet out of sample it would
+have reverted faster than the one chosen (last two columns). The threshold comes from two quantities. The planted $\\nu$ is
+biased upward, because it is an in-sample $R^2$ with $N$ regressors. And it must beat the best of the other supports, which
+is as low as on pure noise.
 """)
 
 section("exp13")
 md("""
 ### exp13: robustness of the simulator results
 
-**Question.** Four checks on exp05 and exp11, run as independent parts (no macros; results only in `results/exp13_*.csv`).
-**Design.** E: calibration of the split-half reliability test (exp11) on simulated AR(1) baskets with known, heterogeneous
-half-lives. B: the same split-half stability on the [[cfg:DATASET_TOP]] best supports by $\\nu$ instead of random ones. A: the planted
-grid of exp05 over universe size $N$, estimation window and half-life. D: exp03 with execution at the signal's close.
+**Question.** Four checks on exp05 and exp11, run as independent parts. They write no macros, and their results are only
+in `results/exp13_*.csv`.
+**Design.** E calibrates the split-half reliability test of exp11 on simulated AR(1) baskets with known, heterogeneous
+half-lives. B measures the same split-half stability on the [[cfg:DATASET_TOP]] best supports by $\\nu$ instead of random
+ones. A runs the planted grid of exp05 over universe size $N$, estimation window and half-life. D repeats exp03 with
+execution at the signal's close.
 """)
 code('''
 show_code("exp13_robustness", ["part_e", "part_b"])
@@ -107,10 +111,11 @@ display(table(dd[["delay", "windows", "net_top", "net_random", "gross_top", "gro
               caption="D. exp03 with execution delay 0 and 1: medians over the windows, % of the capital per window"))
 ''')
 md("""
-**Comment.** E shows that the split-half test has power: with heterogeneous half-lives in the range of statistical arbitrage it would
-see a clear correlation between halves, growing with the horizon, while near-equal slow half-lives give almost none; the data of
-exp11 behave like the last case. B: the best supports by $\\nu$, where selection looks, are as unstable as random ones. A: the
-recovery threshold moves with $N/T$; longer estimation windows recover slower baskets in the simulator, where the planted
-basket lasts the whole window (exp15 checks this on real data). D: executing at the signal's close does not change the
-comparison of exp03. All the numbers are in the tables above, computed from the CSVs; exp13 writes no macro.
+**Comment.** E shows that the split-half test has power. With heterogeneous half-lives in the range of statistical
+arbitrage, it would see a clear correlation between the halves, growing with the horizon. Near-equal slow half-lives give
+almost none, and the data of exp11 behave like this last case. In B, the best supports by $\\nu$ are as unstable as random
+ones, and they are where a selection would look. In A the recovery threshold moves with $N/T$. In the simulator, where the
+planted basket lasts the whole window, longer estimation windows recover slower baskets; exp15 checks this on real data.
+In D, executing at the signal's close does not change the comparison of exp03. All the numbers are in the tables above,
+computed from the CSVs, because exp13 writes no macro.
 """)

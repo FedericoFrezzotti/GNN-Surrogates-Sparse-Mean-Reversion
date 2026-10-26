@@ -4,49 +4,53 @@ md("""
 
 Federico Frezzotti, master's thesis in quantitative finance. Notebook for Prof. Morini.
 
-This notebook shows every experiment of the thesis, exp01 to exp41, and the two post hoc analyses of 26 October: what
-it asks, the code that matters, the results and a short comment. It reads the outputs already produced by the experiment scripts and re-runs nothing,
-except the self-tests (appendix A) and one light experiment run live (appendix B), to show that the pipeline runs.
+This notebook goes through every experiment of the thesis, exp01 to exp41, and the two post hoc analyses of 26 October.
+For each one it gives the question, the code that matters, the results and a short comment. It reads the outputs that the
+experiment scripts have already produced and re-runs nothing. The exceptions are the self-tests (appendix A) and one light
+experiment run live (appendix B), which show that the pipeline runs.
 
 **Where the numbers come from.** Tables and figures are read from `results/*.csv`, `results/*.parquet` and
-`figures/*.pdf`. Every number in the text is a macro of `manuscript/numbers.json`, the file the thesis also prints
-from; a cell near the end checks all of them against that file. Some numbers in the tables are recomputed from the
-CSVs (medians, shares, tests): those cells show how.
+`figures/*.pdf`. Every number in the text is a macro of `manuscript/numbers.json`, the same file the thesis prints
+from. A cell near the end checks all of them against that file. Some numbers in the tables (medians, shares, tests)
+are recomputed from the CSVs, and those cells show how.
 
-**How to read a section.** (a) question and design; (b) the docstring of the script and the source of its key
-functions, from the repository as it is; (c) the results table; (d) the figure, where the script makes one;
-(e) a comment: what the result shows, what it does not show, limits, and the preregistered predictions where
-there are any.
+**How to read a section.** Each section has (a) the question and the design; (b) the docstring of the script and the
+source of its key functions, taken from the repository as it is; (c) the results table; (d) the figure, where the script
+makes one; (e) a comment. The comment says what the result shows and what it does not show, its limits, and the
+preregistered predictions where there are any.
 """)
 
 section("readfirst")
 md("""
 ## Read this first
 
-1. **Part I, predicting persistence.** The out-of-sample persistence of equity baskets is not learnable (split-half reliability
-   [[RelSpxPhiHalfyearWithin]] against [[RelSpxVolHalfyearWithin]] for volatility, exp11), so no surrogate (ridge, LightGBM, GCN,
-   GraphSAGE, GAT) beats $\\nu$ or a random support out of sample (exp10, exp24), and $\\nu$ itself selects noise (in-sample
-   half-life [[WfHalfLifeIsBest]] days, [[WfHalfLifeOosBest]] out of sample, exp04; $\\Gamma_0$ blocks [[PremiseCondRatio]] times
-   worse conditioned, exp01); where a structure exists for economic reasons the same pipeline finds it, but so does a one-line
-   rule (exp28).
-2. **M4 (exp38).** The GraphSAGE filter beats the LightGBM filter on the spread (S2 holds, Holm p [[SearchStwoSpreadP]]; the same
-   direction in [[SearchcheckSpreadSageLower]] of [[csv:exp38b_robustness|part=part1_same_config,obj=spread|#count]]
-   configurations of exp38b, none significant alone), and it reaches the best known with fewer exact evaluations, but not half of
-   them (S1 fails) and more slowly in seconds ([[SearchSthreeSpreadSageSeconds]] s against [[SearchSthreeSpreadSageClassical]] s).
-3. **Learned pre-selection (exp38b, exp38c, exp40, A2).** It beats the classical search methods on the spread and the greedy on the
-   sparse minimum-variance portfolio (in [[PosthocAtwoGreedyLearnedAhead]] of
-   [[csv:posthoc_2026-10-26_a2|classical=C4|#count]] comparisons), but a correlation rule and the Ledoit-Wolf pre-selection tie
-   with it, and simulated annealing on the whole universe beats it at the same time.
-4. **Statistical arbitrage (exp33, exp34, A1).** The replication of Guijarro-Ordonez, Pelger and Zanotti holds under the paper's
-   conditions (CNN+Transformer [[ReplCnnPaperSharpe]] against OU [[ReplOuPaperSharpe]]; the paper [[ReplPaperCnnSharpe]] and
-   [[ReplPaperOuSharpe]]), but with one day of delay, costs and the years after [[ReplEnd]] the network cannot be told apart from
-   the 20-day reversal.
-5. **exp41.** A network that learns the out-of-sample risk stops in validation ([[CovnetValLongonlyNetVol]]% against
-   [[CovnetValLongonlyLwVol]]% for Ledoit-Wolf), in a simplified version, much smaller and more briefly trained than the paper's.
+1. **Part I, predicting persistence.** The out-of-sample persistence of equity baskets is not learnable: its split-half
+   reliability is [[RelSpxPhiHalfyearWithin]], against [[RelSpxVolHalfyearWithin]] for volatility (exp11). So no surrogate
+   (ridge, LightGBM, GCN, GraphSAGE, GAT) beats $\\nu$ or a random support out of sample (exp10, exp24). The criterion $\\nu$
+   itself selects noise. The basket it picks has a half-life of [[WfHalfLifeIsBest]] days in sample and [[WfHalfLifeOosBest]]
+   out of sample (exp04). The best supports by $\\nu$ have $\\Gamma_0$ blocks [[PremiseCondRatio]] times worse conditioned
+   than the median candidate (exp01). Where a structure exists for economic reasons, the same pipeline finds it, but so does
+   a one-line rule (exp28).
+2. **M4 (exp38).** On the spread the GraphSAGE filter beats the LightGBM filter (S2 holds, Holm p [[SearchStwoSpreadP]]). The
+   direction is the same in [[SearchcheckSpreadSageLower]] of the [[csv:exp38b_robustness|part=part1_same_config,obj=spread|#count]]
+   configurations of exp38b, though none is significant alone. The GraphSAGE filter also reaches the best known solution with
+   fewer exact evaluations than the classical competitor, but not with half as many (S1 fails). In seconds it is slower:
+   [[SearchSthreeSpreadSageSeconds]] s against [[SearchSthreeSpreadSageClassical]] s.
+3. **Learned pre-selection (exp38b, exp38c, exp40, A2).** It beats the classical search methods on the spread. On the sparse
+   minimum-variance portfolio it beats the greedy in [[PosthocAtwoGreedyLearnedAhead]] of
+   [[csv:posthoc_2026-10-26_a2|classical=C4|#count]] comparisons. But a correlation rule and the Ledoit-Wolf pre-selection
+   tie with it, and simulated annealing on the whole universe beats it given the same time.
+4. **Statistical arbitrage (exp33, exp34, A1).** Under the paper's conditions the replication of Guijarro-Ordonez, Pelger and
+   Zanotti holds. The CNN+Transformer has a Sharpe ratio of [[ReplCnnPaperSharpe]] against [[ReplOuPaperSharpe]] for OU. The
+   paper reports [[ReplPaperCnnSharpe]] and [[ReplPaperOuSharpe]]. With one day of delay, costs and the years after
+   [[ReplEnd]], the network cannot be told apart from the 20-day reversal.
+5. **exp41.** A network that learns the out-of-sample risk stops in validation, with a volatility of
+   [[CovnetValLongonlyNetVol]]% against [[CovnetValLongonlyLwVol]]% for Ledoit-Wolf. My version is simplified: much smaller
+   than the paper's network and trained for less time.
 
-**Where to look.** The comparisons you asked for: [exp18](#exp18) (GNN against LightGBM, M3), [exp24](#exp24) (every selector on
-the same layer), [exp38](#exp38) to [exp38c](#exp38c) (M4). [Part II](#part2) (exp30-exp41) is new since our last exchange.
-[Section 5](#evidence) is the summary, [section 6](#questions) the open questions.
+**Where to look.** The comparisons you asked for are in [exp18](#exp18) (GNN against LightGBM, M3), [exp24](#exp24) (every
+selector on the same layer) and [exp38](#exp38) to [exp38c](#exp38c) (M4). [Part II](#part2) (exp30-exp41) is new since our
+last exchange. [Section 5](#evidence) is the summary and [section 6](#questions) lists the open questions.
 """)
 
 section("setup")
@@ -185,8 +189,8 @@ print(f"{len(MACROS):,} macros in manuscript/numbers.json")
 
 md("""
 The self-tests (appendix A) and the live re-run of exp26 (appendix B) take several minutes. To keep the whole notebook under a
-quarter of an hour they start here, as separate processes running while the notebook goes on; the appendices collect their
-output. The re-run of exp26 writes into a temporary folder, not into `results/`, `figures/` or `manuscript/`.
+quarter of an hour, I start them here as separate processes that run while the notebook goes on. The appendices collect their
+output. The re-run of exp26 writes into a temporary folder and leaves `results/`, `figures/` and `manuscript/` untouched.
 """)
 code('''
 import tempfile, threading

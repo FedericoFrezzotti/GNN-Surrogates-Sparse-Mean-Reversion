@@ -2,19 +2,20 @@ section("exp17")
 md("""
 ## 2.5 Learned surrogates on the simulator
 
-On stocks there is nothing stable to learn. The simulator answers the opposite question: if the structure were there and
-persisted, would a surrogate learn it, and beat the classical criterion?
+On stocks there is nothing stable to learn. The simulator asks the opposite question: if the structure were there and
+persisted, would a surrogate learn it and beat the classical criterion?
 
 ### exp17: realised label against the truth
 
-**Design.** Universes of [[NAssets]] series in which a support of [[Cardinality]] stocks forms a basket with a half-life in
-[[cfg:SIMSUR_HALF_LIFE]] days (above the threshold where $\\nu$ finds it alone, exp05); the planted support changes by
-regime, with regime lengths [[cfg:SIMSUR_LEVELS]] days (None: one regime for ever; `src/simulate.planted_regimes`). Per level, [[cfg:SIMSUR_TRAIN]] training and
-[[cfg:SIMSUR_TEST]] test universes of [[cfg:SIMSUR_STEPS]] steps. Candidates per query: [[cfg:SIMSUR_RANDOM]] random supports,
-the [[cfg:SIMSUR_TOP]] best by $\\nu$ and the planted one (always present: the task is to reorder, not to search, a declared
-advantage). Models trained on the realised $\\hat\\varphi^2$ or on the truth (1 for the planted support); references: $\\nu$
-on the estimation window and on the [[TIn]] + [[TOut]] days the surrogate's features see ($\\nu_\\ell$), and an "oracle" ordering by the
-realised label.
+**Design.** Each universe has [[NAssets]] series, and in each one a support of [[Cardinality]] stocks forms a mean-reverting
+basket. Its half-life is in [[cfg:SIMSUR_HALF_LIFE]] days, above the threshold where $\\nu$ finds it alone (exp05). The planted
+support changes by regime, with regime lengths [[cfg:SIMSUR_LEVELS]] days (None means one regime for ever;
+`src/simulate.planted_regimes`). Per level there are [[cfg:SIMSUR_TRAIN]] training and [[cfg:SIMSUR_TEST]] test universes of
+[[cfg:SIMSUR_STEPS]] steps. Each query has [[cfg:SIMSUR_RANDOM]] random supports, the [[cfg:SIMSUR_TOP]] best by $\\nu$ and the
+planted one. The planted support is always among the candidates. This is an advantage for the models, and I declare it: they
+only have to reorder the candidates, without any search. The models are trained either on the realised $\\hat\\varphi^2$ or on
+the truth (1 for the planted support). The references are $\\nu$ on the estimation window, $\\nu$ on the [[TIn]] + [[TOut]] days
+that the surrogate's features see ($\\nu_\\ell$), and an "oracle" that orders the candidates by the realised label.
 """)
 code('''
 show_code("exp17_sim_surrogate", ["fit_lgbm_truth", "query_metrics"])
@@ -43,14 +44,15 @@ display(table(t, "{:.0f}", index=True))
 show_figure("sim_surrogate")
 ''')
 md("""
-**Comment.** Trained on the realised label, no model beats $\\nu_\\ell$: with permanent structure LightGBM ranks the planted
-support at [[SimsurPermanentLgbmRank]] and ridge at [[SimsurPermanentRidgeRank]], against [[SimsurPermanentNulongRank]] for
-$\\nu_\\ell$ ([[SimsurPermanentNuRank]] for $\\nu$ on the estimation window). The reason is the label: even ordering the candidates
-by the realised persistence, i.e. knowing the outcome, puts the planted support only at [[SimsurPermanentOracleRank]], because
-dozens of random walks look more mean-reverting over one verification window by chance. Trained on the truth, LightGBM brings it to
-[[SimsurPermanentLgbmtruthRank]] and first in [[SimsurPermanentLgbmtruthTopone]]% of the queries, against
-[[SimsurPermanentNulongTopone]]% for $\\nu_\\ell$ (p = [[SimsurPermanentLgbmtruthVsNulongP]]). With the shortest regimes the truth
-helps little (rank [[SimsurShortLgbmtruthRank]] against [[SimsurShortNulongRank]]): the estimation window straddles two regimes.
+**Comment.** Trained on the realised label, no model beats $\\nu_\\ell$. With permanent structure LightGBM puts the planted
+support at median rank [[SimsurPermanentLgbmRank]] and ridge at [[SimsurPermanentRidgeRank]], against
+[[SimsurPermanentNulongRank]] for $\\nu_\\ell$. $\\nu$ on the estimation window alone gives [[SimsurPermanentNuRank]]. The problem
+is the label. Even ordering the candidates by the realised persistence, that is knowing the outcome, puts the planted support
+only at rank [[SimsurPermanentOracleRank]]. Over one verification window, dozens of random walks look more mean-reverting than
+the planted basket by chance. Trained on the truth, LightGBM brings it to rank [[SimsurPermanentLgbmtruthRank]]. It puts it
+first in [[SimsurPermanentLgbmtruthTopone]]% of the queries, against [[SimsurPermanentNulongTopone]]% for $\\nu_\\ell$
+(p = [[SimsurPermanentLgbmtruthVsNulongP]]). With the shortest regimes the truth helps little (rank [[SimsurShortLgbmtruthRank]]
+against [[SimsurShortNulongRank]]), because the estimation window straddles two regimes.
 """)
 
 section("exp18")
@@ -61,12 +63,13 @@ md("""
 
 **Question.** Does a GNN, which sees the market graph, do better than LightGBM on the truth, and does it also fail on the
 realised label?
-**Design.** exp17's universes, queries and split. Graph of the estimation window (nodes: volatility, beta, mean correlation;
-edges: correlation, partial correlation, cointegration). GCN and GraphSAGE with one propagation per relation, GAT with the
-three signed values as edge features; a candidate's score from the sum and max of its [[Cardinality]] node embeddings and a
-small MLP; "+feat" also receives LightGBM's features. Targets: truth (softmax over the candidates) or realised $\\hat\\varphi^2$
-(MSE inside the query). Hyperparameters fixed in advance ([[cfg:GNN_PARAMS]]). First a permutation test: the "planted" support
-of every training query replaced by a random candidate.
+**Design.** exp17's universes, queries and split. The graph is built on the estimation window, with volatility, beta and mean
+correlation on the nodes and correlation, partial correlation and cointegration on the edges. GCN and GraphSAGE use one
+propagation per relation. GAT takes the three signed values as edge features. A candidate's score comes from the sum and max of
+its [[Cardinality]] node embeddings, passed through a small MLP. The "+feat" variants also receive LightGBM's features. The
+target is either the truth (softmax over the candidates) or the realised $\\hat\\varphi^2$ (MSE inside the query). I fixed the
+hyperparameters in advance ([[cfg:GNN_PARAMS]]). Before the main runs I did a permutation test, in which the "planted" support
+of every training query is replaced by a random candidate.
 """)
 code('''
 show_code("exp18_gnn", ["Relational", "EdgeGAT", "loss_fn"])
@@ -101,25 +104,26 @@ display(table(vl, "{:.2f}", index=True,
 show_figure("gnn_sim")
 ''')
 md("""
-**Comment.** The permutation test passes: with a random "planted" support in training the true one ends at rank
-[[GnnPermutationRank]] of [[GnnPermutationCandidates]] (last row), so nothing leaks from the construction of the data. With the
-features and the truth the networks match LightGBM (permanent structure: GCN rank [[GnnPermanentGcnfeattruthRank]], LightGBM
-[[SimsurPermanentLgbmtruthRank]], p = [[GnnPermanentGcnfeattruthVsLgbmtruthP]]); with the graph alone they learn nothing (rank
-[[GnnPermanentGcngraphtruthRank]], validation loss at the level of a uniform guess); on the realised label they do worse than
-$\\nu_\\ell$ (GAT [[GnnPermanentGatfeatrealizedRank]], p = [[GnnPermanentGatfeatrealizedVsNulongP]]). exp19 (part A) shows why the
-graph cannot see the planted basket in this simulator.
+**Comment.** The permutation test passes. With a random "planted" support in training, the true one ends at rank
+[[GnnPermutationRank]] of [[GnnPermutationCandidates]] (last row), so nothing leaks from the way the data are built. With the
+features and the truth the networks match LightGBM. With permanent structure GCN reaches rank [[GnnPermanentGcnfeattruthRank]]
+against [[SimsurPermanentLgbmtruthRank]] for LightGBM (p = [[GnnPermanentGcnfeattruthVsLgbmtruthP]]). With the graph alone they
+learn nothing: rank [[GnnPermanentGcngraphtruthRank]], and a validation loss at the level of a uniform guess. On the realised
+label they do worse than $\\nu_\\ell$ (GAT [[GnnPermanentGatfeatrealizedRank]], p = [[GnnPermanentGatfeatrealizedVsNulongP]]).
+Part A of exp19 shows why the graph cannot see the planted basket in this simulator.
 """)
 
 section("exp19")
 md("""
 ### exp19: why the graph is blind here, and transfer to real data
 
-**Question.** (A) Why does the graph alone not find the planted basket? (B) A model trained on the simulator's truth, where it
-exists, applied to real data, where it is unknown: does it rank real baskets well?
-**Design.** A: on exp17's test universes, correlation and partial correlation of the planted pairs against the others, and the
-share of pairs cointegrated by Engle-Granger. B: LightGBM on the truth with features replaced by their percentile rank inside the
-query (scale-free), trained on the persistent levels; applied unchanged to the Treasury curve (exp16's steps), the S&P 500 and the
-sectors (exp08). A *restricted* variant is trained on queries without the [[cfg:SIMSUR_TOP]] best by $\\nu$.
+**Question.** (A) Why does the graph alone not find the planted basket? (B) Take a model trained on the simulator's truth,
+where the truth exists, and apply it to real data, where it is unknown. Does it rank real baskets well?
+**Design.** A: on exp17's test universes I compare the correlation and partial correlation of the planted pairs with those of
+the other pairs, and I count the share of pairs that Engle-Granger finds cointegrated. B: LightGBM is trained on the truth, on
+the persistent levels, with each feature replaced by its percentile rank inside the query (so it is scale-free). It is then
+applied unchanged to the Treasury curve (exp16's steps), the S&P 500 and the sectors (exp08). A *restricted* variant is trained
+on queries without the [[cfg:SIMSUR_TOP]] best by $\\nu$.
 """)
 code('''
 show_code("exp19_transfer", ["within_query", "deciles"])
@@ -143,15 +147,17 @@ display(table(dec, "{:+.2f}", index=True, caption="Mean score of the transferred
               "(decile 1 = lowest nu)"))
 ''')
 md("""
-**Comment.** A: the planted basket exists only as a combination. Its pairs have a correlation of [[TransferPairsCorrPlanted]]
-(others [[TransferPairsCorrOther]], expected [[TransferPairsCorrTheory]] from $\\kappa$ between [[TransferPairsKappaMin]] and
-[[TransferPairsKappaMax]]), and Engle-Granger flags [[TransferPairsCointPlanted]]% of the planted pairs against [[TransferPairsCointAll]]%
-of all pairs: invisible to the graph by construction. B: the transfer fails. On the Treasury curve the transferred model has
-[[TransferTsyAllModelSpearman]] against [[TransferTsyAllNuSpearman]] for $\\nu$ (p [[TransferTsyAllModelVsNuP]]); on the S&P 500
-[[TransferSpxAllModelSpearman]] like $\\nu$ ([[TransferSpxAllNuSpearman]]); in the sectors [[TransferSectorAllModelSpearman]], worse
-than $\\nu$ (p = [[TransferSectorAllModelVsNuP]]). The decile table shows the mechanism: in the simulator the lowest-$\\nu$
-candidates are mostly lucky noise and the model learns to penalise them; on the Treasury curve they are the best baskets. A
-shortcut learned in one world reverses in another. Even the restricted model, without that shortcut, reaches only
-[[TransferTsyAllModelSpearmanRestricted]] on the Treasury curve, and its score resembles $-\\nu$ (correlation
-[[TransferTsyAgreeNuRestricted]]).
+**Comment.** A: the planted basket exists only as a combination. Its pairs have a correlation of [[TransferPairsCorrPlanted]],
+against [[TransferPairsCorrOther]] for the other pairs. The expected value is [[TransferPairsCorrTheory]], from $\\kappa$ between
+[[TransferPairsKappaMin]] and [[TransferPairsKappaMax]]. Engle-Granger flags [[TransferPairsCointPlanted]]% of the planted pairs
+and [[TransferPairsCointAll]]% of all pairs. By construction, the graph cannot see the basket.
+
+B: the transfer fails. On the Treasury curve the transferred model has a Spearman of [[TransferTsyAllModelSpearman]], against
+[[TransferTsyAllNuSpearman]] for $\\nu$ (p [[TransferTsyAllModelVsNuP]]). On the S&P 500 it scores [[TransferSpxAllModelSpearman]],
+the same as $\\nu$ ([[TransferSpxAllNuSpearman]]). In the sectors it scores [[TransferSectorAllModelSpearman]], worse than $\\nu$
+(p = [[TransferSectorAllModelVsNuP]]). The decile table shows the mechanism. In the simulator the lowest-$\\nu$ candidates are
+mostly lucky noise, and the model learns to penalise them. On the Treasury curve they are the best baskets. The model learned a
+rule that works in the simulator and points the wrong way on real yields. Even the restricted model, which never sees the
+lowest-$\\nu$ candidates in training, reaches only [[TransferTsyAllModelSpearmanRestricted]] on the Treasury curve. Its score
+resembles $-\\nu$ (correlation [[TransferTsyAgreeNuRestricted]]).
 """)

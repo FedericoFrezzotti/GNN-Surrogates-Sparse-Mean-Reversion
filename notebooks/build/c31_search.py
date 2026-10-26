@@ -6,28 +6,31 @@ md("""
 
 **Question.** Milestone M4 of the approved plan, as the supervisor wrote it: "the GNN surrogate as a filter inside the
 metaheuristics (greedy, simulated annealing) ... compared at the same budget of evaluations: direct search, SA+ELM, LightGBM
-and GNN-guided search". The primary criterion is the efficiency of the search, as in the supervisor's two papers (Racz-Fogarasi
-2024: computing time and objective reached; van Zyl et al.: evaluations to reach the known optimum); the second is the value of
-the graph over LightGBM. Out of sample and trading are descriptive only.
-**Design.** The [[DataSeriesComplete]] complete S&P 500 series on exp30's windows (decision day $t_s = T_{in} + (s-1) T_{out}$,
-the [[cfg:T_IN]] days before for the estimate, the [[cfg:T_OUT]] after for the out-of-sample measure); models and
-configurations chosen on the training steps [[cfg:AMORT_TRAIN_STEPS]] (first and last; validation on steps
-[[mod:exp38_guided_search.VAL_STEPS]], models fitted on the earlier ones), one test run on the steps [[cfg:AMORT_TEST_STEPS]],
-[[mod:exp38_guided_search.SEEDS_TEST]] seeds. Two objectives minimised in sample on supports of $K$ =
-[[mod:exp38_guided_search.K_MAIN]] assets: the local $\\nu$ (a VAR(1) of the $K$ assets only) and the spread (the smallest
-eigenvalue of $\\Gamma_0[S, S]$). The unit of cost is one exact evaluation of the objective; budgets
-[[mod:exp38_guided_search.BUDGETS]]. Every method runs on one skeleton: greedy additions, then simulated annealing with swaps
-(Fogarasi-Levendovszky), Ben-Ameur's initial temperature, geometric cooling. A filter scores $m$ proposed moves and only the
-best one is evaluated exactly: the analytical filter (the optimum in the subspace of the current portfolio and the asset in),
-LightGBM on features of the move, trained on records of moves from the training windows, GraphSAGE with node embeddings
-of the window's correlation graph (GCN and GAT secondary). The other methods: random supports, SA from random, greedy + SA, SA+ELM (exp24), a warm start from the
-previous window, and exp30's learned pre-selection. Best known $f^*$: the minimum over every run of every method and a long SA;
-normalised regret $r = (f - f^*)/(f_{med} - f^*)$, $f_{med}$ the median of [[mod:exp38_guided_search.MEDIAN_RANDOM]] random
-supports (0 = the best known, 1 = a typical random support); a run "hits" when $r \\le$ [[mod:exp38_guided_search.HIT]].
-**Rules.** S1, efficiency: a learned filter needs at most half the evaluations to the hit of the classical competitor chosen on
-validation, and is faster in enough windows for a sign test at Holm p <= 0.05. S2, the graph: GraphSAGE's regret at the smallest
-budget below LightGBM's (Wilcoxon, Holm on the two objectives). S3, real time: S1 also in seconds, preparation and inference
-included.
+and GNN-guided search". I took the efficiency of the search as the primary criterion, as in the supervisor's two papers.
+Racz-Fogarasi 2024 measure computing time and the objective reached; van Zyl et al. count the evaluations needed to reach the
+known optimum. The second criterion is the value of the graph over LightGBM. Out of sample and trading are descriptive only.
+**Design.** I used the [[DataSeriesComplete]] complete S&P 500 series on exp30's windows. The decision day is
+$t_s = T_{in} + (s-1) T_{out}$. The estimate uses the [[cfg:T_IN]] days before it, the out-of-sample measure the
+[[cfg:T_OUT]] days after. Models and configurations are chosen on the training steps, from first to last [[cfg:AMORT_TRAIN_STEPS]].
+Within them, the models are fitted on the earlier steps and validated on steps [[mod:exp38_guided_search.VAL_STEPS]].
+Then there is one test run on the steps [[cfg:AMORT_TEST_STEPS]], with [[mod:exp38_guided_search.SEEDS_TEST]] seeds.
+Two objectives are minimised in sample on supports of $K$ = [[mod:exp38_guided_search.K_MAIN]] assets. One is the local
+$\\nu$, from a VAR(1) of the $K$ assets only. The other is the spread, the smallest eigenvalue of $\\Gamma_0[S, S]$. The unit
+of cost is one exact evaluation of the objective, and the budgets are [[mod:exp38_guided_search.BUDGETS]].
+Every method runs on the same skeleton: greedy additions, then simulated annealing with swaps (Fogarasi-Levendovszky),
+Ben-Ameur's initial temperature and geometric cooling. A filter scores $m$ proposed moves, and only the best one is evaluated
+exactly. The analytical filter scores a move by the optimum in the subspace of the current portfolio and the asset in.
+LightGBM works on features of the move and is trained on records of moves from the training windows. GraphSAGE uses node
+embeddings of the window's correlation graph; GCN and GAT are secondary. The other methods are random supports, SA from
+random, greedy + SA, SA+ELM (exp24), a warm start from the previous window, and exp30's learned pre-selection.
+The best known $f^*$ is the minimum over every run of every method and a long SA. The normalised regret is
+$r = (f - f^*)/(f_{med} - f^*)$, where $f_{med}$ is the median of [[mod:exp38_guided_search.MEDIAN_RANDOM]] random supports.
+So 0 is the best known and 1 a typical random support. A run "hits" when $r \\le$ [[mod:exp38_guided_search.HIT]].
+**Rules.** S1 is about efficiency. A learned filter must reach the hit in at most half the evaluations of the classical
+competitor chosen on validation. It must also be faster in enough windows for a sign test at Holm p <= 0.05. S2 is about the
+graph:
+GraphSAGE's regret at the smallest budget must be below LightGBM's (Wilcoxon, Holm on the two objectives). S3 is about real
+time: S1 must hold in seconds too, preparation and inference included.
 """)
 code('''
 show_prereg("exp38", "Success rules", "Predictions")
@@ -149,19 +152,22 @@ show_figure("search_hits")
 show_figure("search_times")
 ''')
 md("""
-**Comment.** S1 does not hold. On $\\nu$ the median evaluations to the hit are censored for every method
-(GraphSAGE [[SearchNuSageHitEvals]]): the best known is reached in few runs at any budget. On the spread GraphSAGE hits in a
-median of [[SearchSpreadSageHitEvals]] evaluations, [[SearchSoneSpreadSageRatio]] of the classical competitor chosen on validation
-(the analytical filter, censored at [[SearchSpreadAnalyticHitEvals]]): fewer evaluations, not half, faster in
-[[SearchSoneSpreadSageFaster]] windows and slower in [[SearchSoneSpreadSageSlower]] (Holm p = [[SearchSoneSpreadSageP]]). The
-classical methods that did best on the test windows, the warm start and SA from random, hit in [[SearchSpreadWarmHitEvals@thousands]] and
-[[SearchSpreadSarandomHitEvals@thousands]]. S2 holds: on the spread GraphSAGE's regret at the smallest budget is below
-LightGBM's (median difference [[SearchStwoSpreadDiff]], Holm p = [[SearchStwoSpreadP]]); on $\\nu$ the difference is
-[[SearchStwoNuDiff]] (p = [[SearchStwoNuP]]). In seconds the learned filters lose: on the spread GraphSAGE needs
-[[SearchSthreeSpreadSageSeconds]] s to the hit against [[SearchSthreeSpreadSageClassical]] s for the analytical filter, because
-one exact evaluation costs microseconds and the inference of a model on the proposed moves costs as much. The lowest regret at
-the smallest budget on the spread is that of the learned pre-selection ([[SearchSpreadPreselRegretOne]], against
-[[SearchSpreadGreedysaRegretOne]] for greedy + SA): exp38b and exp38c take it up.
+**Comment.** S1 does not hold. On $\\nu$ the median evaluations to the hit are censored for every method (GraphSAGE
+[[SearchNuSageHitEvals]]), because few runs reach the best known at any budget. On the spread GraphSAGE hits in a median of
+[[SearchSpreadSageHitEvals]] evaluations. That is [[SearchSoneSpreadSageRatio]] of the evaluations of the classical competitor
+chosen on validation, the analytical filter, which is censored at [[SearchSpreadAnalyticHitEvals]]. So GraphSAGE needs fewer
+evaluations, but more than half. It is faster in [[SearchSoneSpreadSageFaster]] windows and slower in
+[[SearchSoneSpreadSageSlower]] (Holm p = [[SearchSoneSpreadSageP]]). The classical methods that did best on the test windows,
+the warm start and SA from random, hit in [[SearchSpreadWarmHitEvals@thousands]] and
+[[SearchSpreadSarandomHitEvals@thousands]] evaluations.
+S2 holds. On the spread GraphSAGE's regret at the smallest budget is below LightGBM's (median difference
+[[SearchStwoSpreadDiff]], Holm p = [[SearchStwoSpreadP]]). On $\\nu$ the difference is [[SearchStwoNuDiff]]
+(p = [[SearchStwoNuP]]).
+In seconds the learned filters lose. On the spread GraphSAGE needs [[SearchSthreeSpreadSageSeconds]] s to the hit, the
+analytical filter [[SearchSthreeSpreadSageClassical]] s. The reason is that one exact evaluation costs microseconds, and the
+inference of a model on the proposed moves costs as much.
+On the spread the lowest regret at the smallest budget belongs to the learned pre-selection: [[SearchSpreadPreselRegretOne]],
+against [[SearchSpreadGreedysaRegretOne]] for greedy + SA. I took this up in exp38b and exp38c.
 """)
 code('''
 p = g38[g38.part == "permutation"]
@@ -190,25 +196,28 @@ display(predictions(g38[g38.part == "prediction"], {
     "p5": "a net Sharpe above 0.3 out of sample for some method"}))
 ''')
 md("""
-**Controls.** (a) Permutation: GraphSAGE trained on gains permuted within each date is worse than greedy + SA (p of the regret
-[[SearchPermNuP]] on $\\nu$ and [[SearchPermSpreadP]] on the spread; on both objectives it is back to greedy + SA's level or below), so what the filters gain comes from what they learn. (b) Planted basket ($N$ =
-[[mod:exp38_guided_search.PLANTED_N]], half-life [[mod:exp38_guided_search.PLANTED_HALF_LIFE]] days): for $\\nu$ the rule asks every
-run of the guided methods to return the planted support, and it fails (GraphSAGE
-[[SearchPlantedNuSageFound]]%, LightGBM [[SearchPlantedNuLgbmFound]]%, the analytical filter [[SearchPlantedNuAnalyticFound]]%, against
-[[SearchPlantedNuGreedysaFound]]% for greedy + SA and [[SearchPlantedNuPreselFound]]% for the pre-selection); for the spread every run
-reaches a value at most the planted one, so there the rule holds. (c) Double run: training stage and all test windows
-again, byte-identical CSVs.
+**Controls.** (a) Permutation. GraphSAGE trained on gains permuted within each date is worse than greedy + SA: the p of the
+regret is [[SearchPermNuP]] on $\\nu$ and [[SearchPermSpreadP]] on the spread. On both objectives it falls back to
+greedy + SA's level or below. So what the filters gain comes from what they learn.
+(b) Planted basket ($N$ = [[mod:exp38_guided_search.PLANTED_N]], half-life
+[[mod:exp38_guided_search.PLANTED_HALF_LIFE]] days). For $\\nu$ the rule asks every run of the guided methods to return the
+planted support, and it fails. GraphSAGE returns it in [[SearchPlantedNuSageFound]]% of the runs, LightGBM in
+[[SearchPlantedNuLgbmFound]]% and the analytical filter in [[SearchPlantedNuAnalyticFound]]%. Greedy + SA returns it in
+[[SearchPlantedNuGreedysaFound]]% and the pre-selection in [[SearchPlantedNuPreselFound]]%. For the spread every run reaches
+a value at most the planted one, so there the rule holds.
+(c) Double run. I ran the training stage and all test windows again, and the CSVs are byte-identical.
 **Amortisation.** The training records cost [[SearchRecordsSpreadEvals]] exact evaluations per objective. Against S1's
-competitor the learned filters save nothing per window on $\\nu$, so they never pay back; on the spread GraphSAGE would
-need [[SearchPaybackSpreadSage]] windows to repay its records, LightGBM never.
-**Out of sample (descriptive).** Every basket found loses money with the frozen rule after costs (for example the warm start:
-net Sharpe [[SearchOosNuWarmSharpe]] on $\\nu$ and [[SearchOosSpreadWarmSharpe]] on the spread, DSR [[SearchOosNuWarmDsr]] against
-[[SearchOosTrials]] trials). On the spread the in-sample value predicts the next window's variance of the spread's changes
-(Spearman [[SearchOosSpreadSageSpearman]] for GraphSAGE, [[SearchOosSpreadGreedysaSpearman]] for greedy + SA); on $\\nu$ it does
-not ([[SearchOosNuSageSpearman]], [[SearchOosNuGreedysaSpearman]]).
-**Predictions against outcomes.** 1, learned filters better than SA from random at the smallest budget: [[SearchPredictionOne]];
-2, S1: [[SearchPredictionTwo]]; 3, S2: [[SearchPredictionThree]]; 4, S3 given S1: not evaluated, since S1 fails; 5, a net Sharpe above
-the threshold out of sample: [[SearchPredictionFive]].
+competitor the learned filters save nothing per window on $\\nu$, so they never pay back. On the spread GraphSAGE would need
+[[SearchPaybackSpreadSage]] windows to repay its records, and LightGBM would never repay them.
+**Out of sample (descriptive).** Every basket found loses money with the frozen rule after costs. The warm start, for
+example, has a net Sharpe of [[SearchOosNuWarmSharpe]] on $\\nu$ and [[SearchOosSpreadWarmSharpe]] on the spread. Its DSR is
+[[SearchOosNuWarmDsr]] against [[SearchOosTrials]] trials. On the spread the in-sample value predicts the variance of the
+spread's changes in the next window: the Spearman is [[SearchOosSpreadSageSpearman]] for GraphSAGE and
+[[SearchOosSpreadGreedysaSpearman]] for greedy + SA. On $\\nu$ it does not ([[SearchOosNuSageSpearman]] and
+[[SearchOosNuGreedysaSpearman]]).
+**Predictions against outcomes.** (1) Learned filters better than SA from random at the smallest budget:
+[[SearchPredictionOne]]. (2) S1: [[SearchPredictionTwo]]. (3) S2: [[SearchPredictionThree]]. (4) S3 given S1: not
+evaluated, since S1 fails. (5) A net Sharpe above the threshold out of sample: [[SearchPredictionFive]].
 """)
 
 section("exp38b")
@@ -217,16 +226,16 @@ md("""
 
 ### exp38b: is exp38's S2 the graph's or the configuration's? (an addendum decided after exp38)
 
-**This is an addendum decided after exp38's results**, preregistered before its own runs; it does not change exp38's outcomes
-(S1 no, S2 yes, S3 not applicable) and serves to describe them. exp38's final models, not retrained; $K$ =
-[[mod:exp38_guided_search.K_MAIN]]; the same windows, best known and regret.
-**Design.** Part 1: the three filters at every configuration of exp38's grid ($m$ in [[mod:exp38_guided_search.GRID_M]] x
-$\\varphi$ in [[mod:exp38_guided_search.GRID_PHI]]) at the smallest budget, GraphSAGE minus LightGBM at the same configuration;
-"S2 robust" if GraphSAGE is lower in most configurations (the threshold is in the file printed below) and LightGBM is never better
-with Holm p <= 0.05. Part 2: the quality of the filters outside the search, the mean within-group Spearman of score and realised
-gain, on the validation records and on new moves of test steps. Part 3: the graph in the pre-selection, a GraphSAGE node
-ranker in place of exp30's LightGBM. Part 4 (from exp38's CSV, not preregistered in exp38): the pre-selection against each
-classical search.
+**This is an addendum I decided after exp38's results**, and I preregistered it before its own runs. It does not change
+exp38's outcomes (S1 no, S2 yes, S3 not applicable) and only serves to describe them. It uses exp38's final models, not
+retrained, with $K$ = [[mod:exp38_guided_search.K_MAIN]] and the same windows, best known and regret.
+**Design.** Part 1 runs the three filters at every configuration of exp38's grid ($m$ in [[mod:exp38_guided_search.GRID_M]] x
+$\\varphi$ in [[mod:exp38_guided_search.GRID_PHI]]) at the smallest budget. It takes GraphSAGE minus LightGBM at the same
+configuration. The reading "S2 robust" requires GraphSAGE to be lower in most configurations and LightGBM never to be better
+with Holm p <= 0.05; the threshold is in the file printed below. Part 2 measures the quality of the filters outside the
+search, as the mean within-group Spearman of score and realised gain. It uses the validation records and new moves of test
+steps. Part 3 tests the graph in the pre-selection, with a GraphSAGE node ranker in place of exp30's LightGBM. Part 4
+compares the pre-selection with each classical search; it uses exp38's CSV and was not preregistered in exp38.
 """)
 code('''
 show_prereg("exp38b", "Part 1", "Predictions")
@@ -270,21 +279,23 @@ display(predictions(r38b[r38b.part == "prediction"], {
     "p4": "Part 4: the pre-selection beats every classical method on the spread at 1,000", "p5": "Part 4: the same on ν"}))
 ''')
 md("""
-**Comment.** S2 survives the change of configuration on the spread, by the preregistered reading: GraphSAGE is lower than
-LightGBM in [[SearchcheckSpreadSageLower]] configurations, but with Holm over the configurations neither is significantly better in
-any (LightGBM in [[SearchcheckSpreadLgbmSig]], GraphSAGE in [[SearchcheckSpreadSageSig]]); on $\\nu$ it depends on the configuration
-(GraphSAGE lower in [[SearchcheckNuSageLower]]). Outside the search the order is the opposite:
-on new moves LightGBM ranks the gains better than GraphSAGE (Spearman [[SearchcheckOfflineSpreadNewLgbm]] against
-[[SearchcheckOfflineSpreadNewSage]] on the spread, [[SearchcheckOfflineNuNewLgbm]] against [[SearchcheckOfflineNuNewSage]] on
-$\\nu$), mostly because the graph networks rank additions poorly ([[SearchcheckOfflineSpreadNewAdditionSage]] against
-[[SearchcheckOfflineSpreadNewAdditionLgbm]]) while they rank swaps about as well ([[SearchcheckOfflineSpreadNewSwapSage]] against
-[[SearchcheckOfflineSpreadNewSwapLgbm]]). So S2 is a property of the search, not of a better model of the gains. In the
-pre-selection the graph adds nothing (GraphSAGE minus LightGBM [[SearchcheckPreselSpreadOneDiff]], p = [[SearchcheckPreselSpreadOneP]]
-on the spread at the smallest budget). The learned pre-selection beats every classical search method on the spread at the smallest
-budget (against greedy + SA [[SearchcheckClassicalSpreadOneGreedysaDiff]], Holm p [[SearchcheckClassicalSpreadOneGreedysaP]]; against
-the analytical filter [[SearchcheckClassicalSpreadOneAnalyticDiff]], p [[SearchcheckClassicalSpreadOneAnalyticP]]) and is worse
-than every one on $\\nu$ at the larger budget (against greedy + SA [[SearchcheckClassicalNuFourGreedysaDiff]], p
-[[SearchcheckClassicalNuFourGreedysaP]]).
+**Comment.** By the preregistered reading, S2 survives the change of configuration on the spread. GraphSAGE is lower than
+LightGBM in [[SearchcheckSpreadSageLower]] configurations. With Holm over the configurations, though, neither model is
+significantly better in any of them (LightGBM in [[SearchcheckSpreadLgbmSig]], GraphSAGE in [[SearchcheckSpreadSageSig]]).
+On $\\nu$ the result depends on the configuration: GraphSAGE is lower in [[SearchcheckNuSageLower]].
+Outside the search the order is reversed, and LightGBM ranks the gains of new moves better than GraphSAGE. On the spread the
+Spearman is [[SearchcheckOfflineSpreadNewLgbm]] against [[SearchcheckOfflineSpreadNewSage]]; on $\\nu$ it is
+[[SearchcheckOfflineNuNewLgbm]] against [[SearchcheckOfflineNuNewSage]]. The gap comes mostly from additions, which the graph
+networks rank poorly ([[SearchcheckOfflineSpreadNewAdditionSage]] against [[SearchcheckOfflineSpreadNewAdditionLgbm]]). Swaps
+they rank about as well ([[SearchcheckOfflineSpreadNewSwapSage]] against [[SearchcheckOfflineSpreadNewSwapLgbm]]). I read S2,
+then, as a property of the search; GraphSAGE is not the better model of the gains.
+In the pre-selection the graph adds nothing: GraphSAGE minus LightGBM is [[SearchcheckPreselSpreadOneDiff]] on the spread at
+the smallest budget (p = [[SearchcheckPreselSpreadOneP]]).
+The learned pre-selection beats every classical search method on the spread at the smallest budget. Against greedy + SA the
+difference is [[SearchcheckClassicalSpreadOneGreedysaDiff]] (Holm p [[SearchcheckClassicalSpreadOneGreedysaP]]), against the
+analytical filter [[SearchcheckClassicalSpreadOneAnalyticDiff]] (p [[SearchcheckClassicalSpreadOneAnalyticP]]). On $\\nu$ at
+the larger budget it is worse than every one of them (against greedy + SA [[SearchcheckClassicalNuFourGreedysaDiff]],
+p [[SearchcheckClassicalNuFourGreedysaP]]).
 """)
 
 section("exp38c")
@@ -293,16 +304,18 @@ md("""
 
 ### exp38c: the learned pre-selection against classical pre-selections (preregistered)
 
-**Question.** In exp38b the learned pre-selection beat every classical *search* method on the spread, but no classical
-*pre-selection* was among them, and in exp30 the correlation rule was as good as the learned ranker. Does the advantage come
-from learning or from pre-selecting?
-**Design.** exp38's windows, objectives, $K$, budgets and seeds; every pre-selection keeps $P$ assets and runs exp38's greedy + SA
-among them, with the same grid of $P$ and greedy share. L1: exp38's LightGBM pre-selection (its runs repeated identically); L2:
-exp38b's GraphSAGE pre-selection; C1: the largest maximum |correlation| of the daily returns with another asset (exp30's rule);
-C2: the largest Ledoit-Wolf precision of the levels (exp30's classical rule of the spread); C3: the best companion, each asset's
-best objective over all pairs; C4: random assets (control). Rule: L1 minus the best classical (C1-C3, chosen on validation),
-Wilcoxon on the test windows, Holm on the four (objective, budget) pairs; "the learned pre-selection beats the classical one" if
-the median difference on the spread at the smallest budget is below zero with Holm p <= 0.05; otherwise "the advantage of the
+**Question.** In exp38b the learned pre-selection beat every classical *search* method on the spread. No classical
+*pre-selection* was among them, though, and in exp30 the correlation rule had been as good as the learned ranker. Does the
+advantage come from learning or from pre-selecting?
+**Design.** I kept exp38's windows, objectives, $K$, budgets and seeds. Every pre-selection keeps $P$ assets and runs exp38's
+greedy + SA among them, with the same grid of $P$ and greedy share. L1 is exp38's LightGBM pre-selection, with its runs
+repeated identically. L2 is exp38b's GraphSAGE pre-selection. C1 keeps the assets with the largest maximum |correlation| of
+the daily returns with another asset (exp30's rule). C2 keeps the largest Ledoit-Wolf precision of the levels (exp30's
+classical rule of the spread). C3 is the best companion: each asset is scored by its best objective over all pairs. C4 takes
+random assets, as a control.
+The rule takes L1 minus the best classical (C1-C3, chosen on validation), with a Wilcoxon test on the test windows and Holm
+on the four (objective, budget) pairs. If the median difference on the spread at the smallest budget is below zero with Holm
+p <= 0.05, the reading is "the learned pre-selection beats the classical one". Otherwise it is "the advantage of the
 pre-selection is that of a simple rule".
 """)
 code('''
@@ -337,19 +350,22 @@ display(predictions(c38[c38.part == "prediction"], {
     "p3": "L1 beats the best classical on ν at some budget"}))
 ''')
 md("""
-**Comment.** The rule's answer is "the advantage of the pre-selection is that of a simple rule". On the spread at the smallest budget L1 minus the best
-classical pre-selection (the best companion) is [[SearchpreselRuleSpreadOneDiff]], Holm p =
-[[SearchpreselRuleSpreadOneP]]; on $\\nu$ at the larger budget the classical rule is significantly better
-([[SearchpreselRuleNuFourDiff]], p = [[SearchpreselRuleNuFourP]]). The advantage over the search methods comes from pre-selecting,
-not from learning: the correlation rule alone, which costs [[SearchpreselSecondsSpreadOneCorr]] s a run, has a regret of
-[[SearchpreselSpreadOneCorrRegret]] on the spread at the smallest budget against [[SearchpreselSpreadOneLearnedlgbmRegret]] for L1
-(median of the window-by-window differences [[SearchpreselSingleSpreadOneCorrDiff]], p = [[SearchpreselSingleSpreadOneCorrP]]), and it beats every search method
-without pre-selection, each with Holm p <= 0.05 (against the LightGBM filter, the best on validation,
-[[SearchpreselCorrvsSpreadOneLgbmDiff]], p [[SearchpreselCorrvsSpreadOneLgbmP]]; against the GraphSAGE filter, the best on the test
-windows, [[SearchpreselCorrvsSpreadOneSageDiff]], p [[SearchpreselCorrvsSpreadOneSageP]]). What does not work as a pre-selection is a poor ordering: Ledoit-Wolf
-([[SearchpreselSpreadOneLwRegret]]) and random assets ([[SearchpreselSpreadOneRandomRegret]]). Predictions: L1 beats the best
-classical, [[SearchpreselPredictionOne]]; C1 beats every method without pre-selection, [[SearchpreselPredictionTwo]]; L1 beats the
-best classical on $\\nu$, [[SearchpreselPredictionThree]].
+**Comment.** The rule's answer is "the advantage of the pre-selection is that of a simple rule". On the spread at the
+smallest budget, L1 minus the best classical pre-selection (the best companion) is [[SearchpreselRuleSpreadOneDiff]], with
+Holm p = [[SearchpreselRuleSpreadOneP]]. On $\\nu$ at the larger budget the classical rule is significantly better
+([[SearchpreselRuleNuFourDiff]], p = [[SearchpreselRuleNuFourP]]).
+The advantage over the search methods comes from pre-selecting rather than from learning. The correlation rule alone costs
+[[SearchpreselSecondsSpreadOneCorr]] s a run. On the spread at the smallest budget its regret is
+[[SearchpreselSpreadOneCorrRegret]], against [[SearchpreselSpreadOneLearnedlgbmRegret]] for L1. The median of the
+window-by-window differences is [[SearchpreselSingleSpreadOneCorrDiff]] (p = [[SearchpreselSingleSpreadOneCorrP]]). The
+correlation rule also beats every search method without pre-selection, each with Holm p <= 0.05. Against the LightGBM
+filter, the best on validation, the median difference is [[SearchpreselCorrvsSpreadOneLgbmDiff]]
+(p [[SearchpreselCorrvsSpreadOneLgbmP]]). Against the GraphSAGE filter, the best on the test windows, it is
+[[SearchpreselCorrvsSpreadOneSageDiff]] (p [[SearchpreselCorrvsSpreadOneSageP]]).
+Pre-selecting with a poor ordering does not work: the regret is [[SearchpreselSpreadOneLwRegret]] for Ledoit-Wolf and
+[[SearchpreselSpreadOneRandomRegret]] for random assets.
+Predictions. L1 beats the best classical: [[SearchpreselPredictionOne]]. C1 beats every method without pre-selection:
+[[SearchpreselPredictionTwo]]. L1 beats the best classical on $\\nu$: [[SearchpreselPredictionThree]].
 """)
 
 section("exp39")
@@ -357,20 +373,23 @@ md("""
 ## 3.9 exp39: a surrogate for an expensive objective, the bootstrap-robust $\\nu$ (pilot, preregistered)
 
 **Question.** exp38 lost in seconds because one exact evaluation costs as much as a model's inference. When the objective is
-expensive, does a learned score save the exact computation better than the best cheap classical filter? The expensive objective
-is one that would be needed: a robust $\\nu$ that penalises supports whose $\\nu$ is low only by estimation noise.
-**Design.** exp04's universes of $N$ = [[mod:exp39_robust_objective.N]] series and its steps; $K$ = [[mod:exp39_robust_objective.K]],
-so every window has all supports enumerable. $\\nu_{boot}(S)$ = the [[mod:exp39_robust_objective.QUANT]]th percentile of $\\nu(S)$
-over [[RobustResamplings]] stationary-bootstrap resamplings (Politis-Romano, mean block [[mod:exp39_robust_objective.BLOCK]] days)
-of the window's daily changes, with part one's VAR(1) and $\\Gamma_0$ refitted on each. Truth: $\\nu_{boot}$ on every support of
-each of the [[RobustTestWindows]] test windows (the exact enumeration). Each method scores every support cheaply, computes
-$\\nu_{boot}$ exactly on its $b$ best ($b$ in [[mod:exp39_robust_objective.BUDGETS]]) and returns the best of them: P0 the plain
-$\\nu$, P1 exp25's variance floor, P2 the larger $\\nu$ of the two halves of the window, P3 $\\nu_{boot}$ with
-[[mod:exp39_robust_objective.B_CHEAP]] resamplings, L1 LightGBM and L2 GraphSAGE on the percentile rank of $\\nu_{boot}$, R random.
-**Rules.** A gate: if the argmin of $\\nu_{boot}$ equals that of $\\nu$ in more than [[mod:exp39_robust_objective.GATE_MAX]] test
-windows, the expensive objective adds nothing and the experiment stops. Main rule, at the smaller $b$: a learned model beats the best
-classical chosen on the training windows if it hits the argmin in more windows and has a lower median regret with a sign test at
-Holm p <= 0.05.
+expensive, does a learned score save the exact computation better than the best cheap classical filter? As the expensive
+objective I took one that would actually be needed: a robust $\\nu$ that penalises supports whose $\\nu$ is low only because
+of estimation noise.
+**Design.** I used exp04's universes of $N$ = [[mod:exp39_robust_objective.N]] series and its steps. With $K$ =
+[[mod:exp39_robust_objective.K]], all the supports of every window can be enumerated. $\\nu_{boot}(S)$ is the
+[[mod:exp39_robust_objective.QUANT]]th percentile of $\\nu(S)$ over [[RobustResamplings]] stationary-bootstrap resamplings of
+the window's daily changes (Politis-Romano, mean block [[mod:exp39_robust_objective.BLOCK]] days). Part one's VAR(1) and
+$\\Gamma_0$ are refitted on each resampling. The truth is $\\nu_{boot}$ on every support of each of the [[RobustTestWindows]]
+test windows, by exact enumeration. Each method scores every support cheaply, computes $\\nu_{boot}$ exactly on its $b$ best
+($b$ in [[mod:exp39_robust_objective.BUDGETS]]) and returns the best of them. The methods differ in the cheap score. P0 is the
+plain $\\nu$, P1 exp25's variance floor, P2 the larger $\\nu$ of the two halves of the window, and P3 $\\nu_{boot}$ with
+[[mod:exp39_robust_objective.B_CHEAP]] resamplings. L1 (LightGBM) and L2 (GraphSAGE) are trained on the percentile rank of
+$\\nu_{boot}$. R is random.
+**Rules.** First a gate. If the argmin of $\\nu_{boot}$ equals that of $\\nu$ in more than
+[[mod:exp39_robust_objective.GATE_MAX]] test windows, the expensive objective adds nothing and the experiment stops. The main
+rule is judged at the smaller $b$. A learned model beats the best classical chosen on the training windows if it hits the
+argmin in more windows and has a lower median regret. The regret must pass a sign test at Holm p <= 0.05.
 """)
 code('''
 show_prereg("exp39", "Preregistered rules", "Predictions")
@@ -422,40 +441,46 @@ display(predictions(r39[r39.part == "prediction"], {
     "p4": "the argmin of ν_boot is more persistent out of sample than the argmin of ν (p ≤ 0.05)"}))
 ''')
 md("""
-**Comment.** The gate passes: the argmin of $\\nu_{boot}$ coincides with that of $\\nu$ in only
-[[RobustGateSame]] of [[RobustTestWindows]] test windows, and the argmin of $\\nu$ ranks [[RobustGateRankMedian]]th in median in
-$\\nu_{boot}$, so the robust objective does change the answer. Computing it exactly takes [[RobustExactSeconds]] s per window;
-scoring cheaply and evaluating only the best $b$ takes a few seconds. The rule's answer is "the saving comes from a classical filter": at the smaller $b$ the learned scores hit the argmin in [[RobustLoneSmallHits]] (LightGBM) and
-[[RobustLtwoSmallHits]] (GraphSAGE) windows, as many as the classical filter chosen on training (P2, [[RobustPtwoSmallHits]]),
-with a lower median regret ([[RobustLoneSmallRegret]] against [[RobustPtwoSmallRegret]]) that the sign test does not confirm after
-Holm (p = [[RobustRuleLoneP]]). The filter chosen on training was not the best on the test windows: the plain $\\nu$ (P0), the
-cheapest score ([[RobustPzeroSmallSeconds]] s), hits in [[RobustPzeroSmallHits]] windows at the smaller $b$ and
-[[RobustPzeroLargeHits]] at the larger, with median regret [[RobustPzeroSmallRegret]] and [[RobustPzeroLargeRegret]]; the comparison
-of the learned models with P0, not preregistered, is in the table above: they do not beat it at either $b$. Out of sample the robust
-argmin is not more persistent ($\\hat\\varphi^2$ [[RobustOosPhisqboot]] against [[RobustOosPhisqnu]] for the argmin of $\\nu$,
-Wilcoxon p = [[RobustOosP]]). Predictions: the gate passes, [[RobustPredictionOne]]; P0 hits in most windows at the larger $b$,
-[[RobustPredictionTwo]]; the rule, [[RobustPredictionThree]]; the robust argmin more persistent, [[RobustPredictionFour]].
+**Comment.** The gate passes. The argmin of $\\nu_{boot}$ coincides with that of $\\nu$ in only [[RobustGateSame]] of
+[[RobustTestWindows]] test windows, and in median the argmin of $\\nu$ sits at position [[RobustGateRankMedian]] in the order of $\\nu_{boot}$. So
+the robust objective does change the answer. Computing it exactly takes [[RobustExactSeconds]] s per window, while scoring
+cheaply and evaluating only the best $b$ takes a few seconds.
+The rule's answer is "the saving comes from a classical filter". At the smaller $b$ LightGBM hits the argmin in
+[[RobustLoneSmallHits]] windows and GraphSAGE in [[RobustLtwoSmallHits]], as many as the classical filter chosen on training
+(P2, [[RobustPtwoSmallHits]]). Their median regret is lower ([[RobustLoneSmallRegret]] against [[RobustPtwoSmallRegret]]),
+but the sign test does not confirm it after Holm (p = [[RobustRuleLoneP]]).
+The filter chosen on training was not the best on the test windows. The plain $\\nu$ (P0) is the cheapest score
+([[RobustPzeroSmallSeconds]] s). It hits in [[RobustPzeroSmallHits]] windows at the smaller $b$ and [[RobustPzeroLargeHits]]
+at the larger, with median regret [[RobustPzeroSmallRegret]] and [[RobustPzeroLargeRegret]]. I also compared the learned
+models with P0, which I had not preregistered (table above): they do not beat it at either $b$.
+Out of sample the robust argmin is not more persistent: $\\hat\\varphi^2$ is [[RobustOosPhisqboot]] against
+[[RobustOosPhisqnu]] for the argmin of $\\nu$ (Wilcoxon p = [[RobustOosP]]).
+Predictions. The gate passes: [[RobustPredictionOne]]. P0 hits in most windows at the larger $b$: [[RobustPredictionTwo]].
+The main rule holds: [[RobustPredictionThree]]. The robust argmin is more persistent: [[RobustPredictionFour]].
 """)
 
 section("exp40")
 md("""
 ## 3.10 exp40: the surrogate for the sparse minimum-variance portfolio, at the same seconds (pilot, preregistered)
 
-**Question.** For an investor who wants $K$ in [[mod:exp40_sparse_gmv.KS]] assets out of the whole S&P 500 universe, at the
-same wall-clock time, does the surrogate find a portfolio of lower in-sample variance than the classical heuristics and simulated
-annealing, and does it show in the realised volatility?
-**Design.** exp30's gmv objective, $v(S) = 1/(\\mathbf 1' \\Sigma_S^{-1} \\mathbf 1)$ with the sample covariance of the window's
-daily log returns, on the [[DataSeriesComplete]] survivors and exp30's steps (training [[cfg:AMORT_TRAIN_STEPS]], test
-[[cfg:AMORT_TEST_STEPS]]). Budgets of wall clock per run, [[mod:exp40_sparse_gmv.BUDGETS]] s, everything included (features,
-scores, ordering, search), one process on one thread. Methods: C1 the Ledoit-Wolf minimum-variance pre-selection, then greedy + SA
-in it; C2 truncation of that portfolio; C3 the lowest-volatility pre-selection; C4 greedy on all $N$; C5r and C5g SA on all $N$ from
-a random support and from the greedy; L1 the LightGBM asset ranker (exp30's, its node features but the costly Engle-Granger pair) and L2 exp38b's
-GraphSAGE ranker, both as pre-selections followed by greedy + SA. Configurations ($P$, $\\chi_0$) chosen on the validation steps
-[[mod:exp40_sparse_gmv.VAL_STEPS]], [[mod:exp40_sparse_gmv.SEEDS_TEST]] seeds on the test. Regret as exp38, with the best known from a long SA of fixed moves; a
-run with no portfolio at its deadline counts as 1.
-**Rule.** For $K$ = [[mod:exp40_sparse_gmv.K_MAIN]] at [[mod:exp40_sparse_gmv.B_RULE]] s: L1 and L2 minus the best classical chosen
-on validation, Wilcoxon on the test windows, Holm on the two models; "the surrogate beats the classical methods at the same time" if
-one has a median difference below zero with Holm p <= 0.05.
+**Question.** Take an investor who wants $K$ in [[mod:exp40_sparse_gmv.KS]] assets out of the whole S&P 500 universe. At
+the same wall-clock time, does the surrogate find a portfolio of lower in-sample variance than the classical heuristics and
+simulated annealing? And does the difference show in the realised volatility?
+**Design.** The objective is exp30's gmv, $v(S) = 1/(\\mathbf 1' \\Sigma_S^{-1} \\mathbf 1)$, with the sample covariance of
+the window's daily log returns. It runs on the [[DataSeriesComplete]] survivors and exp30's steps (training
+[[cfg:AMORT_TRAIN_STEPS]], test [[cfg:AMORT_TEST_STEPS]]). The budgets are wall-clock seconds per run,
+[[mod:exp40_sparse_gmv.BUDGETS]] s, with everything included (features, scores, ordering, search), on one process and one
+thread. The methods are as follows. C1 is the Ledoit-Wolf minimum-variance pre-selection followed by greedy + SA inside it, and C2 the truncation of that
+portfolio. C3 is the lowest-volatility pre-selection and C4 the greedy on all $N$. C5r and C5g run SA on all $N$, from a
+random support and from the greedy. L1 is exp30's LightGBM asset ranker, with its node features except the costly
+Engle-Granger pair. L2 is exp38b's GraphSAGE ranker. Both are used as pre-selections followed by greedy + SA. I chose the
+configurations ($P$, $\\chi_0$) on the validation steps [[mod:exp40_sparse_gmv.VAL_STEPS]] and ran
+[[mod:exp40_sparse_gmv.SEEDS_TEST]] seeds on the test. Regret is as in exp38, with the best known from a long SA of fixed
+moves. A run with no portfolio at its deadline counts as 1.
+**Rule.** For $K$ = [[mod:exp40_sparse_gmv.K_MAIN]] at [[mod:exp40_sparse_gmv.B_RULE]] s, the rule takes L1 and L2 minus the
+best classical chosen on validation. The test is a Wilcoxon on the test windows, with Holm on the two models. If one of them has a
+median difference below zero with Holm p <= 0.05, the reading is "the surrogate beats the classical methods at the same
+time".
 """)
 code('''
 show_prereg("exp40", "The rule", "Predictions")
@@ -496,20 +521,21 @@ display(predictions(s40[s40.part == "prediction"], {
     "p3": "the best learned has a lower realised volatility than the best classical (p ≤ 0.05)"}))
 ''')
 md("""
-**Comment.** The rule is not met. The best classical chosen on validation at
-[[mod:exp40_sparse_gmv.B_RULE]] s is SA from the greedy on the whole universe, with regret
-[[SparsegmvTenOneSagreedyRegret]] against [[SparsegmvTenOneLgbmRegret]] for L1 and [[SparsegmvTenOneSageRegret]] for L2: the
-classical method is better (median of the window-by-window differences, L1 minus it [[SparsegmvCellTenOneLgbmDiff]], Holm p =
-[[SparsegmvCellTenOneLgbmP]]; L2
-[[SparsegmvCellTenOneSageDiff]], p = [[SparsegmvCellTenOneSageP]]), and the gap stays at the largest budget (L1
-[[SparsegmvCellTenThreeLgbmDiff]], p = [[SparsegmvCellTenThreeLgbmP]]). At the smallest budgets the learned pre-selections are level with the classical ones, and they beat the weak orderings by
-far: truncation stays at [[SparsegmvTenOneTruncRegret]], the low-volatility pre-selection at [[SparsegmvTenOneLowvolRegret]], the
-greedy at [[SparsegmvTenOneGreedyRegret]] (the tests against each classical method are the post hoc A2 below). In the realised
-volatility nothing separates the methods: the best learned and the best classical differ by a median of [[SparsegmvVolTenDiff]]
-points (p = [[SparsegmvVolTenP]]). **Double run.** The runs at a fixed number of evaluations and the references (fixed moves) are
-byte-identical; the timed runs are not, by construction: they stop on the clock and their cooling follows the
-clock, so the moves made, and the solution found, depend on the machine's speed in that run: [[SparsegmvReproTimedSame]]% of the
-timed runs found the same solution in both runs, among them every run of C2 and C4, which do not anneal. Predictions: the rule,
-[[SparsegmvPredictionOne]]; truncation the best classical, [[SparsegmvPredictionTwo]]; a lower realised volatility for the best
-learned, [[SparsegmvPredictionThree]].
+**Comment.** The rule is not met. At [[mod:exp40_sparse_gmv.B_RULE]] s the best classical chosen on validation is SA from
+the greedy on the whole universe. Its regret is [[SparsegmvTenOneSagreedyRegret]], against [[SparsegmvTenOneLgbmRegret]] for
+L1 and [[SparsegmvTenOneSageRegret]] for L2. The classical method is better. The median of the window-by-window differences,
+L1 minus it, is [[SparsegmvCellTenOneLgbmDiff]] (Holm p = [[SparsegmvCellTenOneLgbmP]]). For L2 it is
+[[SparsegmvCellTenOneSageDiff]] (p = [[SparsegmvCellTenOneSageP]]). The gap stays at the largest budget
+(L1 [[SparsegmvCellTenThreeLgbmDiff]], p = [[SparsegmvCellTenThreeLgbmP]]).
+At the smallest budgets the learned pre-selections are level with the classical ones. They beat the weak orderings by far.
+Truncation stays at [[SparsegmvTenOneTruncRegret]], the low-volatility pre-selection at [[SparsegmvTenOneLowvolRegret]] and
+the greedy at [[SparsegmvTenOneGreedyRegret]]. The tests against each classical method are the post hoc A2 below.
+Nothing separates the methods in the realised volatility. The best learned and the best classical differ by a median of
+[[SparsegmvVolTenDiff]] points (p = [[SparsegmvVolTenP]]).
+**Double run.** The runs at a fixed number of evaluations and the references (fixed moves) are byte-identical. The timed runs
+are not, by construction. They stop on the clock and their cooling follows the clock, so the moves made, and the solution
+found, depend on the machine's speed in that run. The same solution came out in both runs for [[SparsegmvReproTimedSame]]% of
+the timed runs, among them every run of C2 and C4, which do not anneal.
+Predictions. The rule: [[SparsegmvPredictionOne]]. Truncation the best classical: [[SparsegmvPredictionTwo]]. A lower
+realised volatility for the best learned: [[SparsegmvPredictionThree]].
 """)

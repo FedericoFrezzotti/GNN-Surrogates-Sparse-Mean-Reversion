@@ -63,7 +63,7 @@ head = "| Exp. | Question | Design in one line | Result in one line | Verdict | 
 md("""
 ### All the experiments at a glance
 
-Verdicts in short; the sections below give the detail. "Prereg. commit": the commit that stored the preregistration alone,
-before any computation on the real data.
+The verdicts are kept short, and the sections below give the detail. The column "Prereg. commit" is the commit
+that stored the preregistration alone, before any computation on the real data.
 
 """ + head + "\n".join(f"| {e} | {q} | {d} | {r} | {v} | {c or '-'} |" for e, q, d, r, v, c in rows))

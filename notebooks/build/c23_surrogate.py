@@ -2,23 +2,28 @@ section("exp08")
 md("""
 ## 2.4 Learned surrogates on real data
 
-A surrogate is a model that, given a candidate support and the data available at the decision date, estimates its
-out-of-sample persistence and ranks the candidates. The task is learning to rank: a *query* is a (universe, decision
-date) pair, its documents are candidate supports, the label is the out-of-sample $\\hat\\varphi^2$ (or the Sharpe of the
-frozen rule). The main metric is the Spearman correlation inside a query between predicted and realised order.
+A surrogate is a model that ranks candidate supports. Given a support and the data available at the decision date, it
+estimates the support's out-of-sample persistence. I set this up as a learning-to-rank task. A *query* is a pair
+(universe, decision date), its documents are the candidate supports, and the label is the out-of-sample $\\hat\\varphi^2$
+(or the Sharpe of the frozen rule). The main metric is the Spearman correlation, inside a query, between the predicted and
+the realised order.
 
 ### exp08: the dataset, and a univariate check
 
-**Question.** Build the dataset for every surrogate; before any model, does a single feature predict the label?
-**Design.** Queries: the [[WfUniverses]] S&P 500 universes of exp04 and the Euro Stoxx sector sheets, [[WfSteps]] steps each.
-Candidates: every support where a universe has at most [[cfg:DATASET_MAX_ALL]], otherwise [[cfg:DATASET_RANDOM]] random
-supports plus the [[cfg:DATASET_TOP]] best by $\\nu$. Features from the estimation window only (`src/features.py`): basket
-statistics, graph aggregates over the support, the previous step's $\\nu$ and realised persistence. Non-anticipation is checked on
-the pipeline itself (`experiments/check_leakage_exp08.py`): on [[LeakcheckSteps]] steps exp08's construction runs on the true prices
-and on prices whose days from the decision date on are replaced by an unrelated path; the candidates are the same in
-[[LeakcheckCandidatesSame]], all [[LeakcheckFeatures]] features identical in [[LeakcheckFeaturesIdentical]] and the labels different in
-[[LeakcheckLabelsDiffer]], and the positive control, a deliberate one-day leak, is found in [[LeakcheckLeaksFound]]. Labels: $\\hat\\varphi^2$, half-life,
-net return and Sharpe over the next [[TOut]] days.
+**Question.** I build the dataset that every surrogate uses. Before fitting any model, does a single feature predict the
+label?
+**Design.** The queries are the [[WfUniverses]] S&P 500 universes of exp04 and the Euro Stoxx sector sheets, with
+[[WfSteps]] steps each. When a universe has at most [[cfg:DATASET_MAX_ALL]] supports, every support is a candidate.
+Otherwise the candidates are [[cfg:DATASET_RANDOM]] random supports plus the [[cfg:DATASET_TOP]] best by $\\nu$. The
+features come from the estimation window only (`src/features.py`). They are basket statistics, graph aggregates over the
+support, and the previous step's $\\nu$ and realised persistence. The labels are $\\hat\\varphi^2$, the half-life, the net
+return and the Sharpe over the next [[TOut]] days.
+
+I checked non-anticipation on the pipeline itself (`experiments/check_leakage_exp08.py`). On [[LeakcheckSteps]] steps,
+exp08's construction runs twice. It runs once on the true prices, and once on prices whose days from the decision date on
+are replaced by an unrelated path. The candidates are the same in [[LeakcheckCandidatesSame]] steps, and all
+[[LeakcheckFeatures]] features are identical in [[LeakcheckFeaturesIdentical]]. The labels differ in
+[[LeakcheckLabelsDiffer]]. The positive control, a deliberate one-day leak, is found in [[LeakcheckLeaksFound]].
 """)
 code('''
 show_code("exp08_dataset", ["features.candidate_features", "features.no_leakage", "univariate"])
@@ -40,25 +45,27 @@ display(table(top[["family", "label", "feature", "median", "q25", "q75", "same_s
               caption="The four features with the largest median per-step Spearman, by family and label (random candidates)"))
 ''')
 md("""
-**Comment.** The dataset holds the candidates counted in the first table. No feature predicts the label: the best
-single feature for $\\hat\\varphi^2$ on the S&P 500 is the volatility of the basket with a median Spearman of
-[[DatasetBestPhiSpxSpearman]], in the sectors the largest Engle-Granger cointegration score between two of its assets with [[DatasetBestPhiSectorSpearman]]; in-sample $\\nu$
-itself gives [[DatasetNuPhiSpx]] and [[DatasetNuPhiSector]]. exp09 shows that even these small values need a fair null.
+**Comment.** The first table counts the candidates in the dataset. No single feature predicts the label. For
+$\\hat\\varphi^2$ on the S&P 500 the best feature is the volatility of the basket, with a median Spearman of
+[[DatasetBestPhiSpxSpearman]]. In the sectors it is the largest Engle-Granger cointegration score between two assets of
+the basket, with [[DatasetBestPhiSectorSpearman]]. In-sample $\\nu$ itself gives [[DatasetNuPhiSpx]] and
+[[DatasetNuPhiSector]] in the two families. exp09 shows that even values this small need a fair null.
 
-*Correction (26 October):* the check run inside exp08 compared two identical inputs and could not detect a leak; the
-pipeline-level check, with a positive control, replaces it. No number changes.
+*Correction (26 October):* the check that ran inside exp08 compared two identical inputs, so it could not detect a leak.
+The pipeline-level check, with its positive control, replaces it. No number changes.
 """)
 
 section("exp09")
 md("""
 ### exp09: an honest null, the reliability of the label, a noise family
 
-**Question.** Are the univariate correlations of exp08 above chance once the dependence between candidates is respected?
-How repeatable is the label itself?
-**Design.** (a) Null: a noise feature drawn per *asset* and averaged over the support (candidates share assets), repeated
-[[cfg:DIAG_NULL_REPS]] times. (b) Reliability: [[cfg:DIAG_RELIABILITY_N]] random candidates per query, verification window
-split in two halves, Spearman between the halves, Spearman-Brown to full length, ceiling $\\sqrt{r}$. (c) The same
-dataset on [[cfg:DIAG_NOISE_UNIVERSES]] universes of independent random walks.
+**Question.** Once the dependence between candidates is respected, are the univariate correlations of exp08 above
+chance? And how repeatable is the label itself?
+**Design.** (a) The null. Candidates share assets, so I drew a noise feature per *asset* and averaged it over the
+support, [[cfg:DIAG_NULL_REPS]] times. (b) Reliability. For [[cfg:DIAG_RELIABILITY_N]] random candidates per query I split
+the verification window in two halves and took the Spearman between the halves. Spearman-Brown brings it to full length,
+and the ceiling is $\\sqrt{r}$. (c) The same dataset built on [[cfg:DIAG_NOISE_UNIVERSES]] universes of independent random
+walks.
 """)
 code('''
 show_code("exp09_dataset_diagnostics", ["null_draws", "reliability"])
@@ -80,11 +87,12 @@ display(table(pd.DataFrame(rows), {c: "{:+.3f}" for c in ("r between halves", "f
 ''')
 md("""
 **Comment.** Against the honest null, [[DiagPassingSpxPhi]] features pass for $\\hat\\varphi^2$ on the S&P 500 and
-[[DiagPassingSectorPhi]] in the sectors; the bar a feature must clear is a median Spearman of [[DiagNullMedianSpxPhi]] on the
-S&P 500, comparable to the values of exp08. The label barely repeats: the correlation between the two halves of the
-verification window is [[DiagHalfSpxPhi]] for $\\hat\\varphi^2$ on the S&P 500 ([[DiagHalfSectorPhi]] in the sectors), so the
-ceiling on what any predictor can reach is [[DiagCeilingSpxPhi]] and [[DiagCeilingSectorPhi]]. These halves are short
-(half of the verification window); exp11 measures the same thing at longer horizons.
+[[DiagPassingSectorPhi]] in the sectors. To pass on the S&P 500 a feature needs a median Spearman of
+[[DiagNullMedianSpxPhi]], which is comparable to the values of exp08. The label barely repeats. For $\\hat\\varphi^2$ the
+correlation between the two halves of the verification window is [[DiagHalfSpxPhi]] on the S&P 500 and
+[[DiagHalfSectorPhi]] in the sectors. The ceiling on what any predictor can reach is therefore [[DiagCeilingSpxPhi]] and
+[[DiagCeilingSectorPhi]]. One limit: these halves are short, each being half of the verification window. exp11 measures
+the same thing at longer horizons.
 """)
 
 section("exp10")
@@ -92,10 +100,11 @@ md("""
 ### exp10: the first models
 
 **Question.** Does a learned ranker beat in-sample $\\nu$ and a random choice?
-**Design.** A ladder of complexity fixed in advance: random, $\\nu$, the best single feature (chosen on training steps),
-ridge, LightGBM LambdaRank with relevance = label quintile inside the query (fixed hyperparameters, no tuning). Temporal
-split: to test step $s$, train on every step up to $s-1$, whose labels close exactly at the decision date; first test step
-[[cfg:BASE_FIRST_TEST_STEP]]. Families: S&P 500, sectors, and the noise family of exp09. Objectives: $\\hat\\varphi^2$ and Sharpe.
+**Design.** I fixed a ladder of complexity in advance: random, $\\nu$, the best single feature (chosen on the training
+steps), ridge, and LightGBM LambdaRank. For LambdaRank the relevance is the quintile of the label inside the query. Its
+hyperparameters are fixed, with no tuning. The split is temporal. To test step $s$, the models are trained on every step
+up to $s-1$, whose labels close exactly at the decision date. The first test step is [[cfg:BASE_FIRST_TEST_STEP]]. The
+families are the S&P 500, the sectors and the noise family of exp09; the objectives are $\\hat\\varphi^2$ and the Sharpe.
 """)
 code('''
 show_code("exp10_baselines", ["quintiles", "fit_lgbm", "query_metrics"])
@@ -121,12 +130,12 @@ display(table(pd.DataFrame(rows), {"share of queries above nu": "{:.2f}"}))
 show_figure("baselines_spearman")
 ''')
 md("""
-**Comment.** No model exceeds a median Spearman of [[BaseSectorPhiNuSpearman]] on any target, and that value is $\\nu$'s in the
-sectors. On persistence no model beats $\\nu$ significantly (S&P 500: LightGBM [[BaseSpxPhiLgbmSpearman]], $\\nu$
-[[BaseSpxPhiNuSpearman]]). On the Sharpe of the S&P 500 the single feature and ridge beat $\\nu$
-(p [[BaseSpxSharpeSingleVsNuP]]), but only because $\\nu$ orders the candidates the wrong way there ([[BaseSpxSharpeNuSpearman]]);
-against random the gain is a few hundredths. On the noise family every model is near zero (LightGBM
-[[BaseNoisePhiLgbmSpearman]]): the pipeline does not invent signal.
+**Comment.** No model exceeds a median Spearman of [[BaseSectorPhiNuSpearman]] on any target, and the one that reaches
+it is $\\nu$ itself, in the sectors. On persistence no model beats $\\nu$ significantly. On the S&P 500, for instance,
+LightGBM gives [[BaseSpxPhiLgbmSpearman]] and $\\nu$ [[BaseSpxPhiNuSpearman]]. On the Sharpe of the S&P 500 the single
+feature and ridge do beat $\\nu$ (p [[BaseSpxSharpeSingleVsNuP]]). This happens only because $\\nu$ orders the candidates
+the wrong way there ([[BaseSpxSharpeNuSpearman]]); against random the gain is a few hundredths. On the noise family every
+model is near zero (LightGBM [[BaseNoisePhiLgbmSpearman]]), so the pipeline does not invent signal.
 """)
 
 section("exp11")
@@ -134,11 +143,12 @@ md("""
 ### exp11: the reliability of the label, at longer horizons
 
 **Question.** Is there an out-of-sample measure of mean reversion that is a stable property of a basket?
-**Design.** The universes and steps of exp08; [[cfg:REL_N]] random supports per query with in-sample weights. For each horizon
-$H$ in [[cfg:REL_HORIZONS]] days, the period after the decision is split in two halves and every candidate is measured on
-each: $\\hat\\varphi^2$, variance ratio at [[cfg:REL_VR_LAG]] days, zero crossings, Dickey-Fuller $t$, the Sharpe of the frozen
-rule, and the volatility as a positive control. Within-query reliability (Spearman between the halves over the candidates
-of a query) and between-query reliability (the medians of the queries, correlated across queries).
+**Design.** The universes and steps of exp08, with [[cfg:REL_N]] random supports per query and in-sample weights. For
+each horizon $H$ in [[cfg:REL_HORIZONS]] days, I split the period after the decision in two halves and measured every
+candidate on each. The measures are $\\hat\\varphi^2$, the variance ratio at [[cfg:REL_VR_LAG]] days, the zero crossings,
+the Dickey-Fuller $t$ and the Sharpe of the frozen rule. The volatility serves as a positive control. I computed two
+reliabilities. Within a query, it is the Spearman between the halves over the candidates of that query. Between queries,
+I correlated the medians of the queries across queries.
 """)
 code('''
 show_code("exp11_target_reliability", ["half_measures", "crossing_rate"])
@@ -163,25 +173,27 @@ display(table(R.pivot_table(index="measure", columns=["family", "H"], values="be
 show_figure("target_reliability")
 ''')
 md("""
-**Comment.** Within a query the out-of-sample persistence does not repeat: the correlation between the halves is
-[[RelSpxPhiHalfyearWithin]] on the S&P 500 and [[RelSectorPhiHalfyearWithin]] in the sectors at the shortest horizon, and stays
-near zero for every measure of mean reversion and for the Sharpe at every horizon. The method works: the volatility of the
-same baskets repeats ([[RelSpxVolHalfyearWithin]], [[RelSpxVolYearWithin]], [[RelSpxVolTwoyearsWithin]] at the three
-horizons). Between queries part of the level repeats at the shortest horizon ([[RelSpxPhiHalfyearBetween]] on the S&P 500):
-some periods are more mean-reverting than others for every basket, which says *when*, not *which*. The one exception is the
-variance ratio in the sectors at long horizons ([[RelSectorVrTwoyearsWithin]]); exp12 shows where it comes from. exp13 (part
-E) shows that the test would see heterogeneous half-lives if they were there.
+**Comment.** Within a query the out-of-sample persistence does not repeat. At the shortest horizon the correlation
+between the halves is [[RelSpxPhiHalfyearWithin]] on the S&P 500 and [[RelSectorPhiHalfyearWithin]] in the sectors. It
+stays near zero at every horizon, for every measure of mean reversion and for the Sharpe. The method itself works, since
+the volatility of the same baskets repeats ([[RelSpxVolHalfyearWithin]], [[RelSpxVolYearWithin]] and
+[[RelSpxVolTwoyearsWithin]] at the three horizons). Between queries, part of the level repeats at the shortest horizon
+([[RelSpxPhiHalfyearBetween]] on the S&P 500). Some periods are more mean-reverting than others for every basket. This says
+something about *when*, but nothing about *which* basket. The one exception is the variance ratio in the sectors at long
+horizons ([[RelSectorVrTwoyearsWithin]]), and exp12 shows where it comes from. exp13 (part E) shows that the test would see
+heterogeneous half-lives if they were there.
 """)
 
 section("exp12")
 md("""
 ### exp12: where the stable part of the variance ratio comes from
 
-**Question.** Is the repeatable part of VR(10) in the sectors a property of the combination (what $\\nu$ looks for) or of the
-single stocks?
-**Design.** The candidates of exp11 at its two longer horizons. The VR the basket would have if its stocks were
-independent (*implied*, from the stocks' own VRs) and the cross-asset part (VR minus implied); the reliability of each, and
-how well in-sample features predict the out-of-sample VR.
+**Question.** In the sectors, part of VR(10) repeats. Is that part a property of the combination, which is what $\\nu$
+looks for, or of the single stocks?
+**Design.** I took the candidates of exp11 at its two longer horizons and split the basket's VR in two parts. The
+*implied* VR is the one the basket would have if its stocks were independent, computed from the stocks' own VRs. The
+cross-asset part is the VR minus the implied one. For each part I measured the reliability, and I checked how well
+in-sample features predict the out-of-sample VR.
 """)
 code('''
 show_code("exp12_vr_decomposition", ["vr_parts"])
@@ -199,20 +211,22 @@ display(table(pd.DataFrame(rows), {c: "{:+.3f}" for c in ("VR of the basket", "V
 show_figure("vr_decomposition")
 ''')
 md("""
-**Comment.** In the sectors at 500 days the basket's VR repeats with [[VrSectorTwoyearsBasket]]; the VR implied by the
-single stocks repeats more ([[VrSectorTwoyearsImplied]]), the cross-asset part much less ([[VrSectorTwoyearsCross]]). The
-stable part is the serial correlation of individual stocks, not the combination that $\\nu$ and cointegration look for.
+**Comment.** In the sectors at 500 days the basket's VR repeats with [[VrSectorTwoyearsBasket]]. The VR implied by the
+single stocks repeats more ([[VrSectorTwoyearsImplied]]), and the cross-asset part much less ([[VrSectorTwoyearsCross]]).
+I read the stable part as the serial correlation of individual stocks. It does not come from the combination that $\\nu$
+and cointegration look for.
 """)
 
 section("exp15")
 md("""
 ### exp15: longer estimation windows
 
-**Question.** In the simulator longer windows recover slower baskets (exp13 part A). Do they help on real data?
-**Design.** Estimation windows of [[cfg:LONG_T_INS]] days, steps forward by [[TOut]]; on the steps shared by all windows
-(like-for-like) the premise of exp01 (Spearman of $\\nu$ with $\\hat\\varphi^2$), the out-of-sample percentile of the
-minimum-$\\nu$ support, and its overlap with the previous step. Families: S&P 500 with [[NAssets]] stocks, sectors,
-S&P 500 with [[cfg:LONG_N_SMALL]] stocks.
+**Question.** In the simulator, longer windows recover slower baskets (exp13 part A). Do they help on real data?
+**Design.** Estimation windows of [[cfg:LONG_T_INS]] days, moving forward by [[TOut]] days at each step. To compare like
+with like, I measured everything on the steps shared by all windows. The measures are the premise of exp01 (the Spearman
+of $\\nu$ with $\\hat\\varphi^2$), the out-of-sample percentile of the minimum-$\\nu$ support, and its overlap with the
+previous step. The families are the S&P 500 with [[NAssets]] stocks, the sectors, and the S&P 500 with
+[[cfg:LONG_N_SMALL]] stocks.
 """)
 code('''
 show_code("exp15_long_windows", ["walk"])
@@ -232,12 +246,12 @@ display(table(pd.DataFrame(rows), {"median Spearman": "{:+.3f}", "steps > 0 (%)"
 show_figure("long_windows")
 ''')
 md("""
-**Comment.** The longest estimation window does not help on the S&P 500: on the shared steps the premise is
-[[LongSpxthirtyFouryearsSharedSpearman]] (shortest window: [[LongSpxthirtyOneyearSharedSpearman]]) and the best basket ends at
-percentile [[LongSpxthirtyFouryearsSharedPctBest]] out of sample. In the sectors the correlation is a little higher with
-the longest window ([[LongSectorFouryearsSharedSpearman]]) but the chosen basket is no more persistent
-([[LongSectorFouryearsSharedPhiBest]] against [[LongSectorFouryearsSharedPhiRandom]] for random supports). In the simulator
-the planted basket lasts the whole window; in the data a structure that lasts that long is not there.
+**Comment.** The longest estimation window does not help on the S&P 500. On the shared steps the premise is
+[[LongSpxthirtyFouryearsSharedSpearman]], against [[LongSpxthirtyOneyearSharedSpearman]] with the shortest window. The
+best basket ends at percentile [[LongSpxthirtyFouryearsSharedPctBest]] out of sample. In the sectors the correlation is a
+little higher with the longest window ([[LongSectorFouryearsSharedSpearman]]). The chosen basket, however, is no more
+persistent: [[LongSectorFouryearsSharedPhiBest]] against [[LongSectorFouryearsSharedPhiRandom]] for random supports. In
+the simulator the planted basket lasts the whole window. In the data there is no structure that lasts that long.
 """)
 
 section("exp20")
@@ -246,9 +260,10 @@ md("""
 
 **Question.** Do the premise and the reliability of the label depend on the cardinality $K$ or on drawing universes at
 random?
-**Design.** (a) $K$ in [[cfg:CARD_KS]] on the windows of exp01 (the same draws, so $K$ = [[Cardinality]] gives back exp01),
-against one panel of random walks per window. (b) Correlated universes: a seed stock and the [[NAssets]] - 1 stocks most
-correlated with it over the estimation window, against exp01's random universes and noise.
+**Design.** (a) $K$ in [[cfg:CARD_KS]] on the windows of exp01, against one panel of random walks per window. The draws
+are the same, so $K$ = [[Cardinality]] gives exp01 back. (b) Correlated universes. Each is made of a seed stock
+and the [[NAssets]] - 1 stocks most correlated with it over the estimation window. I compared them with exp01's random
+universes and with noise.
 """)
 code('''
 show_code("exp20_robustness", ["correlated_universe", "premise", "split_half"])
@@ -277,12 +292,13 @@ display(table(pd.DataFrame([{"universe": name, "windows": len(g), "premise Spear
               caption="(b) Correlated universes, against exp01's random universes and noise"))
 ''')
 md("""
-**Comment.** With $K$ in [[cfg:CARD_KS]] the premise stays between [[CardSixPremise]] and [[CardThreePremise]], like noise
-([[CardFiveNoisePremise]] at $K$ = [[Cardinality]]), and the ceiling of the label from [[CardSixCeiling]] to
-[[CardThreeCeiling]] (noise up to [[CardFourNoiseCeiling]]); it does not grow with $K$. Correlated universes have more mean
-correlation ([[ClustMeanCorr]] against [[ClustRandomMeanCorr]]) and slightly more cointegrated pairs ([[ClustCointShare]]% against
-[[ClustRandomCointShare]]%, p = [[ClustVsRandomCointP]]), but the premise is [[ClustPremise]] and the full-length reliability
-[[ClustFull]] (random universes [[CardFiveFull]], p = [[ClustVsRandomWithinP]]).
+**Comment.** With $K$ in [[cfg:CARD_KS]] the premise stays between [[CardSixPremise]] and [[CardThreePremise]]. That is
+like noise, which gives [[CardFiveNoisePremise]] at $K$ = [[Cardinality]]. The ceiling of the label goes from
+[[CardSixCeiling]] to [[CardThreeCeiling]] (noise up to [[CardFourNoiseCeiling]]), and it does not grow with $K$.
+Correlated universes have a higher mean correlation ([[ClustMeanCorr]] against [[ClustRandomMeanCorr]]). They also have
+slightly more cointegrated pairs ([[ClustCointShare]]% against [[ClustRandomCointShare]]%, p = [[ClustVsRandomCointP]]).
+Their premise, however, is [[ClustPremise]]. Their full-length reliability is [[ClustFull]], against [[CardFiveFull]] for
+random universes (p = [[ClustVsRandomWithinP]]).
 """)
 
 section("exp21")
@@ -291,9 +307,10 @@ md("""
 
 **Question.** The minimum-$\\nu$ basket reverts in sample in a day or two, mostly by chance. Do baskets with a "reasonable"
 in-sample half-life hold better out of sample?
-**Design.** Read-only on the datasets of exp08 and exp09. (1) Bands of in-sample half-life ([[cfg:BAND_EDGES]] days): share
-of the candidates, out-of-sample half-life, persistence, return. (2) A rule: in each query, the minimum-$\\nu$ candidate
-inside a band ([[cfg:BAND_RULES]]), against the unconstrained minimum, a random candidate in the band and a random
+**Design.** This experiment only reads the datasets of exp08 and exp09. (1) Bands of in-sample half-life
+([[cfg:BAND_EDGES]] days). For each band I report the share of the candidates and their out-of-sample half-life,
+persistence and return. (2) A rule. In each query it picks the minimum-$\\nu$ candidate inside a band
+([[cfg:BAND_RULES]]). I compared it with the unconstrained minimum, a random candidate in the band and a random
 candidate.
 """)
 code('''
@@ -321,11 +338,11 @@ display(table(pd.DataFrame(rows), {"half-life in": "{:.2f}", "half-life out": "{
               caption="(2) The rule against the other selectors (medians over the queries)"))
 ''')
 md("""
-**Comment.** Out of sample the median half-life is about the same in every band of in-sample half-life: on the S&P 500
-[[BandSpxTwofiveOosHl]], [[BandSpxFivetenOosHl]] and [[BandSpxTentwentyOosHl]] days in the three central bands (first
-table), [[BandNoiseFivetenOosHl]] on noise. The rule picks the lower edge of its band and gives no advantage: with its first band on the
-S&P 500 its out-of-sample half-life is [[BandRuleFivetwentySpxRuleHl]] days against [[BandRuleFivetwentySpxMinnuHl]] for
-the unconstrained minimum (p = [[BandRuleFivetwentySpxMinnuHlVsRuleP]]).
+**Comment.** Out of sample the median half-life is about the same in every band of in-sample half-life. On the S&P 500
+it is [[BandSpxTwofiveOosHl]], [[BandSpxFivetenOosHl]] and [[BandSpxTentwentyOosHl]] days in the three central bands
+(first table). On noise it is [[BandNoiseFivetenOosHl]]. The rule picks the lower edge of its band and gives no advantage.
+With its first band on the S&P 500, its out-of-sample half-life is [[BandRuleFivetwentySpxRuleHl]] days, against
+[[BandRuleFivetwentySpxMinnuHl]] for the unconstrained minimum (p = [[BandRuleFivetwentySpxMinnuHlVsRuleP]]).
 """)
 
 section("exp24")
@@ -334,14 +351,15 @@ md("""
 
 ### exp24: every selector on the same out-of-sample layer
 
-**Question.** The comparison the supervisor asked for: the classical criterion and every surrogate on the same
-walk-forward, with the same trading rule and the same costs.
-**Design.** exp08's universes and candidates, test steps from [[cfg:BASE_FIRST_TEST_STEP]], training on every earlier step.
-Each selector picks one support per step with data up to $t-1$; the weights are always the minimum-$\\nu$ eigenvector; the
-basket is traded over the next [[TOut]] days with the frozen rule. Selectors: exhaustive minimum $\\nu$; greedy
-(d'Aspremont 2011); SA+ELM (Racz and Fogarasi 2024, with our objective); random; ridge and LightGBM on $\\hat\\varphi^2$ and on
-the Sharpe (exp10); GCN, GraphSAGE and GAT with features (exp18's architectures), retrained every [[FinalGnnEvery]] test steps;
-the model transferred from the simulator (exp19).
+**Question.** This is the comparison the supervisor asked for. How do the classical criterion and every surrogate do on
+the same walk-forward, with the same trading rule and the same costs?
+**Design.** exp08's universes and candidates, with test steps from [[cfg:BASE_FIRST_TEST_STEP]] and training on every
+earlier step. Each selector picks one support per step with data up to $t-1$. The weights are always the minimum-$\\nu$
+eigenvector, and the basket is traded over the next [[TOut]] days with the frozen rule. The selectors are the exhaustive
+minimum of $\\nu$, greedy search (d'Aspremont 2011), SA+ELM (Racz and Fogarasi 2024, with the objective used here) and a
+random support. Then come ridge and LightGBM on $\\hat\\varphi^2$ and on the Sharpe (exp10). Then GCN, GraphSAGE and GAT
+with features (exp18's architectures), retrained every [[FinalGnnEvery]] test steps. The last is the model transferred
+from the simulator (exp19).
 """)
 code('''
 show_code("exp24_final_comparison", ["greedy_support", "anneal", "elm_fit"])
@@ -370,15 +388,18 @@ for fam, lab in (("spx", "S&P 500"), ("sector", "sectors")):
 show_figure("final_equity")
 ''')
 md("""
-**Comment.** No selector beats the minimum-$\\nu$ basket or a random support. On the S&P 500 the minimum-$\\nu$ basket loses
-[[FinalSpxNuminNet]]% of the capital over the test steps (Sharpe [[FinalSpxNuminSharpe]]), random supports [[FinalSpxRandomNet]]%;
-the only p-values below 0.05 are against the models: LightGBM on $\\hat\\varphi^2$ (p = [[FinalSpxLgbmphiVsNuminP]] against
-$\\nu$, [[FinalSpxLgbmphiVsRandomP]] against random) and the model transferred from the simulator (p = [[FinalSpxTransferVsRandomP]]
-against random), about what chance gives over this many comparisons. The graph networks behave like LightGBM (GAT
-[[FinalSpxGatSharpe]], GCN [[FinalSpxGcnSharpe]]). In the sectors the minimum-$\\nu$ basket loses [[FinalSectorNuminNet]]% and
-the only positive net, LightGBM on the Sharpe with [[FinalSectorLgbmsharpeNet]]%, is not significant
-(p = [[FinalSectorLgbmsharpeVsNuminP]]). Every selector picks baskets with an in-sample half-life of a few days that end out
-of sample at the half-life of a random walk measured over the verification window. Search quality is not the issue: SA+ELM is within
+**Comment.** No selector beats the minimum-$\\nu$ basket, and none beats a random support. On the S&P 500 the
+minimum-$\\nu$ basket ends the test steps with a net [[FinalSpxNuminNet]]% of the capital (Sharpe [[FinalSpxNuminSharpe]]),
+and random supports with [[FinalSpxRandomNet]]%. The three p-values below 0.05 all go against a learned model. LightGBM on
+$\\hat\\varphi^2$ does worse than $\\nu$ (p = [[FinalSpxLgbmphiVsNuminP]]) and than random (p = [[FinalSpxLgbmphiVsRandomP]]).
+The model transferred from the simulator does worse than random (p = [[FinalSpxTransferVsRandomP]]). That is about as many
+as I would expect by chance with this many comparisons. The graph networks behave like LightGBM, with a Sharpe of
+[[FinalSpxGatSharpe]] for GAT and [[FinalSpxGcnSharpe]] for GCN.
+
+In the sectors the minimum-$\\nu$ basket ends with a net [[FinalSectorNuminNet]]%. The only positive net is LightGBM on the
+Sharpe, with [[FinalSectorLgbmsharpeNet]]%, and it is not significant (p = [[FinalSectorLgbmsharpeVsNuminP]]). Every
+selector picks baskets with an in-sample half-life of a few days. Out of sample these baskets end at the half-life of a
+random walk measured over the verification window. The quality of the search is not the problem. SA+ELM gets within
 [[FinalSpxGapSaelm]] of the exact minimum and greedy within [[FinalSpxGapGreedy]], and both trade like the exact minimum.
 """)
 
@@ -386,13 +407,15 @@ section("exp25")
 md("""
 ### exp25: variance floor, cleaned covariance, overfitting measures
 
-**Question.** The minimum-$\\nu$ basket has [[FinalVarWfFull]] of the median in-sample variance (exp24, part d). Do the classical
-remedies help: a variance floor (Cuturi and d'Aspremont 2016) or a cleaned covariance (Ledoit-Wolf shrinkage,
-Marchenko-Pastur eigenvalue clipping)? And what do the standard overfitting measures say of the in-sample backtest?
-**Design.** A: new selectors on exp24's layer: drop the supports whose in-sample variance is below the quantile $q$ of the
-step ($q$ in [[cfg:DENOISE_FLOOR_QS]]) then minimum $\\nu$; minimum $\\nu$ with a cleaned $\\Gamma_0$; traded weights always
-from the plain $\\Gamma_0$. B: the same on exp05's planted universes. C: Deflated Sharpe Ratio (Bailey and Lopez de Prado 2014)
-of the in-sample Sharpe of exp04's basket, and a walk-forward version of the probability of backtest overfitting.
+**Question.** The minimum-$\\nu$ basket has [[FinalVarWfFull]] of the median in-sample variance (exp24, part d). Do the
+classical remedies help? I mean a variance floor (Cuturi and d'Aspremont 2016) or a cleaned covariance (Ledoit-Wolf
+shrinkage, Marchenko-Pastur eigenvalue clipping). And what do the standard overfitting measures say of the in-sample
+backtest?
+**Design.** A: new selectors on exp24's layer. The floor drops the supports whose in-sample variance is below the
+quantile $q$ of the step ($q$ in [[cfg:DENOISE_FLOOR_QS]]), then takes the minimum $\\nu$. The cleaning takes the minimum
+$\\nu$ computed with a cleaned $\\Gamma_0$. In both cases the traded weights come from the plain $\\Gamma_0$. B: the same
+on exp05's planted universes. C: the Deflated Sharpe Ratio (Bailey and Lopez de Prado 2014) of the in-sample Sharpe of
+exp04's basket, and a walk-forward version of the probability of backtest overfitting.
 """)
 code('''
 show_code("exp25_denoising", ["lw_clean", "mp_clean"])
@@ -426,17 +449,20 @@ display(table(pd.DataFrame([{"steps": len(o), "in-sample Sharpe (median)": o.sr_
               caption="C. Deflated Sharpe Ratio of the in-sample backtest of exp04's minimum-nu basket"))
 ''')
 md("""
-**Comment.** Neither remedy helps (A). The floors pick baskets with more variance in and out of sample, but the out-of-sample
-persistence does not change ([[DenoiseSpxFloorhighPhiOos]] with the highest floor against [[DenoiseSpxNuminPhiOos]] for minimum
-$\\nu$); Ledoit-Wolf changes the support in [[DenoiseSpxLwChanged]]% of the steps although it moves the covariance by about
-[[DenoiseSpxDeltaMedian]], and is worse than random (p = [[DenoiseSpxLwVsRandomP]]). The simulator explains why (B): a true
-mean-reverting basket also has low variance, so the floor always excludes it ([[DenoisePlantedOneExcluded]]% at one day) and
-Marchenko-Pastur loses it already at one day ([[DenoisePlantedOneNumpFirst]]% first against [[DenoisePlantedOneNuFirst]]% for
-$\\nu$). In one window the true basket and the lucky one have the same signature. C: the in-sample Sharpe of the minimum-$\\nu$
-basket, median [[DenoiseSrIs]], is below the maximum expected by chance over [[DenoiseTrials]] trials ([[DenoiseSrChance]]); the
-Deflated Sharpe Ratio has median [[DenoiseDsrMedian]] and never passes 0.95 ([[DenoiseDsrShare]]% of the steps); in the
-walk-forward version of the probability of backtest overfitting, the basket ends below the median out of sample in
-[[DenoisePbo]]% of the steps.
+**Comment.** Neither remedy helps (A). The floors pick baskets with more variance, in and out of sample, but the
+out-of-sample persistence does not change. It is [[DenoiseSpxFloorhighPhiOos]] with the highest floor, against
+[[DenoiseSpxNuminPhiOos]] for minimum $\\nu$. Ledoit-Wolf moves the covariance by only about [[DenoiseSpxDeltaMedian]], yet
+it changes the support in [[DenoiseSpxLwChanged]]% of the steps. It is also worse than random (p = [[DenoiseSpxLwVsRandomP]]).
+
+The simulator explains why (B). A true mean-reverting basket also has low variance, so the floor always excludes it
+([[DenoisePlantedOneExcluded]]% at one day). Marchenko-Pastur loses it already at one day: the planted basket comes first in
+[[DenoisePlantedOneNumpFirst]]% of the cases, against [[DenoisePlantedOneNuFirst]]% for $\\nu$. Within one window, the
+true basket and the lucky one have the same signature.
+
+In C, the median in-sample Sharpe of the minimum-$\\nu$ basket is [[DenoiseSrIs]]. That is below the maximum expected by
+chance over [[DenoiseTrials]] trials ([[DenoiseSrChance]]). The Deflated Sharpe Ratio has median [[DenoiseDsrMedian]] and
+never passes 0.95 ([[DenoiseDsrShare]]% of the steps). In the walk-forward version of the probability of backtest
+overfitting, the basket ends below the median out of sample in [[DenoisePbo]]% of the steps.
 """)
 
 section("exp27")
@@ -444,11 +470,12 @@ md("""
 ### exp27: does the minimum of $\\nu$ beat chance? A reality check
 
 **Question.** In a given window, before trading, can one tell whether the minimum of $\\nu$ is lower than what the same data
-give without any dependence in time? (White's 2000 reality check, applied to $\\nu$ instead of returns.)
-**Design.** $B$ replicas of the estimation window without time dependence; on each, the whole selection repeated and the
-minimum kept; $p$ = (1 + replicas at least as low)/(B + 1). Main null: random signs (each day's vector of returns multiplied
-by $\\pm 1$: same-day correlations, tails and volatility clusters kept); variant: whole days resampled. Simulator (power and
-level), then S&P 500, sectors, Treasury yields, exchange rates and energy futures; trading only in the steps that pass.
+give without any dependence in time? This is White's 2000 reality check, applied to $\\nu$ instead of returns.
+**Design.** I built $B$ replicas of the estimation window without time dependence. On each I repeated the whole selection
+and kept the minimum, and $p$ = (1 + replicas at least as low)/(B + 1). The main null uses random signs: each day's vector
+of returns is multiplied by $\\pm 1$, which keeps same-day correlations, tails and volatility clusters. A variant
+resamples whole days. I ran the test first on the simulator (power and level), then on the S&P 500, the sectors, Treasury
+yields, exchange rates and energy futures. Trading happens only in the steps that pass.
 """)
 code('''
 show_code("exp27_deflated_nu", ["deflate", "min_nu"])
@@ -472,12 +499,14 @@ for g in e[e.part == "simulator"].group.dropna().unique():
 display(table(pd.DataFrame(sim), {"rejects, signs (%)": "{:.0f}", "rejects, days (%)": "{:.0f}"}, caption="Power and level"))
 ''')
 md("""
-**Comment.** On [[cfg:DEFL_NOISE_UNIVERSES]] universes of random walks the test with random signs rejects in [[DeflSimNoiseBeatsSigns]]% of the cases:
-it is prudent. Its power has the shape of the planted recovery of exp05 ([[DeflSimOneBeatsSigns]]% at one day,
-[[DeflSimTwoBeatsSigns]]% at two, [[DeflSimFiveBeatsSigns]]% at five). On the Treasury curve the minimum beats chance in
-[[DeflTsyBeatsSigns]]% of the steps; on the S&P 500 in [[DeflSpxBeatsSigns]]%, in the sectors [[DeflSectorBeatsSigns]]%,
-in the exchange rates [[DeflFxutwoBeatsSigns]]-[[DeflFxuoneBeatsSigns]]%, in the energy futures [[DeflEnergyBeatsSigns]]% (with
-resampled days [[DeflEnergyBeats]]%, almost all volatility clustering). The steps that pass do not hold better out of sample
-(S&P 500: $\\hat\\varphi^2$ [[DeflPersistSpxSignsPhiBeat]] against [[DeflPersistSpxSignsPhiNot]], p = [[DeflPersistSpxSignsP]]).
-The test is a gate, not a criterion: on equities it stays closed most of the time, which is the right answer.
+**Comment.** On pure random walks the test with random signs never rejects ([[DeflSimNoiseBeatsSigns]]% of
+[[cfg:DEFL_NOISE_UNIVERSES]] universes), so it is conservative. Its power falls with the half-life in the same way as the
+planted recovery of exp05: [[DeflSimOneBeatsSigns]]% at one day, [[DeflSimTwoBeatsSigns]]% at two, [[DeflSimFiveBeatsSigns]]%
+at five. On the Treasury curve the minimum of $\\nu$ beats chance in [[DeflTsyBeatsSigns]]% of the steps. On stocks it does
+so in [[DeflSpxBeatsSigns]]% of the steps on the S&P 500 and [[DeflSectorBeatsSigns]]% in the sectors. The exchange rates
+give [[DeflFxutwoBeatsSigns]]-[[DeflFxuoneBeatsSigns]]% and the energy futures [[DeflEnergyBeatsSigns]]%. With resampled
+days the energy futures reach [[DeflEnergyBeats]]%, almost all of it volatility clustering. The steps that pass do not hold
+up better out of sample (S&P 500: $\\hat\\varphi^2$ [[DeflPersistSpxSignsPhiBeat]] against [[DeflPersistSpxSignsPhiNot]],
+p = [[DeflPersistSpxSignsP]]). I read the test as a check of whether there is anything to select at all. On equities the
+answer is no in most steps.
 """)

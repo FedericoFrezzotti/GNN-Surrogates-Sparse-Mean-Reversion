@@ -2,21 +2,21 @@ section("exp00")
 md("""
 ## 1. Data (exp00)
 
-**What it is.** The professor's Bloomberg workbook: daily closing prices in [[DataSheets]] sheets, [[DataDays]] rows
-from [[DataStart]] to [[DataEnd]]. The main group is the S&P 500 sheet, [[DataSeriesTotal]] stocks; the others are the
-Euro Stoxx 50 and the Euro Stoxx sector indices (utilities, banks, technology, energy, industrials); the last sheet is a
-small test sheet, not used. There are no volumes, market capitalisations or sector codes.
+**What it is.** The professor's Bloomberg workbook, with daily closing prices in [[DataSheets]] sheets and [[DataDays]] rows
+from [[DataStart]] to [[DataEnd]]. The main group is the S&P 500 sheet, with [[DataSeriesTotal]] stocks. The others are the
+Euro Stoxx 50 and the Euro Stoxx sector indices (utilities, banks, technology, energy, industrials). The last sheet is a
+small test sheet, which I did not use. There are no volumes, market capitalisations or sector codes.
 
-**Rules used in Part I.** Log prices. Only series with a price on every day and no stretch of [[cfg:STALE_RUN]] or more
-consecutive zero returns (stale prices: data errors or a trading suspension): [[DataSeriesComplete]] S&P 500
-stocks remain. **Part II** (exp32-exp36) works on trading days only: the file repeats the last price when the exchange
-is closed, so the [[PairsmlHolidays]] US holidays are dropped; exp35 uses all [[PairsmlSeries]] S&P 500 series with a
-rule per cohort; exp36 merges the [[PairseuColumns]] columns of the European sheets into [[PairseuSeries]] stocks and
-drops the [[PairseuHolidays]] days on which the European exchanges were closed.
+**Rules used in Part I.** I work with log prices. I keep only the series that have a price on every day and no stretch of
+[[cfg:STALE_RUN]] or more consecutive zero returns. Such stretches are stale prices, due to data errors or a trading
+suspension. [[DataSeriesComplete]] S&P 500 stocks remain. **Part II** (exp32-exp36) works on trading days only. The file
+repeats the last price when the exchange is closed, so I drop the [[PairsmlHolidays]] US holidays. exp35 uses all
+[[PairsmlSeries]] S&P 500 series, with a rule per cohort. exp36 merges the [[PairseuColumns]] columns of the European
+sheets into [[PairseuSeries]] stocks and drops the [[PairseuHolidays]] days on which the European exchanges were closed.
 
-**Limits, declared everywhere.** The stocks are the current members of the indices, i.e. survivors (if anything, this
-favours mean reversion). Prices are adjusted for splits but not for dividends: an ex-dividend day is a small negative
-return.
+**Limits, declared everywhere.** The stocks are the current members of the indices, so they are survivors. If anything,
+this favours mean reversion. Prices are adjusted for splits but not for dividends, so an ex-dividend day shows up as a
+small negative return.
 """)
 code('''
 show_code("exp00_prepare_data", ["data_io.load_prices", "data_io.flat_runs"])
@@ -38,8 +38,8 @@ ctrl = [{"dataset": "US Treasury constant-maturity yields (FRED)", "series": mac
 display(table(pd.DataFrame(ctrl), caption="Control datasets"))
 ''')
 md("""
-**Comment.** The data layer is deliberately simple: one balanced panel of survivors for Part I, so that every support of
-a window is defined on the same days, and trading days only for Part II, where "the next day" must be a trading day.
-exp00 writes no CSV, only `data/prices.pkl` and a few macros; its numbers above come from those macros and from the
+**Comment.** I kept the data layer simple on purpose. Part I uses one balanced panel of survivors, so that every support
+of a window is defined on the same days. Part II uses trading days only, because there "the next day" must be a trading
+day. exp00 writes no CSV, only `data/prices.pkl` and a few macros. The numbers above come from those macros and from the
 macros of the experiments that use each dataset.
 """)

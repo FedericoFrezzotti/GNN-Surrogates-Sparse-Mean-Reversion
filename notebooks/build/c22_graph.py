@@ -4,13 +4,14 @@ md("""
 
 ### exp06: is the graph stable from one window to the next?
 
-**Question.** A surrogate can learn only what repeats. Does the structure of the market graph repeat across windows, and
+**Question.** A surrogate can only learn what repeats. Does the structure of the market graph repeat across windows, and
 is what repeats related to mean reversion?
-**Design.** The universes and steps of exp04. At every step a graph on the [[TIn]] estimation days (`src/graph.py`): nodes
-with volatility, beta and mean correlation; edges with return correlation, partial correlation (Ledoit-Wolf precision)
-and the Engle-Granger statistic on log prices (cointegration). Consecutive steps are compared edge by edge (Spearman over
-all pairs, Jaccard of the strongest [[mod:exp06_graph_stability.TOP_SHARE]] of edges) and node by node. Reference:
-independent random walks with the same overlap between consecutive windows.
+**Design.** I used the universes and steps of exp04. At every step I built a graph on the [[TIn]] estimation days
+(`src/graph.py`). Each node carries the stock's volatility, beta and mean correlation. Each edge carries the return
+correlation, the partial correlation (from the Ledoit-Wolf precision matrix) and the Engle-Granger statistic on log prices,
+which measures cointegration. I compared consecutive steps edge by edge and node by node. For the edges I used the
+Spearman correlation over all pairs and the Jaccard index of the strongest [[mod:exp06_graph_stability.TOP_SHARE]] of
+edges. The reference is a set of independent random walks with the same overlap between consecutive windows.
 """)
 code('''
 show_code("exp06_graph_stability", ["graph.edges", "graph.eg_tstats", "compare"])
@@ -32,28 +33,34 @@ display(table(pd.DataFrame(rows)))
 show_figure("graph_stability")
 ''')
 md("""
-**Comment.** Correlations are stable well beyond what the overlap explains: Spearman between consecutive graphs
-[[GraphSpearmanCorrReal]] against [[GraphSpearmanCorrNoise]] on noise, Jaccard of the strongest edges [[GraphJaccardCorrReal]]
-against [[GraphJaccardCorrNoise]]. Node features even more: volatility [[GraphSpearmanVolReal]] and beta
-[[GraphSpearmanBetaReal]] (noise [[GraphSpearmanVolNoise]] and [[GraphSpearmanBetaNoise]]). Partial correlations are stable but
-less ([[GraphSpearmanPcorrReal]] against [[GraphSpearmanPcorrNoise]]). Cointegration, the edge closest to mean reversion, is
-not distinguishable from noise: Spearman [[GraphSpearmanCointReal]] against [[GraphSpearmanCointNoise]], Jaccard
-[[GraphJaccardCointReal]] against [[GraphJaccardCointNoise]], and [[GraphCointShareReal]]% of the pairs cointegrated at 5%
-against [[GraphCointShareNoise]]% for random walks. The minimum-$\\nu$ baskets of consecutive steps overlap like random
-supports (Jaccard [[GraphJaccardBasketBest]] and [[GraphJaccardBasketRandom]]). The graph carries a stable structure of
-co-movement, not of mean reversion. Caveat: on noise the Ledoit-Wolf shrinkage is often total, so the noise reference for
-partial correlation holds on a subset of the pairs of steps (last column).
+**Comment.** Correlations are far more stable than the overlap between windows would explain. The Spearman correlation
+between consecutive graphs is [[GraphSpearmanCorrReal]], against [[GraphSpearmanCorrNoise]] on noise. The Jaccard index of
+the strongest edges is [[GraphJaccardCorrReal]], against [[GraphJaccardCorrNoise]]. Node features are even more stable:
+volatility gives [[GraphSpearmanVolReal]] and beta [[GraphSpearmanBetaReal]]. On noise the same measures give
+[[GraphSpearmanVolNoise]] and [[GraphSpearmanBetaNoise]]. Partial correlations are stable too, but less so
+([[GraphSpearmanPcorrReal]] against [[GraphSpearmanPcorrNoise]]).
+
+Cointegration, the edge closest to mean reversion, cannot be told apart from noise. Its Spearman is
+[[GraphSpearmanCointReal]] against [[GraphSpearmanCointNoise]], and its Jaccard [[GraphJaccardCointReal]] against
+[[GraphJaccardCointNoise]]. The share of pairs cointegrated at 5% is [[GraphCointShareReal]]%, against
+[[GraphCointShareNoise]]% for random walks. The minimum-$\\nu$ baskets of consecutive steps overlap as much as random
+supports do (Jaccard [[GraphJaccardBasketBest]] and [[GraphJaccardBasketRandom]]). So the graph keeps a stable structure of
+co-movement from one window to the next, while the part related to mean reversion does not repeat.
+
+One caveat: on noise the Ledoit-Wolf shrinkage is often total. The noise reference for partial correlation therefore
+holds only on a subset of the pairs of steps (last column of the table).
 """)
 
 section("exp07")
 md("""
 ### exp07: inside a sector
 
-**Question.** A long-run relation between two stocks is more plausible inside a sector. Is pairwise cointegration above
-noise, and stable, in the Euro Stoxx sector sheets?
-**Design.** Each sector sheet is a universe (all its complete series), plus the Euro Stoxx 50; the steps of exp04; the graph
-of exp06 at every step. Reference: [[cfg:SECTOR_NOISE_PANELS]] panels of independent random walks per sheet, same size. A
-second file lists, for every pair, the share of windows in which it is cointegrated.
+**Question.** A long-run relation between two stocks is more plausible inside a sector. In the Euro Stoxx sector sheets,
+is pairwise cointegration above noise, and is it stable?
+**Design.** Each sector sheet is a universe made of all its complete series, and the Euro Stoxx 50 is one more universe. I
+used the steps of exp04 and built the graph of exp06 at every step. The reference is [[cfg:SECTOR_NOISE_PANELS]] panels of
+independent random walks per sheet, each of the same size as the sheet. A second file lists, for every pair, the share of
+windows in which it is cointegrated.
 """)
 code('''
 show_code("exp07_sector_universes", ["walk"])
@@ -89,12 +96,15 @@ display(table(top[["sector", "asset_a", "asset_b", "windows", "pct_windows", "no
 show_figure("sector_coint")
 ''')
 md("""
-**Comment.** Inside utilities and banks the cointegrated pairs are about twice those of noise
-([[SectorUtilitiesCointShareReal]]% and [[SectorBanksCointShareReal]]% against [[SectorUtilitiesCointShareNoise]]% and
-[[SectorBanksCointShareNoise]]%); technology and energy are a little above; industrials and the Euro Stoxx 50 are at the
-level of noise ([[SectorIndustrialsCointShareReal]]% and [[SectorEurostoxxCointShareReal]]%). But *which* pairs are
-cointegrated changes from one window to the next as in noise (banks: Spearman [[SectorBanksSpearmanCointReal]] against
-[[SectorBanksSpearmanCointNoise]]), with a partial exception in technology ([[SectorTechnologySpearmanCointReal]] against
-[[SectorTechnologySpearmanCointNoise]]). A few economically plausible pairs (second table) stay cointegrated more often than
-any pair of noise; they are exceptions, and exp35-exp36 return to pairs on a much larger scale.
+**Comment.** Inside utilities and banks there are about twice as many cointegrated pairs as in noise. In utilities the
+share is [[SectorUtilitiesCointShareReal]]% against [[SectorUtilitiesCointShareNoise]]%. In banks it is
+[[SectorBanksCointShareReal]]% against [[SectorBanksCointShareNoise]]%. Technology and energy are a little above noise.
+Industrials ([[SectorIndustrialsCointShareReal]]%) and the Euro Stoxx 50 ([[SectorEurostoxxCointShareReal]]%) are at the
+level of noise.
+
+But *which* pairs are cointegrated changes from one window to the next, as it does in noise. In banks the Spearman between
+steps is [[SectorBanksSpearmanCointReal]] against [[SectorBanksSpearmanCointNoise]]. Technology is a partial exception
+([[SectorTechnologySpearmanCointReal]] against [[SectorTechnologySpearmanCointNoise]]). A few economically plausible pairs
+(second table) stay cointegrated more often than any pair of noise. They are exceptions; exp35-exp36 come back to pairs on a
+much larger scale.
 """)

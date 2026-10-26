@@ -2,21 +2,22 @@ section("posthoc")
 md("""
 ## 3.12 Post hoc analyses of 26 October (post hoc, not preregistered)
 
-**Post hoc, not preregistered; they do not change any preregistered outcome.** Two secondary analyses decided after the
-results of exp33, exp34 and exp40 were known. Their plan (comparisons, tests, Holm families, threshold [[mod:posthoc_2026_10_26.ALPHA]])
-was committed alone before any of the statistics was computed; nothing was trained or run again, the inputs are the daily series
-and caches those experiments saved.
-**A1. The network against the classical OU model.** exp34's test years ([[CostTestStart]] to [[CostTestEnd]]): the CNN+Transformer
-trained with costs (smoothing $\\lambda$ = [[CostCnnwithLambda]]) against OU+threshold with its no-trade band ($k$ =
-[[CostOuBand]]), both chosen on the earlier years; timings (a) and (b); net of [[cfg:COST_RULE_BP]] bp per side (exp34's
-preregistered cost) and gross. exp33's years ([[ReplStart]] to [[ReplEnd]]): the CNN+Transformer against OU with one day of delay,
-gross; the paper's timing is exp33's R1 and is shown only as a reference. Test: exp32's Ledoit-Wolf HAC test on the difference of
-the Sharpe ratios, the one exp33 and exp34 used, per seed and on the mean of the seeds' daily returns. One Holm family for the
-[[PosthocAoneComparisons]] comparisons.
-**A2. Learned against classical pre-selection (exp40).** Per test window the mean regret over the seeds; L1 (LightGBM) and L2
-(GraphSAGE) against C1 (Ledoit-Wolf pre-selection), C2 (truncation), C3 (low volatility) and C4 (greedy), for both $K$ and every
-budget: paired Wilcoxon on the windows, one Holm family for the [[PosthocAtwoComparisons]] comparisons. SA on the whole universe
-(C5g, C5r) is already in exp40's rule and is not repeated.
+**Post hoc, not preregistered; they do not change any preregistered outcome.** These are two secondary analyses, which I decided
+after the results of exp33, exp34 and exp40 were known. I committed their plan alone, before computing any of the statistics: the
+comparisons, the tests, the Holm families and the threshold [[mod:posthoc_2026_10_26.ALPHA]]. Nothing was trained or run again.
+The inputs are the daily series and caches those experiments saved.
+**A1. The network against the classical OU model.** On exp34's test years ([[CostTestStart]] to [[CostTestEnd]]) I compare two
+strategies, both chosen on the earlier years. One is the CNN+Transformer trained with costs (smoothing $\\lambda$ =
+[[CostCnnwithLambda]]). The other is OU+threshold with its no-trade band ($k$ = [[CostOuBand]]). I use timings (a) and (b), and returns both gross and net of
+[[cfg:COST_RULE_BP]] bp per side (exp34's preregistered cost). On exp33's years ([[ReplStart]] to [[ReplEnd]]) I compare the
+CNN+Transformer with OU in the timing with one day of delay, gross. The paper's timing on those years is exp33's R1, so I show it
+only as a reference. The test is exp32's Ledoit-Wolf HAC test on the difference of the Sharpe ratios, the one exp33 and exp34
+used. I run it per seed and on the mean of the seeds' daily returns. The [[PosthocAoneComparisons]] comparisons form one Holm
+family.
+**A2. Learned against classical pre-selection (exp40).** The measure is the regret in each test window, averaged over the seeds.
+I compare L1 (LightGBM) and L2 (GraphSAGE) with C1 (Ledoit-Wolf pre-selection), C2 (truncation), C3 (low volatility) and C4
+(greedy), for both $K$ and every budget. The test is a paired Wilcoxon on the windows, and the [[PosthocAtwoComparisons]]
+comparisons form one Holm family. SA on the whole universe (C5g, C5r) is already in exp40's rule, so I do not repeat it.
 """)
 code('''
 print(git("log", "--format=%h %ad %s", "--date=format:%Y-%m-%d %H:%M", "--", "results/posthoc_2026-10-26.md"))
@@ -54,25 +55,30 @@ cnt.columns.name, cnt.index.name = None, "classical method"
 display(table(cnt, index=True, caption="A2: outcomes by classical method (both models, both K, the four budgets)"))
 ''')
 md("""
-**Comment, A1.** No comparison is significant after Holm: the network is ahead of OU in [[PosthocAoneNetworkAhead]] and behind in
-[[PosthocAoneOuAhead]] of the [[PosthocAoneComparisons]]. The levels below are those of the seed-averaged portfolio (section 3.4).
-On exp34's years the network with costs has a net Sharpe of [[PosthocAoneCostPaperNetMeanSharpe]] (timing a) against
-[[PosthocAoneCostPaperNetMeanOu]] for OU, which loses money there: a difference of [[PosthocAoneCostPaperNetMeanDiff]], unadjusted
-p = [[PosthocAoneCostPaperNetMeanP]], Holm p = [[PosthocAoneCostPaperNetMeanPholm]]; with one day of delay
-[[PosthocAoneCostDelayNetMeanSharpe]] against [[PosthocAoneCostDelayNetMeanOu]], [[PosthocAoneCostDelayNetMeanDiff]] (Holm p =
-[[PosthocAoneCostDelayNetMeanPholm]]); gross, [[PosthocAoneCostPaperGrossMeanSharpe]] against [[PosthocAoneCostPaperGrossMeanOu]],
-[[PosthocAoneCostPaperGrossMeanDiff]] (Holm p = [[PosthocAoneCostPaperGrossMeanPholm]]). The differences are about two standard
-errors of a Sharpe ratio over these years, too few once the family is corrected. On exp33's years with one day of delay the CNN is
-ahead of OU, [[PosthocAoneReplDelayGrossMeanSharpe]] against [[PosthocAoneReplDelayGrossMeanOu]], by
-[[PosthocAoneReplDelayGrossMeanDiff]] (Holm p = [[PosthocAoneReplDelayGrossMeanPholm]]); in the paper's timing, the reference,
-[[PosthocAoneReplPaperGrossMeanSharpe]] against [[PosthocAoneReplPaperGrossMeanOu]], by [[PosthocAoneReplPaperGrossMeanDiff]] (p =
-[[PosthocAoneReplPaperGrossMeanP]]).
+**Comment, A1.** No comparison is significant after Holm. The network is ahead of OU in [[PosthocAoneNetworkAhead]] of the
+[[PosthocAoneComparisons]] and behind in [[PosthocAoneOuAhead]]. All the levels below are those of the seed-averaged portfolio
+(section 3.4).
+On exp34's years, in timing (a), the network with costs has a net Sharpe of [[PosthocAoneCostPaperNetMeanSharpe]] against
+[[PosthocAoneCostPaperNetMeanOu]] for OU, which loses money there. The difference is [[PosthocAoneCostPaperNetMeanDiff]], with
+unadjusted p = [[PosthocAoneCostPaperNetMeanP]] and Holm p = [[PosthocAoneCostPaperNetMeanPholm]]. With one day of delay, still net, the
+network has [[PosthocAoneCostDelayNetMeanSharpe]] against [[PosthocAoneCostDelayNetMeanOu]] for OU. That difference is
+[[PosthocAoneCostDelayNetMeanDiff]] (Holm p = [[PosthocAoneCostDelayNetMeanPholm]]). Gross, in timing (a), the two Sharpe ratios
+are [[PosthocAoneCostPaperGrossMeanSharpe]] and [[PosthocAoneCostPaperGrossMeanOu]]. The gap there is
+[[PosthocAoneCostPaperGrossMeanDiff]] (Holm p = [[PosthocAoneCostPaperGrossMeanPholm]]). Each of these differences is about two
+standard errors of a Sharpe ratio over these years, which is not enough once the family is corrected.
+On exp33's years, in the timing with one day of delay, the CNN has a gross Sharpe of [[PosthocAoneReplDelayGrossMeanSharpe]]
+against [[PosthocAoneReplDelayGrossMeanOu]] for OU. It is ahead by [[PosthocAoneReplDelayGrossMeanDiff]] (Holm p =
+[[PosthocAoneReplDelayGrossMeanPholm]]). In the paper's timing, shown only as a reference, it has
+[[PosthocAoneReplPaperGrossMeanSharpe]] against [[PosthocAoneReplPaperGrossMeanOu]]. There the difference is
+[[PosthocAoneReplPaperGrossMeanDiff]] (p = [[PosthocAoneReplPaperGrossMeanP]]).
 **Comment, A2.** The learned pre-selection is ahead in [[PosthocAtwoLearnedAhead]] of the [[PosthocAtwoComparisons]] comparisons and
-behind in [[PosthocAtwoClassicalAhead]]. It beats the weak orderings everywhere (truncation: [[PosthocAtwoTruncLearnedAhead]]
-comparisons ahead, median differences [[PosthocAtwoTruncDiffMin]] to [[PosthocAtwoTruncDiffMax]]; low volatility:
-[[PosthocAtwoLowvolLearnedAhead]], [[PosthocAtwoLowvolDiffMin]] to [[PosthocAtwoLowvolDiffMax]]) and the greedy in
-[[PosthocAtwoGreedyLearnedAhead]] comparisons (median differences [[PosthocAtwoGreedyDiffMin]] to [[PosthocAtwoGreedyDiffMax]]), but
-it cannot be told apart from the classical Ledoit-Wolf pre-selection in any ([[PosthocAtwoLwLearnedAhead]] ahead, median differences
-[[PosthocAtwoLwDiffMin]] to [[PosthocAtwoLwDiffMax]], the largest Holm p [[PosthocAtwoLwPholmMax]]). With SA on the whole universe,
-which beats it at the longer budgets (exp40), the classical side keeps the best method.
+behind in [[PosthocAtwoClassicalAhead]]. It beats the two weak orderings everywhere. Against truncation it is ahead in
+[[PosthocAtwoTruncLearnedAhead]] comparisons, with median differences from [[PosthocAtwoTruncDiffMin]] to
+[[PosthocAtwoTruncDiffMax]]. Against low volatility it is ahead in [[PosthocAtwoLowvolLearnedAhead]], with median differences from
+[[PosthocAtwoLowvolDiffMin]] to [[PosthocAtwoLowvolDiffMax]]. It also beats the greedy in [[PosthocAtwoGreedyLearnedAhead]]
+comparisons (median differences [[PosthocAtwoGreedyDiffMin]] to [[PosthocAtwoGreedyDiffMax]]). It cannot be told apart from the classical
+Ledoit-Wolf pre-selection in any comparison ([[PosthocAtwoLwLearnedAhead]] ahead). There the median
+differences go from [[PosthocAtwoLwDiffMin]] to [[PosthocAtwoLwDiffMax]], and the largest Holm p is [[PosthocAtwoLwPholmMax]].
+SA on the whole universe beats the learned pre-selection at the longer budgets (exp40), so the best method is still a classical
+one.
 """)

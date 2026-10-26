@@ -2,11 +2,11 @@ section("appendixA")
 md("""
 # Appendix A. The self-tests, run now
 
-Every module with numerical machinery has a self-test, and from exp30 on every experiment script has one (`--self-test`). They
-check the code against known answers: simulated data with a planted structure that must be found, pure noise that must give
-nothing, an accounting recomputed independently, and, for the later experiments, a check that no decision at day $t$ changes when
-the prices after $t$ change, together with a deliberate one-day leak that the check must catch. They were started in the setup
-(see the cell after it) and are collected here. exp34's self-test runs exp33's inside it, and exp36's runs exp35's (whose
+Every module with numerical machinery has a self-test, and from exp30 on so does every experiment script (`--self-test`). The
+self-tests check the code against known answers. A structure planted in simulated data must be found, and pure noise must give
+nothing. An accounting is recomputed independently. For the later experiments there is also a look-ahead check: no decision at day
+$t$ may change when the prices after $t$ change, and the check must catch a deliberate one-day leak. The self-tests were started in
+the setup (see the cell after it) and are collected here. exp34's self-test runs exp33's inside it. exp36's runs exp35's (whose
 look-ahead check is on the US panel) before its own European checks.
 """)
 code('''
@@ -42,9 +42,10 @@ section("appendixB")
 md("""
 # Appendix B. One experiment re-run live: exp26
 
-exp26 (the exchange-rate natural experiment) is re-run from the raw ECB file in a separate process started in the setup, with
-config's output paths pointing to a temporary folder. The experiment is deterministic, so its CSV must be byte-identical to
-`results/exp26_fx.csv` and every macro it writes must equal the one in `manuscript/numbers.json`; the figure it draws is shown below.
+exp26, the exchange-rate natural experiment, is re-run here from the raw ECB file. It runs in a separate process started in the
+setup, with config's output paths pointing to a temporary folder. The experiment is deterministic. Its CSV must therefore be
+byte-identical to `results/exp26_fx.csv`, and every macro it writes must equal the one in `manuscript/numbers.json`. The figure it
+draws is shown below.
 """)
 code('''
 import filecmp
@@ -66,11 +67,12 @@ section("appendixC")
 md("""
 # Appendix C. Every number in the text, checked
 
-Every number written in the text of this notebook was inserted from `manuscript/numbers.json` (a macro), from `config.py` (a
-parameter), from a constant of a script or from a value of a results CSV, when the notebook was built (`notebooks/build/`). A few
-are printed with a layout that does not change the value (a thousands separator, a share as a percentage, the first element of a
-tuple, a rounding); the name then ends with it, e.g. `@thousands`. The cell below lists them all, as printed, and compares each with its source
-now, with the same layout. A random sample of the macros is shown; any mismatch is listed in full.
+Every number written in the text of this notebook was inserted when the notebook was built (`notebooks/build/`). Each comes from
+`manuscript/numbers.json` (a macro), from `config.py` (a parameter), from a constant of a script or from a value of a results CSV.
+A few are printed with a layout that does not change the value: a thousands separator, a share as a percentage, the first element
+of a tuple, or a rounding. Their name then ends with the layout, e.g. `@thousands`. The cell below lists them all as printed and
+compares each with its source now, with the same layout. A random sample of the macros is shown, and any mismatch is listed in
+full.
 """)
 code('''
 # <<CITED>>

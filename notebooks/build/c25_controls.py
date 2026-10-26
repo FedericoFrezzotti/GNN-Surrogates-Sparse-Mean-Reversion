@@ -2,17 +2,18 @@ section("exp14")
 md("""
 ## 2.6 Where the structure exists: the control markets
 
-On stocks drawn at random neither the criterion nor the surrogates find structure. That alone does not separate "there is
-none" from "the methods cannot see it". The same pipeline, unchanged, is applied to four datasets in which mean reversion
-exists for economic reasons or is known in advance.
+On stocks drawn at random neither the criterion nor the surrogates find structure. That alone does not tell "there is
+none" apart from "the methods cannot see it". So I applied the same pipeline, unchanged, to four datasets in which mean
+reversion exists for economic reasons or is known in advance.
 
 ### exp14: the Treasury yield curve
 
 **Question.** In a market where mean reversion has an economic reason (spreads and butterflies between maturities), is the
 out-of-sample mean reversion of a basket a stable property?
-**Design.** The [[TsySeries]] constant-maturity yields (FRED), in levels; $K$ = [[Cardinality]], every support enumerated, steps
-as exp04. (a) The premise of exp01; (b) the split-half stability of exp11; (c) random-walk panels of the same size and
-volatility; (d) the same with $K$ = [[cfg:TSY_SMALL_K]]. No trading here (exp22).
+**Design.** The [[TsySeries]] constant-maturity yields from FRED, in levels. $K$ = [[Cardinality]], every support is
+enumerated, and the steps are as in exp04. I look at (a) the premise of exp01, (b) the split-half stability of exp11,
+(c) random-walk panels of the same size and volatility and (d) the same with $K$ = [[cfg:TSY_SMALL_K]]. The trading comes
+later, in exp22.
 """)
 code('''
 show_code("exp14_treasury", ["walk"])
@@ -38,24 +39,25 @@ display(table(pd.DataFrame(rows), {c: "{:+.3f}" for c in ("Treasury", "S&P 500",
 show_figure("treasury_reliability")
 ''')
 md("""
-**Comment.** On the curve the premise holds: median Spearman [[TsyPremiseSpearman]] between in-sample $\\nu$ and out-of-sample
-persistence, positive in [[TsyPremisePositive]]% of the steps (noise: [[TsyNoisePremiseSpearman]]), and the minimum-$\\nu$ basket
-ends at percentile [[TsyPremisePctBest]] out of sample. The label is stable: the correlation between halves is
-[[TsyRealFivePhiHalfyearWithin]], [[TsyRealFivePhiYearWithin]] and [[TsyRealFivePhiTwoyearsWithin]] at the three horizons,
-against values near zero on stocks. The same code that finds nothing on stocks finds the structure where it exists. Caveat:
-constant-maturity yields are interpolated daily from a fitted curve, and part of the fast reversion of butterflies may be
-curve-fitting error; they are not tradable instruments.
+**Comment.** On the curve the premise holds. The median Spearman between in-sample $\\nu$ and out-of-sample persistence is
+[[TsyPremiseSpearman]], against [[TsyNoisePremiseSpearman]] on noise, and it is positive in [[TsyPremisePositive]]% of the
+steps. Out of sample the minimum-$\\nu$ basket ends at percentile [[TsyPremisePctBest]]. The label is also stable. The
+correlation between halves is [[TsyRealFivePhiHalfyearWithin]], [[TsyRealFivePhiYearWithin]] and
+[[TsyRealFivePhiTwoyearsWithin]] at the three horizons, while on stocks it is near zero. The same code that finds nothing on
+stocks finds the structure here, where it exists. One caveat: constant-maturity yields are interpolated daily from a fitted
+curve, so part of the fast reversion of butterflies may be curve-fitting error. They are not tradable instruments either.
 """)
 
 section("exp16")
 md("""
 ### exp16: the Treasury curve, deeper
 
-**Question.** Is exp14 robust, what do the minimum-$\\nu$ baskets look like, and do features or models beat $\\nu$ where the
+**Question.** Is exp14 robust? What do the minimum-$\\nu$ baskets look like? And do features or models beat $\\nu$ where the
 label is reliable?
-**Design.** (1) Variants: without the short maturities, only steps whose estimation window avoids the zero-rate years, both.
-(2) The minimum-$\\nu$ basket at every step: maturities, sign pattern along the curve, out-of-sample half-life. (3) Features and
-models of exp10 (temporal split from step [[cfg:BASE_FIRST_TEST_STEP]]) on every support.
+**Design.** (1) Three variants: without the short maturities, only the steps whose estimation window avoids the zero-rate
+years, and both. (2) The minimum-$\\nu$ basket at every step: its maturities, its sign pattern along the curve and its
+out-of-sample half-life. (3) The features and models of exp10 on every support, with the temporal split from step
+[[cfg:BASE_FIRST_TEST_STEP]].
 """)
 code('''
 show_code("exp16_treasury_deep", ["outside_zlb", "best_baskets"])
@@ -87,13 +89,14 @@ display(table(mm, {"median Spearman": "{:+.3f}", "phi2 out of the first (median)
 show_figure("treasury_best_baskets")
 ''')
 md("""
-**Comment.** The premise survives every variant ([[TsydVariantAPremise]] without the short maturities, [[TsydVariantBPremise]]
-outside the zero-rate years, [[TsydVariantCPremise]] with both). The minimum-$\\nu$ basket is almost always an extended butterfly:
-the weights alternate in sign at every maturity in [[TsydAlternating]]% of the steps; consecutive baskets share
-[[TsydCommonMean]] maturities on average; out of sample its half-life is [[TsydHalfLife]] days. Where the label is reliable there
-is room to learn, yet no model beats $\\nu$: on the test queries $\\nu$ has [[TsydModelNuSpearman]], ridge
-[[TsydModelRidgeSpearman]], LightGBM [[TsydModelLgbmSpearman]] (worse than $\\nu$, p = [[TsydModelLgbmVsNuP]]). Where the
-structure is fast and $\\nu$ sees it, the classical criterion is already close to what can be reached.
+**Comment.** The premise survives every variant: [[TsydVariantAPremise]] without the short maturities, [[TsydVariantBPremise]]
+outside the zero-rate years and [[TsydVariantCPremise]] with both. The minimum-$\\nu$ basket is almost always an extended
+butterfly. Its weights alternate in sign at every maturity in [[TsydAlternating]]% of the steps, and consecutive baskets share
+[[TsydCommonMean]] maturities on average. Out of sample its half-life is [[TsydHalfLife]] days. Here the label is reliable, so
+there is room to learn, yet no model beats $\\nu$. On the test queries $\\nu$ has a median Spearman of [[TsydModelNuSpearman]]
+and ridge [[TsydModelRidgeSpearman]]. LightGBM, at [[TsydModelLgbmSpearman]], is worse than $\\nu$ (p = [[TsydModelLgbmVsNuP]]).
+My reading is that where the structure is fast and $\\nu$ sees it, the classical criterion is already close to what can be
+reached.
 """)
 
 section("exp22")
@@ -101,10 +104,11 @@ md("""
 ### exp22: trading the Treasury curve
 
 **Question.** On the curve $\\nu$ predicts persistence. Does trading the minimum-$\\nu$ basket pay?
-**Design.** exp14's steps; the basket value in basis points, positions in DV01 ([[TsyTradeDv]] dollars per bp), cost
-[[TsyTradeCostBp]] bp of yield per leg per execution (`src/rates.py`), the frozen rule. Selections: minimum $\\nu$; random
-supports; a fixed textbook butterfly (`TSYTRADE_FLY` = `[[cfg:TSYTRADE_FLY]]`); the best basket traded in sample. Robustness: costs, execution at
-the signal's close, without the short maturities, outside the zero-rate years, a smaller $K$.
+**Design.** I use exp14's steps and the frozen rule. The basket value is in basis points, and positions are sized in DV01
+([[TsyTradeDv]] dollars per bp). The cost is [[TsyTradeCostBp]] bp of yield per leg per execution (`src/rates.py`). There are
+four selections: minimum $\\nu$, random supports, a fixed textbook butterfly (`TSYTRADE_FLY` = `[[cfg:TSYTRADE_FLY]]`) and the
+best basket traded in sample. As robustness checks I vary the costs, execute at the signal's close, drop the short maturities,
+keep only the steps outside the zero-rate years and use a smaller $K$.
 """)
 code('''
 show_code("exp22_treasury_trading", ["walk"]); show_code(None, ["rates.run"])
@@ -133,12 +137,13 @@ display(table(st, {"gross (bp)": "{:+.1f}", "net (bp)": "{:+.1f}", "costs ($)": 
 show_figure("treasury_equity")
 ''')
 md("""
-**Comment.** Every selection loses: the minimum-$\\nu$ basket has a Sharpe of [[TsyTradeBestSharpe]] over the period, random
-supports [[TsyTradeRandomSharpe]], the fixed butterfly [[TsyTradeFlySharpe]]; the minimum-$\\nu$ basket is never distinguishable
-from random ones (base p = [[TsyTradeBestVsRandomNetP]]), not even with lower costs ([[TsyTradeRobCostlowSharpe]]) or without
-execution delay ([[TsyTradeRobDelayzeroSharpe]]). The mechanism is the delay: the basket reverts with a half-life of [[TsyTradeHalfLife]] days, so with
-[[ExecDelay]] day of delay the deviation is mostly gone when the order is filled, and even at the signal's close the gross does not cover the
-costs. On the curve the positive control is statistical (persistence can be predicted), not economic.
+**Comment.** Every selection loses. Over the period the minimum-$\\nu$ basket has a Sharpe of [[TsyTradeBestSharpe]], random
+supports [[TsyTradeRandomSharpe]] and the fixed butterfly [[TsyTradeFlySharpe]]. The minimum-$\\nu$ basket cannot be told apart
+from random ones (base p = [[TsyTradeBestVsRandomNetP]]). The same holds with lower costs (Sharpe [[TsyTradeRobCostlowSharpe]])
+and without execution delay ([[TsyTradeRobDelayzeroSharpe]]). The mechanism is the delay. The basket reverts with a half-life
+of [[TsyTradeHalfLife]] days, so with [[ExecDelay]] day of delay the deviation is mostly gone when the order is filled. Even at
+the signal's close the gross does not cover the costs. So on the curve the positive control holds statistically, because
+persistence can be predicted, and fails economically.
 """)
 
 section("exp23")
@@ -146,11 +151,11 @@ md("""
 ### exp23: energy futures, and mean reversion made by the data
 
 **Question.** What does the criterion find when mean reversion is created by the construction of the data?
-**Design.** Contracts 1-4 of WTI, RBOB gasoline, heating oil and natural gas (EIA), [[EnergySeries]] series on [[EnergyDays]]
-common days. *Raw* series jump to the next contract at every expiry; *corrected* series glue the returns across the roll days
-of the NYMEX calendar. (A) Premise and split-half stability as exp14, $K$ in [[cfg:ENERGY_KS]], against noise. (B) Trading the
-corrected series as exp04, [[cfg:ENERGY_COST_BPS]] bp per side and [[cfg:ENERGY_COST_FIXED]] dollars per leg, plus one more round
-trip on every leg rolled while a position is open.
+**Design.** Contracts 1-4 of WTI, RBOB gasoline, heating oil and natural gas, from the EIA, give [[EnergySeries]] series on
+[[EnergyDays]] common days. The *raw* series jump to the next contract at every expiry. The *corrected* series glue the returns
+across the roll days of the NYMEX calendar. (A) Premise and split-half stability as in exp14, with $K$ in [[cfg:ENERGY_KS]],
+against noise. (B) Trading of the corrected series as in exp04, at [[cfg:ENERGY_COST_BPS]] bp per side and
+[[cfg:ENERGY_COST_FIXED]] dollars per leg. Every leg rolled while a position is open pays one more round trip.
 """)
 code('''
 show_code("exp23_energy_futures", ["trade_one", "data_io.roll_adjust"])
@@ -183,28 +188,30 @@ show_figure("energy_reliability")
 show_figure("energy_equity")
 ''')
 md("""
-**Comment.** On the corrected series the criterion finds nothing: the premise is [[EnergyCorrectedFivePremise]], at the level of
-noise ([[EnergyNoiseFivePremise]]), and the chosen baskets end out of sample with a half-life of [[EnergyCompCorrectedFiveHalfLife]]
-days. On the raw series it finds a strong, persistent structure: premise [[EnergyRawFivePremise]] (positive in
-[[EnergyRawFivePremisePositive]]% of the steps), the chosen basket at percentile [[EnergyRawFivePctBest]] out of sample,
-out-of-sample half-life [[EnergyCompRawFiveHalfLife]] days. That mean reversion is the roll of the series to the next contract: the
-criterion finds construction artefacts with the same confidence as real structure. Traded on the corrected series every basket
-loses (minimum $\\nu$ Sharpe [[EnergyTradeBaseBestSharpe]], random [[EnergyTradeBaseRandomSharpe]]; on the step Sharpe the
-minimum-$\\nu$ basket is worse, p [[EnergyTradeBaseBestVsRandomSharpeP]]).
+**Comment.** On the corrected series the criterion finds nothing. The premise is [[EnergyCorrectedFivePremise]], at the level
+of noise ([[EnergyNoiseFivePremise]]), and out of sample the chosen baskets have a half-life of
+[[EnergyCompCorrectedFiveHalfLife]] days. On the raw series it finds a strong, persistent structure. The premise is
+[[EnergyRawFivePremise]] and is positive in [[EnergyRawFivePremisePositive]]% of the steps. Out of sample the chosen basket ends
+at percentile [[EnergyRawFivePctBest]], with a half-life of [[EnergyCompRawFiveHalfLife]] days. That mean reversion is the roll
+of the series to the next contract. So the criterion finds construction artefacts with the same confidence as real structure.
+Traded on the corrected series, every basket loses. The minimum-$\\nu$ basket has a Sharpe of [[EnergyTradeBaseBestSharpe]] and
+random ones [[EnergyTradeBaseRandomSharpe]]. On the step Sharpe the minimum-$\\nu$ basket is worse than random
+(p [[EnergyTradeBaseBestVsRandomSharpeP]]).
 """)
 
 section("exp26")
 md("""
 ### exp26: exchange rates under central-bank constraints, a natural experiment
 
-**Question.** The ECB reference rates contain three structures known by public decision, with their dates: the Danish krone
-pegged to the euro throughout, the Swiss franc floor and the Czech koruna floor, each in force between known dates
-(`FX_PAIRS` in config.py: [[cfg:FX_PAIRS]]). Does the
-selection find these pairs by itself, and only while the constraint holds?
-**Design.** [[FxAssets]] currencies in dollars, [[FxSteps]] walk-forward steps; universes U1 (all), U2 (without DKK), U3
-(without DKK, CHF, CZK: the control). Two criteria: minimum $\\nu$ and minimum variance (the smallest eigenvalue of $\\Gamma_0$
-on the support, unit-norm weights). Recovery of the pair by class of step (estimation window inside, outside or across the
-constraint period). Appendix B re-runs this experiment live.
+**Question.** The ECB reference rates contain three structures set by public decision, with known dates. The Danish krone is
+pegged to the euro throughout. The Swiss franc floor and the Czech koruna floor were each in force between known dates
+(`FX_PAIRS` in config.py: [[cfg:FX_PAIRS]]). Does the selection find these pairs by itself, and only while the constraint
+holds?
+**Design.** [[FxAssets]] currencies in dollars, [[FxSteps]] walk-forward steps. There are three universes: U1 has all the
+currencies, U2 drops DKK, and U3, the control, drops DKK, CHF and CZK. Two criteria: minimum $\\nu$ and minimum variance, that
+is the smallest eigenvalue of $\\Gamma_0$ on the support, with unit-norm weights. I measure the recovery of the pair by class of
+step, according to whether the estimation window lies inside, outside or across the constraint period. Appendix B re-runs this
+experiment live.
 """)
 code('''
 show_code("exp26_fx", ["min_variance", "window_class"])
@@ -220,16 +227,16 @@ display(table(t, "{:.0f}", index=True))
 show_figure("fx_pegs")
 ''')
 md("""
-**Comment.** Minimum variance finds the Danish peg in [[FxUoneMinvarDkkAllFound]]% of the steps and the Czech floor in
-[[FxUtwoMinvarCzkInsideFound]]% of the steps where it was in force, against [[FxUtwoMinvarCzkOutsideFound]]% outside; the Swiss
-floor less clearly ([[FxUtwoMinvarChfInsideFound]]% against [[FxUtwoMinvarChfOutsideFound]]%). $\\nu$ sees the Czech floor
-([[FxUtwoNuminCzkInsideFound]]% inside, [[FxUtwoNuminCzkOutsideFound]]% outside) but the Danish peg in only
-[[FxUoneNuminDkkAllFound]]% of the steps, and the franc equally inside and outside ([[FxUtwoNuminChfInsideFound]]% and
-[[FxUtwoNuminChfOutsideFound]]%). A peg does not make a fast reversion; it squashes the level: the DKK-EUR spread moves
-[[FxPairsDkkInsideSdIs]] bp a day against [[FxPairsChfInsideSdIs]] for CHF-EUR, but its in-sample half-life is
-[[FxPairsDkkInsideHlIs]] days. $\\nu$ is scale-free, so a tiny slow spread does not look better than a wide slow one; minimum
-variance measures exactly the amplitude. On the control universe the premise is null as on stocks
-([[FxUthreeRealPremise]]). Reference rates are not executable prices; the trading is descriptive (break-even at most
+**Comment.** Minimum variance finds the Danish peg in [[FxUoneMinvarDkkAllFound]]% of the steps. It finds the Czech floor in
+[[FxUtwoMinvarCzkInsideFound]]% of the steps where the floor was in force, against [[FxUtwoMinvarCzkOutsideFound]]% outside.
+The Swiss floor shows up less clearly ([[FxUtwoMinvarChfInsideFound]]% against [[FxUtwoMinvarChfOutsideFound]]%). $\\nu$ sees
+the Czech floor ([[FxUtwoNuminCzkInsideFound]]% inside, [[FxUtwoNuminCzkOutsideFound]]% outside). It finds the Danish peg in
+only [[FxUoneNuminDkkAllFound]]% of the steps, and the franc as often inside as outside ([[FxUtwoNuminChfInsideFound]]% and
+[[FxUtwoNuminChfOutsideFound]]%). A peg does not make the spread revert fast. It squashes its level. The DKK-EUR spread moves
+[[FxPairsDkkInsideSdIs]] bp a day, against [[FxPairsChfInsideSdIs]] for CHF-EUR, but its in-sample half-life is
+[[FxPairsDkkInsideHlIs]] days. $\\nu$ is scale-free, so a tiny slow spread does not look better to it than a wide slow one.
+Minimum variance measures exactly the amplitude. On the control universe the premise is null, as on stocks
+([[FxUthreeRealPremise]]). Reference rates are not executable prices, so the trading is only descriptive (break-even at most
 [[FxUthreeMinvarBreakeven]] bp per side).
 """)
 
@@ -237,12 +244,14 @@ section("exp28")
 md("""
 ### exp28: dual-class shares as real planted baskets (preregistered)
 
-**Question.** Two share classes of the same company are tied by construction. Planted into real equity universes, are they
-found by the criterion, and by learned surrogates on pairs never seen in training? The first test in which the graph can matter.
-**Design.** exp01's [[PremiseWindows]] windows; in each, two of the [[NAssets]] stocks replaced by the two classes of a pair.
-The earlier half of the windows (pairs BRK, LEN, HEI, MOG) train the surrogates, the later half (BF, GEF, GOOG, NWS, FOX) test
-them. (a) Recovery over all supports by minimum $\\nu$ and minimum variance; (b) persistence and trading; (c) LightGBM and the
-GNNs "+feat" ranking [[cfg:DUAL_CANDIDATES]] random candidates per window; label = holds the pair; permutation test.
+**Question.** Two share classes of the same company are tied by construction. If I plant them into real equity universes, does
+the criterion find them? Do learned surrogates find them on pairs never seen in training? This is the first test in which the
+graph can matter.
+**Design.** exp01's [[PremiseWindows]] windows. In each, two of the [[NAssets]] stocks are replaced by the two classes of a
+pair. The earlier half of the windows (pairs BRK, LEN, HEI, MOG) trains the surrogates, and the later half (BF, GEF, GOOG, NWS,
+FOX) tests them. (a) Recovery over all supports, by minimum $\\nu$ and by minimum variance. (b) Persistence and trading.
+(c) LightGBM and the "+feat" GNNs rank [[cfg:DUAL_CANDIDATES]] random candidates per window, with the label "holds the pair". I
+also run a permutation test.
 """)
 code('''
 show_prereg("exp28", "Predictions")
@@ -278,27 +287,31 @@ display(table(pd.DataFrame(rows), {"first candidate holds the pair %": "{:.0f}",
                                    "rank of the first that holds it": "{:.0f}"}))
 ''')
 md("""
-**Comment.** Minimum variance finds the pair in [[DualAAllVar]]% of the windows, $\\nu$ in [[DualAAllNu]]% ([[DualATestNu]]% in the
-test windows). As with exchange rates, $\\nu$ sees fast spreads and misses slow ones ([[DualAFastNu]]% against [[DualASlowNu]]%;
-minimum variance [[DualASlowVar]]% on slow ones); the pair is the most cointegrated of its universe in only
-[[DualAAllCoint]]% of the windows. On pairs never seen in training, LightGBM, GCN and GAT put a candidate holding the pair first
-in [[DualCLgbmFirst]]% of the test windows against [[DualCNuFirst]]% for $\\nu$; but so does a one-line rule, the maximum return
-correlation between two stocks of the support (training AUC [[DualSingleAuc]]), and minimum variance does
-[[DualCMinvarFirst]]%. With permuted labels the models drop to [[DualCLgbmpermFirst]]%. The graph does not add to a pairwise
-statistic. Against the predictions above: recovery by minimum variance and the ranking of the learned models held (not for
-GraphSAGE, [[DualCSageFirst]]%), and $\\nu$ missed slow spreads less often than predicted.
+**Comment.** Minimum variance finds the pair in [[DualAAllVar]]% of the windows and $\\nu$ in [[DualAAllNu]]%
+([[DualATestNu]]% in the test windows). As with exchange rates, $\\nu$ sees fast spreads and misses slow ones. It finds the pair
+in [[DualAFastNu]]% of the windows with a fast spread and in [[DualASlowNu]]% of those with a slow one, where minimum variance
+reaches [[DualASlowVar]]%. The pair is the most cointegrated of its universe in only [[DualAAllCoint]]% of the windows.
+
+On pairs never seen in training, LightGBM, GCN and GAT put a candidate holding the pair first in [[DualCLgbmFirst]]% of the
+test windows, against [[DualCNuFirst]]% for $\\nu$. A one-line rule does the same: the maximum return correlation between two
+stocks of the support (training AUC [[DualSingleAuc]]). Minimum variance reaches [[DualCMinvarFirst]]%. With permuted labels
+the models drop to [[DualCLgbmpermFirst]]%. So the graph adds nothing to a pairwise statistic. Against the predictions above,
+recovery by minimum variance and the ranking of the learned models held, except for GraphSAGE ([[DualCSageFirst]]%). $\\nu$
+missed slow spreads less often than predicted.
 """)
 
 section("exp29")
 md("""
 ### exp29: the dual-class pair traded on its own (preregistered)
 
-**Question.** In exp28 the pair's spread persists but is traded inside [[Cardinality]]-stock baskets that dilute it and pay costs on every
-leg. Does the pair alone pay?
-**Design.** exp28's windows and assignments. Per window the spread with in-sample weights, +1/-1 or the minimum-$\\nu$
-eigenvector of the two-stock support; the frozen rule, exp03's costs, [[ExecDelay]] day of delay. Versions: always; only where minimum
-variance (or $\\nu$, or the test-window models) holds the pair. Reference: [[cfg:PAIR_RANDOM]] random pairs of the same universe.
-Robustness: execution at the signal's close, a lower cost. Dilution: the pair against the best [[Cardinality]]-stock support that holds it.
+**Question.** In exp28 the pair's spread persists, but it is traded inside [[Cardinality]]-stock baskets that dilute it and pay
+costs on every leg. Does the pair pay when traded alone?
+**Design.** exp28's windows and assignments. In each window the spread uses in-sample weights, either +1/-1 or the
+minimum-$\\nu$ eigenvector of the two-stock support. The trading follows the frozen rule, with exp03's costs and [[ExecDelay]]
+day of delay. One version trades the pair always; the others trade it only where minimum variance (or $\\nu$, or the
+test-window models) holds it. The reference is [[cfg:PAIR_RANDOM]] random pairs of the same universe. For robustness I execute
+at the signal's close and use a lower cost. For dilution I compare the pair with the best [[Cardinality]]-stock support that
+holds it.
 """)
 code('''
 show_prereg("exp29", "Predictions")
@@ -331,12 +344,14 @@ display(table(pair_table("robustness", "delay0"), fmt))
 ''')
 md("""
 **Comment.** With +1/-1 weights the pair earns [[PairAllUnitGross]]% gross over the windows, but the costs are
-[[PairAllUnitCosts]]% and the net, [[PairAllUnitNet]]%, is no better than two random stocks ([[PairRandomUnitNet]]%,
+[[PairAllUnitCosts]]%. The net, [[PairAllUnitNet]]%, is no better than that of two random stocks ([[PairRandomUnitNet]]%,
 p = [[PairAllUnitVsRandomP]]). With the $\\nu$ eigenvector the gross disappears ([[PairAllNuGross]]%). Without the execution
-delay the pair earns [[PairRobDelayzeroUnitNet]]% net (Sharpe [[PairRobDelayzeroUnitSharpe]]) and beats random pairs, but at that
-scale the gain is exposed to the bid-ask bounce, especially for the thinly traded classes. Dilution: in sample the best [[Cardinality]]-stock
-support always has a lower $\\nu$ than the pair alone ([[PairDilNuFive]] against [[PairDilNuPair]]), out of sample the pair alone
-reverts faster ($\\hat\\varphi^2$ [[PairDilPhiPair]] against [[PairDilPhiFive]], p = [[PairDilP]]): the criterion adds stocks for a gain that
-exists only in sample. Even a true structure, found and traded in the most favourable way with [[ExecDelay]] day of delay and realistic
-costs, does not earn more than two random stocks: the reversion has largely happened by the next close.
+delay the pair earns [[PairRobDelayzeroUnitNet]]% net (Sharpe [[PairRobDelayzeroUnitSharpe]]) and beats random pairs. At that
+scale, however, the gain is exposed to the bid-ask bounce, especially for the thinly traded classes.
+
+On dilution: in sample the best [[Cardinality]]-stock support always has a lower $\\nu$ than the pair alone ([[PairDilNuFive]]
+against [[PairDilNuPair]]). Out of sample the pair alone reverts faster ($\\hat\\varphi^2$ [[PairDilPhiPair]] against
+[[PairDilPhiFive]], p = [[PairDilP]]). So the criterion adds stocks for a gain that exists only in sample. A true structure,
+found and traded in the most favourable way with [[ExecDelay]] day of delay and realistic costs, earns no more than two random
+stocks. My explanation is that the reversion has largely happened by the next close.
 """)
