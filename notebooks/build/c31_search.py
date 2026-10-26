@@ -26,7 +26,8 @@ random, greedy + SA, SA+ELM (exp24), a warm start from the previous window, and 
 The best known $f^*$ is the minimum over every run of every method and a long SA. The normalised regret is
 $r = (f - f^*)/(f_{med} - f^*)$, where $f_{med}$ is the median of [[mod:exp38_guided_search.MEDIAN_RANDOM@thousands]] random supports.
 So 0 is the best known and 1 a typical random support. A run "hits" when $r \\le$ [[mod:exp38_guided_search.HIT]].
-Rules, fixed before the results: S1 (efficiency) holds if, for at least one objective, the LightGBM or the GraphSAGE filter
+
+**Rules, fixed before the results.** S1 (efficiency) holds if, for at least one objective, the LightGBM or the GraphSAGE filter
 (i) reaches the hit in at most half the evaluations of the classical competitor chosen on validation (median over the windows
 of the median over seeds, censored at [[mod:exp38_guided_search.BUDGETS@item:2@thousands]]), and (ii) is faster in enough
 windows for a two-sided sign test at p <= 0.05 after Holm on the four comparisons (two models, two objectives). S2 (the graph)
@@ -221,7 +222,8 @@ configuration. Part 2 measures the quality of the filters outside the search, as
 realised gain. It uses the validation records and new moves of test steps. Part 3 tests the graph in the pre-selection, with a
 GraphSAGE node ranker in place of exp30's LightGBM. Part 4 compares the pre-selection with each classical search, on exp38's
 runs, with no new ones.
-Rule, fixed before the results: the reading of Part 1 is "S2 robust" if on the spread GraphSAGE has a lower regret than
+
+**Rule, fixed before the results.** The reading of Part 1 is "S2 robust" if on the spread GraphSAGE has a lower regret than
 LightGBM (median paired difference below zero) in at least 7 of the
 [[csv:exp38b_robustness|part=part1_same_config,obj=spread|#count]] configurations, and LightGBM is better with Holm
 p <= 0.05 in none of them; otherwise it is "S2 depends on the configuration".
@@ -297,8 +299,10 @@ repeated identically. L2 is exp38b's GraphSAGE pre-selection. C1 keeps the asset
 the daily returns with another asset (exp30's rule). C2 keeps the largest Ledoit-Wolf precision of the levels (exp30's
 classical rule of the spread). C3 is the best companion: each asset is scored by its best objective over all pairs. C4 takes
 random assets, as a control.
-Rule, fixed before the results: L1 minus the best classical pre-selection (C1-C3, chosen on the training steps), window by
-window, with a paired Wilcoxon test on the test windows and Holm on the four (objective, budget) pairs. If on the spread at
+
+**Rule, fixed before the results.** The rule takes L1 minus the best classical pre-selection (C1-C3, chosen on the
+training steps), window by window, with a paired Wilcoxon test on the test windows and Holm on the four (objective, budget)
+pairs. If on the spread at
 the smallest budget the median difference is below zero with Holm p <= 0.05, the reading is "the learned pre-selection beats
 the classical one". Otherwise it is "the advantage of the pre-selection is that of a simple rule".
 """)
@@ -363,7 +367,8 @@ test windows, by exact enumeration. Each method scores every support cheaply, co
 plain $\\nu$, P1 exp25's variance floor, P2 the larger $\\nu$ of the two halves of the window, and P3 $\\nu_{boot}$ with
 [[mod:exp39_robust_objective.B_CHEAP]] resamplings. L1 (LightGBM) and L2 (GraphSAGE) are trained on the percentile rank of
 $\\nu_{boot}$. R is random.
-Rules, fixed before the results: first a gate. If the argmin of $\\nu_{boot}$ equals that of $\\nu$ in more than
+
+**Rules, fixed before the results.** First a gate. If the argmin of $\\nu_{boot}$ equals that of $\\nu$ in more than
 [[mod:exp39_robust_objective.GATE_MAX]] of the [[RobustTestWindows]] test windows, the expensive objective adds nothing and
 the experiment stops. The main rule is judged at the smaller $b$, [[mod:exp39_robust_objective.BUDGETS@first]]. A learned
 model beats the best classical filter chosen on the training windows if it hits the argmin in more test windows and has a
@@ -451,7 +456,8 @@ Engle-Granger pair. L2 is exp38b's GraphSAGE ranker. Both are used as pre-select
 configurations ($P$, $\\chi_0$) on the validation steps [[mod:exp40_sparse_gmv.VAL_STEPS@list]] and ran
 [[mod:exp40_sparse_gmv.SEEDS_TEST]] seeds on the test. Regret is as in exp38, with the best known from a long SA of fixed
 moves. A run with no portfolio at its deadline counts as 1.
-Rule, fixed before the results: for $K$ = [[mod:exp40_sparse_gmv.K_MAIN]] at [[mod:exp40_sparse_gmv.B_RULE]] s, L1 and L2
+
+**Rule, fixed before the results.** For $K$ = [[mod:exp40_sparse_gmv.K_MAIN]] at [[mod:exp40_sparse_gmv.B_RULE]] s, the rule takes L1 and L2
 minus the best classical chosen on validation, window by window (mean over seeds), with a paired Wilcoxon test on the test
 windows and Holm on the two models. If at least one of them has a median difference below zero with Holm p <= 0.05, "the
 surrogate beats the classical methods at the same time"; otherwise not.

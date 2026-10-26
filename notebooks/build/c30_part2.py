@@ -45,7 +45,8 @@ is enumerated. It is tried on three objectives, minimised in sample: global mini
 $\\Gamma_0$ (spread), and $\\nu$. Test A uses windows with [[cfg:AMORT_A_N]] assets, where every support is enumerated, and
 measures the recall of the best support and the regret. Test B takes all the S&P 500 assets and compares the learned
 pre-selection with greedy search and simulated annealing at fixed budgets.
-Rule, fixed before the results: gmv and the spread each continue only if (a) the recall of the learned pre-selection in
+
+**Rule, fixed before the results.** The objectives gmv and the spread each continue only if (a) the recall of the learned pre-selection in
 test A is at least 30%, (b) in test B it beats simulated annealing of [[cfg:AMORT_SA_SECONDS@first]] s in at least 55% of
 the windows, and (c) its median regret is no worse than that of the better of the classical and the correlation
 pre-selection, in both tests. $\\nu$ has no test B: there (b) is judged on the windows of test A, and (c) compares the
@@ -106,7 +107,8 @@ costs are charged on the notional netted per stock. The strategies are the OU s-
 days (long the [[ResidSide]] lowest, short the highest) and LightGBM LambdaRank on residual features. The features are cumulative
 residuals, OU parameters, reversals, volatility and loadings. The label is the quintile of the residual return over the next
 days, and the model is trained on a growing window with an embargo. The comparison runs from [[ResidStart]] to [[ResidEnd]].
-Rule, fixed before the results: the line continues only if the model's annualised net Sharpe at [[cfg:RESID_COST_MAIN]] bp
+
+**Rule, fixed before the results.** The line continues only if the model's annualised net Sharpe at [[cfg:RESID_COST_MAIN]] bp
 over the comparison period is above the better of OU and reversal-5 by more than [[cfg:RESID_STOP_MARGIN]], and above
 [[cfg:RESID_STOP_MIN]].
 """)
@@ -157,7 +159,8 @@ the last [[cfg:REPL_LOOKBACK]] days. The networks are trained to maximise the Sh
 [[cfg:REPL_TRAIN_DAYS@thousands]] days and refitted every [[cfg:REPL_REFIT]] days ([[ReplRefits]] refits), with [[cfg:REPL_SEEDS]] seeds.
 The out-of-sample period runs from [[ReplStart]] to [[ReplEnd]]. Timing (a) is the paper's. Timing (b) applies the same weights
 to the next day's return.
-Rules, fixed before the results: R1 (replication) holds if, over the out-of-sample period in timing (a), the gross Sharpe of
+
+**Rules, fixed before the results.** R1 (replication) holds if, over the out-of-sample period in timing (a), the gross Sharpe of
 CNN+Transformer exceeds that of OU by at least [[cfg:REPL_R1_MARGIN]]. R2 (go to a second stage, on the later years) holds
 if R1 holds and the gross Sharpe of CNN+Transformer in timing (b) is at least [[cfg:REPL_R2_MIN]].
 """)
@@ -266,7 +269,8 @@ layer, trained exactly and sequentially, and a smoothing of the traded weights,
 $w_t = (1-\\lambda) w_{t-1} + \\lambda \\hat w_t$, with $\\lambda$ chosen on exp33's test years ([[CostCnnwithLambda]]). The
 references are the CNN without costs, residual reversal over 20 and 5 days, and OU, each with a no-trade band chosen on the same
 years. The test runs from [[CostTestStart]] to [[CostTestEnd]] ([[CostTestDays]] days).
-Rule, fixed before the results: on the test years, in timing (a) at [[cfg:COST_RULE_BP]] bp per side, the CNN with costs
+
+**Rule, fixed before the results.** On the test years, in timing (a) at [[cfg:COST_RULE_BP]] bp per side, the CNN with costs
 succeeds if its net Sharpe is at least [[cfg:COST_MIN_SHARPE]] and exceeds by at least [[cfg:COST_MARGIN]] the highest net
 Sharpe of the three rules with a band.
 """)
@@ -302,8 +306,8 @@ banded rule, reversal, has [[CostRevtwentyPaperTwo]], so the difference is
 seed-averaged portfolio has a net Sharpe of [[PosthocAoneCostPaperNetMeanSharpe]] against the same [[CostRevtwentyPaperTwo]], a
 Ledoit-Wolf difference of [[CostLwMeanDiff]] (p = [[CostLwMeanP]]). On turnover, training with costs does what I intended: the
 CNN with costs has a turnover of [[CostCnnwithTurnover]] a day, against [[CostCnnwithoutTurnover]] without costs. The gross did
-not fall: the share of the mean gross return of the CNN without costs that the CNN with costs gives up is [[CostGrossCut]]%,
-so its mean gross return is higher. Without costs the CNN has a gross Sharpe of
+not fall: the mean gross return of the CNN with costs is [[CostGrossCut@neg]]% higher than that of the CNN without costs.
+Without costs the CNN has a gross Sharpe of
 [[CostCnnwithoutPaperZero]] and a net Sharpe of [[CostCnnwithoutPaperTwo]] at [[cfg:COST_RULE_BP]] bp. With the paper's short
 cost, the net Sharpe of the CNN with costs falls to [[CostCnnwithPaperTwoshort]].
 """)
@@ -323,7 +327,8 @@ Variant 1 is the base, and variants 2-4 add a simple filter (crossings, correlat
 filter with a three-barrier label, trained monthly walk-forward with an embargo. Variant 6 takes the leg weights from the
 [[cfg:PAIRSML_RESID_DAYS]]-day factor residuals, hedged with the market. Variant 7 combines 5 and 6 and is the primary one;
 variant 8 trades random pairs. The evaluation runs from [[PairsmlEvalStart]] to [[PairsmlEvalEnd]].
-Rule, fixed before the results: in timing (b) at [[cfg:PAIRSML_COST_MAIN]] bp, on committed capital, variant 7 succeeds if
+
+**Rule, fixed before the results.** In timing (b) at [[cfg:PAIRSML_COST_MAIN]] bp, on committed capital, variant 7 succeeds if
 its net Sharpe is at least [[cfg:PAIRSML_MIN_SHARPE]] and exceeds by at least [[cfg:PAIRSML_MARGIN]] the best net Sharpe of
 variants 1-4.
 """)
@@ -401,7 +406,8 @@ previous [[cfg:PAIRSEU_VOL_DAYS]] days. Variant 10 is the US LightGBM applied wi
 is the net Sharpe of variant 5 minus the best of 2, 3, 4 and 9, with a Ledoit-Wolf interval. The same D is recomputed on the US
 with variant 9, and the two are combined with inverse-variance weights. The evaluation runs from [[PairseuEvalStart]] to
 [[PairseuEvalEnd]].
-Rule, fixed before the results: exp35's rule, applied in Europe with variant 9 among the simple filters, so variant 7 must
+
+**Rule, fixed before the results.** exp35's rule applies in Europe, with variant 9 among the simple filters: variant 7 must
 net at least [[cfg:PAIRSML_MIN_SHARPE]] and at least [[cfg:PAIRSML_MARGIN]] more than the best of variants 1-4 and 9. D, its
 interval and the combined estimate were fixed before the results too, as measures without a threshold.
 """)

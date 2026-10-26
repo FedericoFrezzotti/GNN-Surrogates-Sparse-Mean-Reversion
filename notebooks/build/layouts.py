@@ -7,6 +7,7 @@ e.g. [[cfg:SIMSUR_LEVELS@item:1@thousands]].
     first        the first element of a tuple or list
     item:K       element K of a tuple or list, or the value of key K of a dict
     thousands    an integer with a thousands separator
+    neg          the value with its sign changed (the digits as they are)
     pct          a share as a percentage (x 100)
     r1, r2, r3   rounded to 1, 2 or 3 decimals
     list         a sequence in words: "a, b and c"; integers with thousands separators; a pair of dates "from X to Y";
@@ -54,6 +55,9 @@ def layout(val, mods):
             val = item if isinstance(item, str) else str(item)
         elif m == "thousands":
             val = f"{int(float(val.replace(',', ''))):,}"
+        elif m == "neg":
+            float(val)                                      # a number, or this raises
+            val = val[1:] if val.startswith("-") else "-" + val.lstrip("+")
         elif m == "pct":
             val = f"{100 * float(val):g}"
         elif m in ("r1", "r2", "r3"):

@@ -24,7 +24,8 @@ returns, with half-lives [[mod:exp41_covnet.EWMA_HALF_LIVES@list]] days. C5, inv
 There are four portfolios. P1, the primary one, is the long-only GMV on all assets, solved by an exact active-set QP that I
 checked against cvxpy. P2 is the GMV without sign constraints. P3 and P4 are sparse, with $K$ = [[mod:exp41_covnet.KS@list]], and use
 exp40's greedy on each estimator's covariance.
-Rules, fixed before the results: a stop on validation. If on P1 the network's volatility is not at least
+
+**Rules, fixed before the results.** First a stop on validation. If on P1 the network's volatility is not at least
 [[mod:exp41_covnet.STOP_GAIN@pct]]% (relative) below the best classical chosen on validation, the run stops and the test is
 not touched. Otherwise R1, on the test, holds if on P1 the network has a lower volatility than that classical estimator, by a
 paired circular block bootstrap of the two portfolios' daily returns (blocks of [[mod:exp41_covnet.BOOT_BLOCK]] days,

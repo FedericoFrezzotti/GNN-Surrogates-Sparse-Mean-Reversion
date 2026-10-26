@@ -4,8 +4,9 @@ The setup cell imports described() and without_notes() for show_code. Dropped: t
 outputs; in a paragraph on the command-line options, the sentences that name an option, a results path or "option";
 anywhere, the sentences on the preregistration file, the commits, the checksums, numbers.json and the byte-for-byte
 checks (NOTE). Elsewhere the adjective "preregistered" is dropped from the phrase it qualifies (ADJECTIVE). A sentence
-ends at ".", "?" or "!" followed by white space; it is cut with the white space before it (at the start of a paragraph,
-with the white space after it), so the lines around it keep their wrapping.
+ends at ".", "?" or "!" followed by white space. A paragraph that loses a sentence is joined and wrapped again at its
+original width (the length of its longest line), if all its lines have the same indentation; a list, with hanging lines,
+keeps its lines as they are.
 """
 import ast
 import re
@@ -19,26 +20,40 @@ OPTIONS = re.compile(r"\s*(?:--|\w+: --)")                    # a paragraph on t
 OPTION = re.compile(r"(?<![\w-])--[a-z]|results/|\boption\b")
 
 
+def rewrapped(text, width):
+    """`text` joined and wrapped again at `width`, if all its lines have the same indentation; otherwise as it is.
+    "S&P 500" and an equation "a = b" are not broken across two lines."""
+    lines = [l for l in text.splitlines() if l.strip()]
+    indents = {len(l) - len(l.lstrip()) for l in lines}
+    if len(indents) != 1:
+        return text
+    pad = " " * indents.pop()
+    joined = re.sub(r"S&P 500| = ", lambda m: m.group(0).replace(" ", "\0"), " ".join(l.strip() for l in lines))
+    return textwrap.fill(joined, width=width, initial_indent=pad, subsequent_indent=pad, break_long_words=False,
+                         break_on_hyphens=False).replace("\0", " ")
+
+
 def described(doc):
     """`doc` without the paragraphs that match RUN_BLOCK and the sentences that match NOTE, or OPTION in a paragraph on
-    the options; then without ADJECTIVE."""
+    the options; then without ADJECTIVE. A paragraph that lost a sentence goes through rewrapped()."""
     kept = []
     for par in re.split(r"\n[ \t]*\n", doc):
         if RUN_BLOCK.match(par):
             continue
         options = OPTIONS.match(par)
         parts = re.split(r"(?<=[.?!])(\s+)", par)             # sentence, white space, sentence, ...
-        out, gap = "", None                                   # gap: the white space before the sentences just cut
+        out, gap, cut = "", None, False                       # gap: the white space before the sentences just cut
         for i in range(0, len(parts), 2):
             ws = parts[i - 1] if i else ""
             if NOTE.search(parts[i]) or (options and OPTION.search(parts[i])):
-                gap = ws if gap is None else gap
+                gap, cut = (ws if gap is None else gap), True
                 continue
-            # after a cut, a line break before it is kept, so that a line does not grow by the next one
+            # after a cut, a line break before it is kept (for a list, which rewrapped() leaves as it is)
             out += ((gap if gap is not None and "\n" in gap else ws) if out else "") + parts[i]
             gap = None
         if re.search(r"\w", out):
-            kept.append(ADJECTIVE.sub("", out))
+            out = ADJECTIVE.sub("", out)
+            kept.append(rewrapped(out, max(len(l) for l in par.splitlines())) if cut else out)
     return "\n\n".join(kept)
 
 
