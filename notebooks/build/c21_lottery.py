@@ -37,7 +37,7 @@ md("""
 **Question.** If a truly mean-reverting basket is there, does the minimum of $\\nu$ find it?
 **Design.** I simulate [[NAssets]] log prices, and [[Cardinality]] of them hide one basket whose value is an AR(1) with a
 known half-life. Every other direction is a random walk (`src/simulate.py`). There are [[PlantedReps]] replicas for each
-half-life in [[cfg:PLANTED_HALF_LIVES]] days. I estimate on [[TIn]] days and enumerate every support. Then I record the rank
+half-life of [[cfg:PLANTED_HALF_LIVES@list]] days. I estimate on [[TIn]] days and enumerate every support. Then I record the rank
 of the planted support, and its out-of-sample persistence against that of the chosen one.
 """)
 code('''

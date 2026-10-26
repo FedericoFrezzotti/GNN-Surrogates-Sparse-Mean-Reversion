@@ -18,6 +18,10 @@ are recomputed from the CSVs, and those cells show how.
 source of its key functions, taken from the repository as it is; (c) the results table; (d) the figure, where the script
 makes one; (e) a comment. The comment says what the result shows and what it does not show, its limits, and the
 preregistered predictions where there are any.
+
+**Forecasts in the preregistrations.** From exp38 to exp41 the predictions table has two columns. The first holds my
+forecasts, written before the run. The second holds those of Claude, the AI assistant I used to write the code, written
+after the pilot or smoke run. The forecasts are recorded to compare with the outcomes and do not enter any rule.
 """)
 
 section("readfirst")
@@ -170,6 +174,24 @@ def git(*args):
     return subprocess.run(["git", *args], cwd=ROOT, capture_output=True, text=True).stdout.strip()
 
 
+# Headings shown corrected (the files are frozen and not changed): exp30's and exp32's read "the authors'"
+PREREG_HEADINGS = {"## Predictions (the authors', written before the results)":
+                   "## Predictions (the author's, written before the results)"}
+
+
+def quoted(section):
+    """A section of a preregistration as a quotation. The markdown renderer of the HTML export does not render a table
+    inside a quotation, so the quotation is interrupted around each table, which is printed as a plain table."""
+    out, prev = [], False
+    for line in section.split("\\n"):
+        tab = line.lstrip().startswith("|")
+        if tab != prev and out:
+            out.append("")                    # a blank, unquoted line ends the quotation before a table, or the table
+        out.append(line if tab else ">" + (" " + line if line else ""))
+        prev = tab
+    return "\\n".join(out)
+
+
 def show_prereg(exp, *headings):
     """The commit that added results/<exp>_preregistration.md and the sections of it whose heading starts with
     one of `headings` (e.g. "Predictions"), as written before the results."""
@@ -180,7 +202,12 @@ def show_prereg(exp, *headings):
     for h in headings:
         m = re.search(rf"^## {re.escape(h)}.*?(?=^## |\\Z)", text, flags=re.M | re.S)
         if m:
-            display(Markdown("> " + m.group(0).strip().replace("\\n", "\\n> ")))
+            sec, note = m.group(0).strip(), ""
+            first = sec.split("\\n", 1)[0]
+            if first in PREREG_HEADINGS:
+                sec = PREREG_HEADINGS[first] + sec[len(first):]
+                note = "\\n\\n*In the file this heading reads “the authors’”; it is shown here as in the other preregistrations.*"
+            display(Markdown(quoted(sec) + note))
 
 
 print(f"project root: {ROOT}")

@@ -25,3 +25,11 @@ venv/
 *.synctex.gz
 *.fls
 *.fdb_latexmk
+
+# notebook: working copies and reports of the text revisions, test exports (not committed)
+notebooks/build/style_before/
+notebooks/build/style_check.py
+notebooks/build/style_diff.md
+notebooks/build/ritocchi_diff.md
+notebooks/notebook pdf prova.pdf
+notebooks/notebook pdf prova.zip

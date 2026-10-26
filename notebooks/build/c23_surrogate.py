@@ -13,8 +13,8 @@ the realised order.
 **Question.** I build the dataset that every surrogate uses. Before fitting any model, does a single feature predict the
 label?
 **Design.** The queries are the [[WfUniverses]] S&P 500 universes of exp04 and the Euro Stoxx sector sheets, with
-[[WfSteps]] steps each. When a universe has at most [[cfg:DATASET_MAX_ALL]] supports, every support is a candidate.
-Otherwise the candidates are [[cfg:DATASET_RANDOM]] random supports plus the [[cfg:DATASET_TOP]] best by $\\nu$. The
+[[WfSteps]] steps each. When a universe has at most [[cfg:DATASET_MAX_ALL@thousands]] supports, every support is a candidate.
+Otherwise the candidates are [[cfg:DATASET_RANDOM@thousands]] random supports plus the [[cfg:DATASET_TOP]] best by $\\nu$. The
 features come from the estimation window only (`src/features.py`). They are basket statistics, graph aggregates over the
 support, and the previous step's $\\nu$ and realised persistence. The labels are $\\hat\\varphi^2$, the half-life, the net
 return and the Sharpe over the next [[TOut]] days.
@@ -57,7 +57,7 @@ The pipeline-level check, with its positive control, replaces it. No number chan
 
 section("exp09")
 md("""
-### exp09: an honest null, the reliability of the label, a noise family
+### exp09: a fair null, the reliability of the label, a noise family
 
 **Question.** Once the dependence between candidates is respected, are the univariate correlations of exp08 above
 chance? And how repeatable is the label itself?
@@ -144,7 +144,7 @@ md("""
 
 **Question.** Is there an out-of-sample measure of mean reversion that is a stable property of a basket?
 **Design.** The universes and steps of exp08, with [[cfg:REL_N]] random supports per query and in-sample weights. For
-each horizon $H$ in [[cfg:REL_HORIZONS]] days, I split the period after the decision in two halves and measured every
+each horizon $H$ of [[cfg:REL_HORIZONS@list]] days, I split the period after the decision in two halves and measured every
 candidate on each. The measures are $\\hat\\varphi^2$, the variance ratio at [[cfg:REL_VR_LAG]] days, the zero crossings,
 the Dickey-Fuller $t$ and the Sharpe of the frozen rule. The volatility serves as a positive control. I computed two
 reliabilities. Within a query, it is the Spearman between the halves over the candidates of that query. Between queries,
@@ -222,7 +222,7 @@ md("""
 ### exp15: longer estimation windows
 
 **Question.** In the simulator, longer windows recover slower baskets (exp13 part A). Do they help on real data?
-**Design.** Estimation windows of [[cfg:LONG_T_INS]] days, moving forward by [[TOut]] days at each step. To compare like
+**Design.** Estimation windows of [[cfg:LONG_T_INS@list]] days, moving forward by [[TOut]] days at each step. To compare like
 with like, I measured everything on the steps shared by all windows. The measures are the premise of exp01 (the Spearman
 of $\\nu$ with $\\hat\\varphi^2$), the out-of-sample percentile of the minimum-$\\nu$ support, and its overlap with the
 previous step. The families are the S&P 500 with [[NAssets]] stocks, the sectors, and the S&P 500 with
@@ -260,7 +260,7 @@ md("""
 
 **Question.** Do the premise and the reliability of the label depend on the cardinality $K$ or on drawing universes at
 random?
-**Design.** (a) $K$ in [[cfg:CARD_KS]] on the windows of exp01, against one panel of random walks per window. The draws
+**Design.** (a) $K$ = [[cfg:CARD_KS@list]] on the windows of exp01, against one panel of random walks per window. The draws
 are the same, so $K$ = [[Cardinality]] gives exp01 back. (b) Correlated universes. Each is made of a seed stock
 and the [[NAssets]] - 1 stocks most correlated with it over the estimation window. I compared them with exp01's random
 universes and with noise.
@@ -292,7 +292,7 @@ display(table(pd.DataFrame([{"universe": name, "windows": len(g), "premise Spear
               caption="(b) Correlated universes, against exp01's random universes and noise"))
 ''')
 md("""
-**Comment.** With $K$ in [[cfg:CARD_KS]] the premise stays between [[CardSixPremise]] and [[CardThreePremise]]. That is
+**Comment.** With $K$ = [[cfg:CARD_KS@list]] the premise stays between [[CardSixPremise]] and [[CardThreePremise]]. That is
 like noise, which gives [[CardFiveNoisePremise]] at $K$ = [[Cardinality]]. The ceiling of the label goes from
 [[CardSixCeiling]] to [[CardThreeCeiling]] (noise up to [[CardFourNoiseCeiling]]), and it does not grow with $K$.
 Correlated universes have a higher mean correlation ([[ClustMeanCorr]] against [[ClustRandomMeanCorr]]). They also have
@@ -308,9 +308,9 @@ md("""
 **Question.** The minimum-$\\nu$ basket reverts in sample in a day or two, mostly by chance. Do baskets with a "reasonable"
 in-sample half-life hold better out of sample?
 **Design.** This experiment only reads the datasets of exp08 and exp09. (1) Bands of in-sample half-life
-([[cfg:BAND_EDGES]] days). For each band I report the share of the candidates and their out-of-sample half-life,
+(edges at [[cfg:BAND_EDGES@list]] days). For each band I report the share of the candidates and their out-of-sample half-life,
 persistence and return. (2) A rule. In each query it picks the minimum-$\\nu$ candidate inside a band
-([[cfg:BAND_RULES]]). I compared it with the unconstrained minimum, a random candidate in the band and a random
+([[cfg:BAND_RULES@list]] days). I compared it with the unconstrained minimum, a random candidate in the band and a random
 candidate.
 """)
 code('''
@@ -412,7 +412,7 @@ classical remedies help? I mean a variance floor (Cuturi and d'Aspremont 2016) o
 shrinkage, Marchenko-Pastur eigenvalue clipping). And what do the standard overfitting measures say of the in-sample
 backtest?
 **Design.** A: new selectors on exp24's layer. The floor drops the supports whose in-sample variance is below the
-quantile $q$ of the step ($q$ in [[cfg:DENOISE_FLOOR_QS]]), then takes the minimum $\\nu$. The cleaning takes the minimum
+quantile $q$ of the step ($q$ = [[cfg:DENOISE_FLOOR_QS@list]]), then takes the minimum $\\nu$. The cleaning takes the minimum
 $\\nu$ computed with a cleaned $\\Gamma_0$. In both cases the traded weights come from the plain $\\Gamma_0$. B: the same
 on exp05's planted universes. C: the Deflated Sharpe Ratio (Bailey and Lopez de Prado 2014) of the in-sample Sharpe of
 exp04's basket, and a walk-forward version of the probability of backtest overfitting.

@@ -11,12 +11,12 @@ Racz-Fogarasi 2024 measure computing time and the objective reached; van Zyl et 
 known optimum. The second criterion is the value of the graph over LightGBM. Out of sample and trading are descriptive only.
 **Design.** I used the [[DataSeriesComplete]] complete S&P 500 series on exp30's windows. The decision day is
 $t_s = T_{in} + (s-1) T_{out}$. The estimate uses the [[cfg:T_IN]] days before it, the out-of-sample measure the
-[[cfg:T_OUT]] days after. Models and configurations are chosen on the training steps, from first to last [[cfg:AMORT_TRAIN_STEPS]].
-Within them, the models are fitted on the earlier steps and validated on steps [[mod:exp38_guided_search.VAL_STEPS]].
-Then there is one test run on the steps [[cfg:AMORT_TEST_STEPS]], with [[mod:exp38_guided_search.SEEDS_TEST]] seeds.
+[[cfg:T_OUT]] days after. Models and configurations are chosen on the training steps, steps [[cfg:AMORT_TRAIN_STEPS@item:0]] to [[cfg:AMORT_TRAIN_STEPS@item:1]].
+Within them, the models are fitted on the earlier steps and validated on steps [[mod:exp38_guided_search.VAL_STEPS@list]].
+Then there is one test run on steps [[cfg:AMORT_TEST_STEPS@item:0]] to [[cfg:AMORT_TEST_STEPS@item:1]], with [[mod:exp38_guided_search.SEEDS_TEST]] seeds.
 Two objectives are minimised in sample on supports of $K$ = [[mod:exp38_guided_search.K_MAIN]] assets. One is the local
 $\\nu$, from a VAR(1) of the $K$ assets only. The other is the spread, the smallest eigenvalue of $\\Gamma_0[S, S]$. The unit
-of cost is one exact evaluation of the objective, and the budgets are [[mod:exp38_guided_search.BUDGETS]].
+of cost is one exact evaluation of the objective, and the budgets are [[mod:exp38_guided_search.BUDGETS@list]].
 Every method runs on the same skeleton: greedy additions, then simulated annealing with swaps (Fogarasi-Levendovszky),
 Ben-Ameur's initial temperature and geometric cooling. A filter scores $m$ proposed moves, and only the best one is evaluated
 exactly. The analytical filter scores a move by the optimum in the subspace of the current portfolio and the asset in.
@@ -24,7 +24,7 @@ LightGBM works on features of the move and is trained on records of moves from t
 embeddings of the window's correlation graph; GCN and GAT are secondary. The other methods are random supports, SA from
 random, greedy + SA, SA+ELM (exp24), a warm start from the previous window, and exp30's learned pre-selection.
 The best known $f^*$ is the minimum over every run of every method and a long SA. The normalised regret is
-$r = (f - f^*)/(f_{med} - f^*)$, where $f_{med}$ is the median of [[mod:exp38_guided_search.MEDIAN_RANDOM]] random supports.
+$r = (f - f^*)/(f_{med} - f^*)$, where $f_{med}$ is the median of [[mod:exp38_guided_search.MEDIAN_RANDOM@thousands]] random supports.
 So 0 is the best known and 1 a typical random support. A run "hits" when $r \\le$ [[mod:exp38_guided_search.HIT]].
 **Rules.** S1 is about efficiency. A learned filter must reach the hit in at most half the evaluations of the classical
 competitor chosen on validation. It must also be faster in enough windows for a sign test at Holm p <= 0.05. S2 is about the
@@ -229,8 +229,8 @@ md("""
 **This is an addendum I decided after exp38's results**, and I preregistered it before its own runs. It does not change
 exp38's outcomes (S1 no, S2 yes, S3 not applicable) and only serves to describe them. It uses exp38's final models, not
 retrained, with $K$ = [[mod:exp38_guided_search.K_MAIN]] and the same windows, best known and regret.
-**Design.** Part 1 runs the three filters at every configuration of exp38's grid ($m$ in [[mod:exp38_guided_search.GRID_M]] x
-$\\varphi$ in [[mod:exp38_guided_search.GRID_PHI]]) at the smallest budget. It takes GraphSAGE minus LightGBM at the same
+**Design.** Part 1 runs the three filters at every configuration of exp38's grid ($m$ = [[mod:exp38_guided_search.GRID_M@list]], each with
+$\\varphi$ = [[mod:exp38_guided_search.GRID_PHI@list]]) at the smallest budget. It takes GraphSAGE minus LightGBM at the same
 configuration. The reading "S2 robust" requires GraphSAGE to be lower in most configurations and LightGBM never to be better
 with Holm p <= 0.05; the threshold is in the file printed below. Part 2 measures the quality of the filters outside the
 search, as the mean within-group Spearman of score and realised gain. It uses the validation records and new moves of test
@@ -382,7 +382,7 @@ of estimation noise.
 the window's daily changes (Politis-Romano, mean block [[mod:exp39_robust_objective.BLOCK]] days). Part one's VAR(1) and
 $\\Gamma_0$ are refitted on each resampling. The truth is $\\nu_{boot}$ on every support of each of the [[RobustTestWindows]]
 test windows, by exact enumeration. Each method scores every support cheaply, computes $\\nu_{boot}$ exactly on its $b$ best
-($b$ in [[mod:exp39_robust_objective.BUDGETS]]) and returns the best of them. The methods differ in the cheap score. P0 is the
+($b$ = [[mod:exp39_robust_objective.BUDGETS@list]]) and returns the best of them. The methods differ in the cheap score. P0 is the
 plain $\\nu$, P1 exp25's variance floor, P2 the larger $\\nu$ of the two halves of the window, and P3 $\\nu_{boot}$ with
 [[mod:exp39_robust_objective.B_CHEAP]] resamplings. L1 (LightGBM) and L2 (GraphSAGE) are trained on the percentile rank of
 $\\nu_{boot}$. R is random.
@@ -463,18 +463,19 @@ section("exp40")
 md("""
 ## 3.10 exp40: the surrogate for the sparse minimum-variance portfolio, at the same seconds (pilot, preregistered)
 
-**Question.** Take an investor who wants $K$ in [[mod:exp40_sparse_gmv.KS]] assets out of the whole S&P 500 universe. At
+**Question.** Take an investor who wants $K$ = [[mod:exp40_sparse_gmv.KS@list]] assets out of the whole S&P 500 universe. At
 the same wall-clock time, does the surrogate find a portfolio of lower in-sample variance than the classical heuristics and
 simulated annealing? And does the difference show in the realised volatility?
 **Design.** The objective is exp30's gmv, $v(S) = 1/(\\mathbf 1' \\Sigma_S^{-1} \\mathbf 1)$, with the sample covariance of
 the window's daily log returns. It runs on the [[DataSeriesComplete]] survivors and exp30's steps (training
-[[cfg:AMORT_TRAIN_STEPS]], test [[cfg:AMORT_TEST_STEPS]]). The budgets are wall-clock seconds per run,
-[[mod:exp40_sparse_gmv.BUDGETS]] s, with everything included (features, scores, ordering, search), on one process and one
+steps [[cfg:AMORT_TRAIN_STEPS@item:0]] to [[cfg:AMORT_TRAIN_STEPS@item:1]], test steps [[cfg:AMORT_TEST_STEPS@item:0]] to
+[[cfg:AMORT_TEST_STEPS@item:1]]). The budgets are wall-clock seconds per run,
+[[mod:exp40_sparse_gmv.BUDGETS@list]] s, with everything included (features, scores, ordering, search), on one process and one
 thread. The methods are as follows. C1 is the Ledoit-Wolf minimum-variance pre-selection followed by greedy + SA inside it, and C2 the truncation of that
 portfolio. C3 is the lowest-volatility pre-selection and C4 the greedy on all $N$. C5r and C5g run SA on all $N$, from a
 random support and from the greedy. L1 is exp30's LightGBM asset ranker, with its node features except the costly
 Engle-Granger pair. L2 is exp38b's GraphSAGE ranker. Both are used as pre-selections followed by greedy + SA. I chose the
-configurations ($P$, $\\chi_0$) on the validation steps [[mod:exp40_sparse_gmv.VAL_STEPS]] and ran
+configurations ($P$, $\\chi_0$) on the validation steps [[mod:exp40_sparse_gmv.VAL_STEPS@list]] and ran
 [[mod:exp40_sparse_gmv.SEEDS_TEST]] seeds on the test. Regret is as in exp38, with the best known from a long SA of fixed
 moves. A run with no portfolio at its deadline counts as 1.
 **Rule.** For $K$ = [[mod:exp40_sparse_gmv.K_MAIN]] at [[mod:exp40_sparse_gmv.B_RULE]] s, the rule takes L1 and L2 minus the

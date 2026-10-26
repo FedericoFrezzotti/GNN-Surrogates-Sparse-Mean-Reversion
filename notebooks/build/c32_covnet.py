@@ -7,21 +7,21 @@ a lower realised volatility than the best classical covariance estimator chosen 
 Manolakis and Mantegna, arXiv 2507.01918, sections 3 and 4.
 **Design.** The universe is the [[DataSeriesComplete]] survivors, with simple daily returns. I rebalance every
 [[mod:exp41_covnet.HOLD]] trading days using only the returns up to the day before, and hold the portfolio over the next
-[[mod:exp41_covnet.HOLD]] days. Validation covers [[mod:exp41_covnet.VAL]]. The test runs from [[mod:exp41_covnet.TEST_START]]
+[[mod:exp41_covnet.HOLD]] days. Validation runs [[mod:exp41_covnet.VAL@list]]. The test runs from [[mod:exp41_covnet.TEST_START]]
 to the end of the file and stays untouched unless the stop is passed.
 The network L follows the paper but is smaller. Each lag of the [[mod:exp41_covnet.T_IN]] input days has a learned map,
 $\\tilde r = (\\alpha/\\beta) \\tanh(252 \\beta r)$. The network then takes the correlation of the transformed returns and its
 eigenvectors. A BiGRU (hidden [[mod:exp41_covnet.OMEGA]]) runs over the ascending eigenvalues and outputs cleaned inverse
 eigenvalues, and an MLP works on the volatilities. The precision matrix comes from the paper's eqs. (11)-(12). The loss is the
 realised variance of its global minimum-variance portfolio over the next [[mod:exp41_covnet.HOLD]] days. I train with Adam on
-[[mod:exp41_covnet.SEEDS]] seeds, keep checkpoints at [[mod:exp41_covnet.STEPS]] steps and choose among them on the validation
+[[mod:exp41_covnet.SEEDS]] seeds, keep checkpoints at [[mod:exp41_covnet.STEPS@list]] steps and choose among them on the validation
 loss. The prediction is the mean of the seeds' precisions.
 Each classical estimator has its hyperparameter chosen on validation. C0 is the sample covariance, C1 Ledoit-Wolf and C2 QIS
-(Ledoit-Wolf 2022, a port of the MIT-licensed code of the authors' repository), each on windows of [[mod:exp41_covnet.WINDOWS]]
+(Ledoit-Wolf 2022, a port of the MIT-licensed code of the authors' repository), each on windows of [[mod:exp41_covnet.WINDOWS@list]]
 days. C3 is the Average Oracle, an eigenvalue profile by rank calibrated on the training period. C4 is QIS on EWMA-devolatilised
-returns, with half-lives [[mod:exp41_covnet.EWMA_HALF_LIVES]]. C5, inverse variance, is only descriptive.
+returns, with half-lives [[mod:exp41_covnet.EWMA_HALF_LIVES@list]] days. C5, inverse variance, is only descriptive.
 There are four portfolios. P1, the primary one, is the long-only GMV on all assets, solved by an exact active-set QP that I
-checked against cvxpy. P2 is the GMV without sign constraints. P3 and P4 are sparse, with $K$ in [[mod:exp41_covnet.KS]], and use
+checked against cvxpy. P2 is the GMV without sign constraints. P3 and P4 are sparse, with $K$ = [[mod:exp41_covnet.KS@list]], and use
 exp40's greedy on each estimator's covariance.
 **Rules.** I set a stop on validation. If on P1 the network's volatility is not at least [[mod:exp41_covnet.STOP_GAIN@pct]]%
 (relative) below the best classical chosen on validation, the run stops and the test is not touched. Otherwise R1 (on the test,

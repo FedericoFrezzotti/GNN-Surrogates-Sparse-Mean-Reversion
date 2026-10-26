@@ -105,7 +105,7 @@ short-term residual reversal of Blitz et al. (2013).
 **Design.** The [[ResidStocks]] complete S&P 500 series, with holidays dropped. Every day, on the [[cfg:RESID_WINDOW]] returns up
 to $t$, a PCA gives [[cfg:RESID_FACTORS]] eigenportfolios, and an OLS of every stock on the factor returns gives the residuals.
 The signal is formed at the close of $t$ and traded at the close of $t+1$. Each position is hedged with the eigenportfolios, and
-costs are charged on the notional netted per stock. The strategies are the OU s-score, the reversal over [[cfg:RESID_REV_DAYS]]
+costs are charged on the notional netted per stock. The strategies are the OU s-score, the reversal over [[cfg:RESID_REV_DAYS@list]]
 days (long the [[ResidSide]] lowest, short the highest) and LightGBM LambdaRank on residual features. The features are cumulative
 residuals, OU parameters, reversals, volatility and loadings. The label is the quintile of the residual return over the next
 days, and the model is trained on a growing window with an embargo. The comparison runs from [[ResidStart]] to [[ResidEnd]]. The
@@ -157,7 +157,7 @@ return of $t$.
 **Design.** The [[ReplStocks]] complete series, in excess returns. The residuals are out of sample, from a
 [[cfg:REPL_CORR_DAYS]]-day correlation PCA and [[cfg:REPL_BETA_DAYS]]-day loadings, and the input is the cumulative residuals of
 the last [[cfg:REPL_LOOKBACK]] days. The networks are trained to maximise the Sharpe ratio on a rolling window of
-[[cfg:REPL_TRAIN_DAYS]] days and refitted every [[cfg:REPL_REFIT]] days ([[ReplRefits]] refits), with [[cfg:REPL_SEEDS]] seeds.
+[[cfg:REPL_TRAIN_DAYS@thousands]] days and refitted every [[cfg:REPL_REFIT]] days ([[ReplRefits]] refits), with [[cfg:REPL_SEEDS]] seeds.
 The out-of-sample period runs from [[ReplStart]] to [[ReplEnd]]. Timing (a) is the paper's. Timing (b) applies the same weights
 to the next day's return. Rule R1 asks the CNN's Sharpe to exceed OU's by at least [[cfg:REPL_R1_MARGIN]] in timing (a). Rule R2
 asks for R1 and a CNN Sharpe of at least [[cfg:REPL_R2_MIN]] in timing (b).
@@ -213,7 +213,7 @@ md("""
 **Question.** How do simple rules do on the same residuals, what do costs do, and why is the amplitude here smaller than in the
 paper? The addendum changes neither R1 nor R2 and uses no data after [[ReplEnd]].
 **Design.** Residual reversal over 5 and 20 days on exp33's residuals, with the same stock weights, and a Ledoit-Wolf HAC test
-between the CNN and the better rule in each timing. I add a cost curve at [[cfg:REPL_COSTS_BP]] bp per side, diagnostics of the
+between the CNN and the better rule in each timing. I add a cost curve at [[cfg:REPL_COSTS_BP@list]] bp per side, diagnostics of the
 scale and the correlations of the daily P&L.
 """)
 code('''
@@ -379,7 +379,7 @@ only [[PairsmlRuleDiff]] above the best simple filter, Engle-Granger at [[Pairsm
 also below what I predicted. Even so, the Sharpe goes from [[PairsmlBaseNextTwo]] to [[PairsmlLearnedNextTwo]]. The filter gets
 there by skipping [[PairsmlRejectedLgbm]]% of the openings, which add variance with little mean. The leg weights do not help
 ([[PairsmlWeightsNextTwo]]), and the market leg takes [[PairsmlWeightsMarket]]% of the pair's capital. Borrowing fees matter more
-than trading costs. With the higher of the two annual fees tested (`PAIRSML_BORROW` = `[[cfg:PAIRSML_BORROW]]`) the base goes to
+than trading costs. With the higher of the two annual fees tested ([[cfg:PAIRSML_BORROW@item:1@pct]]% a year, `PAIRSML_BORROW` in config.py) the base goes to
 [[PairsmlBaseNextBorrowhigh]]. One limit is that the stocks are current index members, survivors, which favours convergence.
 Another is that the prices are without dividends.
 """)

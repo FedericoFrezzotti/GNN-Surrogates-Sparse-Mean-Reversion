@@ -8,10 +8,10 @@ persisted, would a surrogate learn it and beat the classical criterion?
 ### exp17: realised label against the truth
 
 **Design.** Each universe has [[NAssets]] series, and in each one a support of [[Cardinality]] stocks forms a mean-reverting
-basket. Its half-life is in [[cfg:SIMSUR_HALF_LIFE]] days, above the threshold where $\\nu$ finds it alone (exp05). The planted
-support changes by regime, with regime lengths [[cfg:SIMSUR_LEVELS]] days (None means one regime for ever;
-`src/simulate.planted_regimes`). Per level there are [[cfg:SIMSUR_TRAIN]] training and [[cfg:SIMSUR_TEST]] test universes of
-[[cfg:SIMSUR_STEPS]] steps. Each query has [[cfg:SIMSUR_RANDOM]] random supports, the [[cfg:SIMSUR_TOP]] best by $\\nu$ and the
+basket. Its half-life is between [[cfg:SIMSUR_HALF_LIFE@item:0]] and [[cfg:SIMSUR_HALF_LIFE@item:1]] days (log-uniform), above the threshold where $\\nu$ finds it alone (exp05). The planted
+support changes by regime, with regimes of [[cfg:SIMSUR_LEVELS@item:0]] days, of [[cfg:SIMSUR_LEVELS@item:1@thousands]] days, or a single regime for the
+whole sample (`src/simulate.planted_regimes`). Per level there are [[cfg:SIMSUR_TRAIN]] training and [[cfg:SIMSUR_TEST]] test universes of
+[[cfg:SIMSUR_STEPS]] steps. Each query has [[cfg:SIMSUR_RANDOM@thousands]] random supports, the [[cfg:SIMSUR_TOP]] best by $\\nu$ and the
 planted one. The planted support is always among the candidates. This is an advantage for the models, and I declare it: they
 only have to reorder the candidates, without any search. The models are trained either on the realised $\\hat\\varphi^2$ or on
 the truth (1 for the planted support). The references are $\\nu$ on the estimation window, $\\nu$ on the [[TIn]] + [[TOut]] days
@@ -68,7 +68,10 @@ correlation on the nodes and correlation, partial correlation and cointegration 
 propagation per relation. GAT takes the three signed values as edge features. A candidate's score comes from the sum and max of
 its [[Cardinality]] node embeddings, passed through a small MLP. The "+feat" variants also receive LightGBM's features. The
 target is either the truth (softmax over the candidates) or the realised $\\hat\\varphi^2$ (MSE inside the query). I fixed the
-hyperparameters in advance ([[cfg:GNN_PARAMS]]). Before the main runs I did a permutation test, in which the "planted" support
+hyperparameters in advance: [[cfg:GNN_PARAMS@item:layers]] layers of [[cfg:GNN_PARAMS@item:hidden]] units, [[cfg:GNN_PARAMS@item:heads]] heads for GAT, dropout
+[[cfg:GNN_PARAMS@item:dropout]], learning rate [[cfg:GNN_PARAMS@item:lr]], weight decay [[cfg:GNN_PARAMS@item:weight_decay]], batches of [[cfg:GNN_PARAMS@item:batch]] queries, at
+most [[cfg:GNN_PARAMS@item:max_epochs]] epochs with a patience of [[cfg:GNN_PARAMS@item:patience]], [[cfg:GNN_PARAMS@item:seeds]] seeds, and the last
+[[cfg:GNN_PARAMS@item:val_universes]] training universes for validation. Before the main runs I did a permutation test, in which the "planted" support
 of every training query is replaced by a random candidate.
 """)
 code('''

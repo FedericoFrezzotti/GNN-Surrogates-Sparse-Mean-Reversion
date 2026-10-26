@@ -69,8 +69,8 @@ md("""
 
 Every number written in the text of this notebook was inserted when the notebook was built (`notebooks/build/`). Each comes from
 `manuscript/numbers.json` (a macro), from `config.py` (a parameter), from a constant of a script or from a value of a results CSV.
-A few are printed with a layout that does not change the value: a thousands separator, a share as a percentage, the first element
-of a tuple, or a rounding. Their name then ends with the layout, e.g. `@thousands`. The cell below lists them all as printed and
+A few are printed with a layout that does not change the value: a thousands separator, a share as a percentage, one element
+of a tuple or of a dictionary, a sequence written out in words, or a rounding (`notebooks/build/layouts.py`). Their name then ends with the layout, e.g. `@thousands`. The cell below lists them all as printed and
 compares each with its source now, with the same layout. A random sample of the macros is shown, and any mismatch is listed in
 full.
 """)
@@ -78,21 +78,8 @@ code('''
 # <<CITED>>
 ''')
 code('''
-import ast
-
-
-def layout(val, mods):
-    """The same layouts as notebooks/build/build.py: first element of a tuple, thousands separator, percentage, rounding."""
-    for m in mods:
-        if m == "first":
-            val = str(ast.literal_eval(val)[0])
-        elif m == "thousands":
-            val = f"{int(float(val.replace(',', ''))):,}"
-        elif m == "pct":
-            val = f"{100 * float(val):g}"
-        elif m in ("r1", "r2", "r3"):
-            val = f"{float(val):.{m[1]}f}"
-    return val
+sys.path.insert(0, str(ROOT / "notebooks" / "build"))
+from layouts import layout      # the same layouts build.py printed with
 
 
 def csv_value(spec):
@@ -171,5 +158,8 @@ def ver(p):
 print(f"Python {platform.python_version()} ({platform.system()} {platform.release()})")
 print("  ".join(f"{p} {ver(p)}" for p in pkgs))
 print(f"commit {git('rev-parse', '--short', 'HEAD')} ({git('log', '-1', '--format=%cd', '--date=iso')}): {git('log', '-1', '--format=%s')}")
+# the tree the notebook was built from: clean if nothing but the notebook's own outputs differs from the commit above
+dirty = [l for l in git("status", "--porcelain").splitlines() if not l[3:].strip('"').startswith("notebooks/thesis_notebook.")]
+print(f"working tree clean: {'yes' if not dirty else 'no'}" + ("" if not dirty else f" ({len(dirty)} paths: {', '.join(l[3:] for l in dirty[:5])})"))
 print(f"run time of the whole notebook: {(time.perf_counter() - T0) / 60:.1f} minutes")
 ''')

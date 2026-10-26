@@ -6,7 +6,7 @@ NB_OUT=<path> writes the notebook elsewhere (a trial build).
 
 Markdown text may cite numbers only through placeholders: [[MacroName]] (a macro of manuscript/numbers.json),
 [[cfg:NAME]] (a parameter of config.py), [[mod:script.NAME]] (a constant of an experiment script) or
-[[csv:file|filters|column]] (a value of a results CSV), with optional layouts (render). They are replaced here by the
+[[csv:file|filters|column]] (a value of a results CSV), with optional layouts (layouts.py). They are replaced here by the
 value as the notebook prints it, and every citation is recorded; the notebook re-checks all of them against their
 sources when it runs (appendix C).
 """
@@ -18,7 +18,9 @@ from nbformat.v4 import new_notebook, new_markdown_cell, new_code_cell
 ROOT = Path(__file__).resolve().parents[2]          # notebooks/build/build.py -> the project root
 HERE = Path(__file__).resolve().parent
 sys.path.insert(0, str(ROOT))
+sys.path.insert(0, str(HERE))
 import config as cfg
+from layouts import layout          # the layouts of a cited value, shared with the notebook's appendix C
 
 MACROS = json.loads((ROOT / "manuscript" / "numbers.json").read_text(encoding="utf-8"))
 CELLS, CITED, SECTION = [], [], ["setup"]
@@ -59,25 +61,6 @@ def csv_value(spec):
     assert len(d) == 1, f"{spec}: {len(d)} rows"
     v = d[col].iloc[0]
     return str(int(v)) if float(v).is_integer() else str(v)
-
-
-def layout(val, mods):
-    """The layout of a cited value in the text, never its content: "first" (first element of a tuple), "thousands"
-    (a thousands separator), "pct" (a share as a percentage), "r1"-"r3" (rounded to 1-3 decimals). The notebook's
-    appendix C applies the same."""
-    import ast
-    for m in mods:
-        if m == "first":
-            val = str(ast.literal_eval(val)[0])
-        elif m == "thousands":
-            val = f"{int(float(val.replace(',', ''))):,}"
-        elif m == "pct":
-            val = f"{100 * float(val):g}"
-        elif m in ("r1", "r2", "r3"):
-            val = f"{float(val):.{m[1]}f}"
-        else:
-            raise ValueError(f"unknown layout {m}")
-    return val
 
 
 def render(text):

@@ -106,7 +106,8 @@ md("""
 **Question.** On the curve $\\nu$ predicts persistence. Does trading the minimum-$\\nu$ basket pay?
 **Design.** I use exp14's steps and the frozen rule. The basket value is in basis points, and positions are sized in DV01
 ([[TsyTradeDv]] dollars per bp). The cost is [[TsyTradeCostBp]] bp of yield per leg per execution (`src/rates.py`). There are
-four selections: minimum $\\nu$, random supports, a fixed textbook butterfly (`TSYTRADE_FLY` = `[[cfg:TSYTRADE_FLY]]`) and the
+four selections: minimum $\\nu$, random supports, a fixed textbook butterfly ([[cfg:TSYTRADE_FLY@item:0@item:1]] on [[cfg:TSYTRADE_FLY@item:0@item:0]], [[cfg:TSYTRADE_FLY@item:1@item:1]] on
+[[cfg:TSYTRADE_FLY@item:1@item:0]] and [[cfg:TSYTRADE_FLY@item:2@item:1]] on [[cfg:TSYTRADE_FLY@item:2@item:0]], then unit norm) and the
 best basket traded in sample. As robustness checks I vary the costs, execute at the signal's close, drop the short maturities,
 keep only the steps outside the zero-rate years and use a smaller $K$.
 """)
@@ -153,7 +154,7 @@ md("""
 **Question.** What does the criterion find when mean reversion is created by the construction of the data?
 **Design.** Contracts 1-4 of WTI, RBOB gasoline, heating oil and natural gas, from the EIA, give [[EnergySeries]] series on
 [[EnergyDays]] common days. The *raw* series jump to the next contract at every expiry. The *corrected* series glue the returns
-across the roll days of the NYMEX calendar. (A) Premise and split-half stability as in exp14, with $K$ in [[cfg:ENERGY_KS]],
+across the roll days of the NYMEX calendar. (A) Premise and split-half stability as in exp14, with $K$ = [[cfg:ENERGY_KS@list]],
 against noise. (B) Trading of the corrected series as in exp04, at [[cfg:ENERGY_COST_BPS]] bp per side and
 [[cfg:ENERGY_COST_FIXED]] dollars per leg. Every leg rolled while a position is open pays one more round trip.
 """)
@@ -204,8 +205,8 @@ md("""
 ### exp26: exchange rates under central-bank constraints, a natural experiment
 
 **Question.** The ECB reference rates contain three structures set by public decision, with known dates. The Danish krone is
-pegged to the euro throughout. The Swiss franc floor and the Czech koruna floor were each in force between known dates
-(`FX_PAIRS` in config.py: [[cfg:FX_PAIRS]]). Does the selection find these pairs by itself, and only while the constraint
+pegged to the euro throughout. The Swiss franc floor was in force [[cfg:FX_PAIRS@item:CHF@list]], and the
+Czech koruna floor [[cfg:FX_PAIRS@item:CZK@list]] (`FX_PAIRS` in config.py). Does the selection find these pairs by itself, and only while the constraint
 holds?
 **Design.** [[FxAssets]] currencies in dollars, [[FxSteps]] walk-forward steps. There are three universes: U1 has all the
 currencies, U2 drops DKK, and U3, the control, drops DKK, CHF and CZK. Two criteria: minimum $\\nu$ and minimum variance, that
@@ -250,7 +251,7 @@ graph can matter.
 **Design.** exp01's [[PremiseWindows]] windows. In each, two of the [[NAssets]] stocks are replaced by the two classes of a
 pair. The earlier half of the windows (pairs BRK, LEN, HEI, MOG) trains the surrogates, and the later half (BF, GEF, GOOG, NWS,
 FOX) tests them. (a) Recovery over all supports, by minimum $\\nu$ and by minimum variance. (b) Persistence and trading.
-(c) LightGBM and the "+feat" GNNs rank [[cfg:DUAL_CANDIDATES]] random candidates per window, with the label "holds the pair". I
+(c) LightGBM and the "+feat" GNNs rank [[cfg:DUAL_CANDIDATES@thousands]] random candidates per window, with the label "holds the pair". I
 also run a permutation test.
 """)
 code('''
