@@ -45,6 +45,7 @@ from src.reporting import Numbers, p_value
 
 # Import a sibling experiment script by its path (experiments/ is not a package)
 def _load(name):
+    """Import experiments/<name>.py as a module and return it."""
     path = pathlib.Path(__file__).with_name(f"{name}.py")
     spec = importlib.util.spec_from_file_location(name, path)
     mod = importlib.util.module_from_spec(spec)
@@ -88,6 +89,7 @@ CODE = {m: i + 1 for i, m in enumerate(METHODS)}
 
 
 def seed(*parts):
+    """Seed of a random stream, [SEED40, code, ...]; a float part (a budget in seconds) enters as round(10 x)."""
     return [SEED40, *(int(round(x * 10)) if isinstance(x, float) else int(x) for x in parts)]
 
 
@@ -101,27 +103,32 @@ def configs(method):
 
 
 def out_dir(tag):
+    """Directory of the CSV outputs: results/ for the tag main, results/exp40_<tag>/ otherwise (created)."""
     d = cfg.RESULTS if tag == "main" else cfg.RESULTS / f"exp40_{tag}"
     d.mkdir(parents=True, exist_ok=True)
     return d
 
 
 def cache_dir(tag):
+    """Directory of the cached stage outputs, results/exp40_cache/<tag>/ (created)."""
     d = cfg.RESULTS / "exp40_cache" / tag
     d.mkdir(parents=True, exist_ok=True)
     return d
 
 
 def save(tag, name, obj):
+    """Pickle obj to the cache of the tag as <name>.pkl."""
     with open(cache_dir(tag) / f"{name}.pkl", "wb") as fh:
         pickle.dump(obj, fh, protocol=pickle.HIGHEST_PROTOCOL)
 
 
 def load(tag, name):
+    """Read <name>.pkl back from the cache of the tag."""
     with open(cache_dir(tag) / f"{name}.pkl", "rb") as fh:
         return pickle.load(fh)
 
 
+# the (T, 345) log prices of window(), loaded once per process
 _X = {}
 
 
@@ -144,11 +151,13 @@ def gmv_one(Sig, s, one):
 
 
 def gmv_batch(Sig, sup):
+    """v(S) of every row of sup (m, K) by exp30's gmv_eval; +inf where it is not finite and positive."""
     v = EXP30.gmv_eval(Sig, sup)
     return np.where(np.isfinite(v) & (v > 0), v, np.inf)
 
 
 def gmv_weights(Sig, s):
+    """Budget-constrained minimum-variance weights Sigma_S^-1 1 / (1' Sigma_S^-1 1) on the support s, (K,)."""
     return EXP30.gmv_eval(Sig, np.asarray(s)[None], weights=True)[1][0]
 
 
@@ -164,14 +173,17 @@ def features16(c):
     correlation of the returns (L2's graph)."""
     S, R, n = c["S_in"], c["R"], c["n"]
     f = {"vol": R.std(axis=0, ddof=1)}
+    # phi_own: lag-1 autoregression coefficient of each demeaned log price
     p = S - S.mean(axis=0)
     f["phi_own"] = (p[:-1] * p[1:]).sum(axis=0) / (p[:-1] ** 2).sum(axis=0)
     Cr = np.corrcoef(R.T)
     ab = np.abs(Cr)
     np.fill_diagonal(ab, np.nan)
     f["corr_max"], f["corr_mean"] = np.nanmax(ab, axis=1), np.nanmean(ab, axis=1)
+    # pca_resid: the share of each asset's standardised variance outside the first 3 principal components
     lam, V = np.linalg.eigh(Cr)
     f["pca_resid"] = 1.0 - (V[:, -3:] ** 2 * lam[-3:]).sum(axis=1)
+    # prec_levels, prec_returns: Ledoit-Wolf diag(Sigma) diag(Sigma^-1) of the levels and of the standardised returns
     lw = LedoitWolf().fit(S)
     f["prec_levels"] = np.diag(lw.covariance_) * np.diag(lw.precision_)
     Z = (R - R.mean(axis=0)) / R.std(axis=0)
@@ -179,6 +191,7 @@ def features16(c):
     f["prec_returns"] = np.diag(lw.covariance_) * np.diag(lw.precision_)
     P = LedoitWolf().fit(R).precision_
     f["gmv_lw"] = np.abs(P.sum(axis=1) / P.sum())
+    # the 8 base features in exp30's order, then their ranks inside the universe divided by n
     base = [b for b in EXP30.BASE_FEATS if b != "eg_best"]
     F = np.column_stack([f[k] for k in base])
     ranks = np.column_stack([rankdata(F[:, j]) / n for j in range(F.shape[1])])
@@ -189,6 +202,7 @@ class Models:
     """The trained asset rankers of one stage, warm (one call made) before any timed run."""
 
     def __init__(self, store, K, stage):
+        """L1 and L2 of the given K and stage (tune: fitted on 1-16; final: on 1-20) from the training store."""
         self.l1 = lgb.Booster(model_str=store["l1"][(K, stage)])
         g = store["l2"][(K, stage)]
         self.l2 = EXP38B.ranker_class()(len(FEATS16))
@@ -197,8 +211,11 @@ class Models:
         self.k, self.stats = g["k"], g["stats"]
 
     def score(self, method, X, Cr):
+        """Scores (N,) of the assets, higher = kept first: L1's LightGBM on the 16 features X, or L2's GraphSAGE on
+        X and the k-NN graph of the correlation Cr of the returns."""
         if method == "L1":
             return self.l1.predict(X, num_threads=1)
+        # exp38b's ranker_scores reads one window from dicts: a placeholder key, a context with the correlation only
         key = ("spx", 0)
         ctx = types.SimpleNamespace(absCr=np.abs(Cr), Cr=Cr)
         return EXP38B.ranker_scores(self.l2, {key: X}, {key: ctx}, key, self.k, self.stats)
@@ -210,12 +227,15 @@ class Clock:
     of exact evaluations (the double run's check)."""
 
     def __init__(self, mode, budget):
+        """mode "time" (budget in seconds, counted from now) or "evals" (budget in exact evaluations)."""
         self.mode, self.budget, self.t0, self.n = mode, budget, time.perf_counter(), 0
 
     def used(self):
+        """Seconds since the start of the run, or the evaluations counted so far (n)."""
         return time.perf_counter() - self.t0 if self.mode == "time" else self.n
 
     def over(self, need=0):
+        """True when the budget is spent: in seconds, now; in evaluations, if `need` more would exceed it."""
         return self.used() >= self.budget if self.mode == "time" else self.n + need > self.budget
 
 
@@ -223,9 +243,11 @@ class Best:
     """The best complete K-support of a run, and (long SA) the TOP_SUPPORTS best distinct ones."""
 
     def __init__(self, top=None):
+        """top: a gs.TopSet to keep the best distinct supports too (the long SA), or None."""
         self.f, self.s, self.top = np.inf, None, top
 
     def add(self, s, v):
+        """Record the support s (asset indices, any order) of value v."""
         if v < self.f:
             self.f, self.s = float(v), np.sort(s)
         if self.top is not None:
@@ -238,6 +260,7 @@ def greedy_in(Sig, K, group, clock, best):
     cur = np.empty(0, dtype=np.int64)
     for _ in range(K):
         cand = group[~np.isin(group, cur)]
+        # the clock checked before each addition: in evaluations its whole batch must fit in the budget
         if clock.over(len(cand)):
             return None
         sup = np.column_stack([np.broadcast_to(cur, (len(cand), len(cur))), cand])
@@ -263,12 +286,14 @@ def anneal_in(Sig, K, group, start, f0, clock, rng, chi0, best):
     E = np.log(f0)
 
     def propose():
+        """A swap: the position p of the asset out and an asset j of the group not in the support."""
         p = int(rng.integers(K))
         while True:
             j = int(group[rng.integers(len(group))])
             if not inS[j]:
                 return p, j
 
+    # the calibration: N_CAL proposals from start, never accepted, each one counted and offered to best
     dE = []
     for _ in range(gs.N_CAL):
         if clock.over(1):
@@ -281,6 +306,7 @@ def anneal_in(Sig, K, group, start, f0, clock, rng, chi0, best):
         best.add(t, v)
         dE.append(np.log(v) - E)
     T0 = gs.ben_ameur(np.array(dE), chi0) or gs.T_FLAT
+    # T = T0 COOL_RATIO^x, x the share of the remaining budget used (seconds or evaluations); Metropolis on log v
     u0 = clock.used()
     span = max(clock.budget - u0, 1e-12)
     with np.errstate(over="ignore", invalid="ignore", divide="ignore"):
@@ -305,6 +331,7 @@ def run(method, conf, c, K, mode, budget, rng, models):
     Sig, n = c["Sig"], c["n"]
     best = Best()
     allg = np.arange(n)
+    # C2: the K largest |w| of the Ledoit-Wolf portfolio, re-optimised: one evaluation
     if method == "C2":
         w = lw_gmv(c["R"])
         s = np.sort(np.argsort(-w, kind="stable")[:K])
@@ -312,6 +339,7 @@ def run(method, conf, c, K, mode, budget, rng, models):
         best.add(s, gmv_one(Sig, s, np.ones(K)))
     elif method == "C4":
         greedy_in(Sig, K, allg, clock, best)
+    # C5r, C5g: SA on all N from a random support or from the greedy (none if the greedy misses the deadline)
     elif method in ("C5r", "C5g"):
         if method == "C5g":
             g = greedy_in(Sig, K, allg, clock, best)
@@ -322,6 +350,8 @@ def run(method, conf, c, K, mode, budget, rng, models):
             best.add(*g)
         if g is not None:
             anneal_in(Sig, K, allg, g[0], g[1], clock, rng, conf["chi0"], best)
+    # the pre-selections C1, C3, L1, L2: the P assets of highest score, then greedy + SA among them; the score
+    # (and L1's and L2's features) computed on the run's clock
     else:
         if method == "C1":
             score = lw_gmv(c["R"])
@@ -345,6 +375,7 @@ def long_task(task):
     c = window(task["step"])
     K, rng = task["K"], np.random.default_rng(task["seed"])
     best = Best(gs.TopSet(TOP_SUPPORTS))
+    # restart 0 from the greedy on all N (a clock that never ends), the others from a random support
     if task["r"] == 0:
         s0, f0 = greedy_in(c["Sig"], K, np.arange(c["n"]), Clock("evals", 10 ** 12), best)
     else:
@@ -356,6 +387,7 @@ def long_task(task):
 
 
 def pool_map(fn, tasks, workers, log, label):
+    """fn on every task on `workers` processes; the results in the order of the tasks (progress logged by tenths)."""
     t0, out = time.perf_counter(), {}
     with ProcessPoolExecutor(min(workers, len(tasks))) as ex:
         futs = {ex.submit(fn, t): t["id"] for t in tasks}
@@ -381,6 +413,8 @@ def stage_references(tag, steps, workers, log=print):
         d = ref.setdefault((t["step"], t["K"]), dict(long=[], tops=[]))
         d["long"].append((r["f"], r["support"]))
         d["tops"].append(r["top"])
+    # per (step, K): the best restart, the TOP_SUPPORTS best distinct supports of all restarts (the labels), the
+    # median of the finite values of MEDIAN_RANDOM random supports (regret 1)
     for (s, K), d in ref.items():
         c = window(s)
         i = int(np.argmin([f for f, _ in d["long"]]))
@@ -414,6 +448,7 @@ def timed_runs(stage, steps, methods_cfgs, n_seeds, store, modes, log, label):
         for K in KS:
             for m in METHODS:
                 for c_id, conf in methods_cfgs[(m, K)]:
+                    # one run per window for C2 and C4; each run's stream: stage, step, K, method, budget, seed
                     for sd in range(1 if m in DETERMINISTIC else n_seeds):
                         for mode, b in modes:
                             rng = np.random.default_rng(seed(S_TUNE if stage == "tune" else S_TEST, s, K, CODE[m], b, sd))
@@ -459,10 +494,14 @@ def fit_lgbm(Fs, ys):
 
 
 def recall(order, best, P):
+    """Share of the assets of the support best that are among the first P of the ordering."""
     return len(set(np.asarray(best).tolist()) & set(order[:P].tolist())) / len(best)
 
 
 def stage_train(tag, log=print):
+    """Training stage, per K: labels from the references, L1 and L2 (fitted on 1-16 for the tuning, on 1-20 final),
+    the recall check on 17-20; then the tuning of every method on 17-20 at each timed budget, the best classical and
+    the best learned per (K, budget). Cached as train; writes the tuning runs and times CSVs."""
     t_all = time.perf_counter()
     ref = load("main" if tag == "main" else tag, "references")
     nodes, ctxs = asset_data(TRAIN_STEPS)
@@ -470,6 +509,7 @@ def stage_train(tag, log=print):
     torch.use_deterministic_algorithms(True)
     store, diag, t_models = dict(l1={}, l2={}), [], {}
     for K in KS:
+        # exp38's label of an asset: its share of the best distinct supports of the long SA, plus 1 in the best one
         labels = {("spx", s): EXP38.ranker_labels(ref[(s, K)]["top_s"], ref[(s, K)]["long_s"], 345) for s in TRAIN_STEPS}
         # L1 on 1-16 (the tuning) and 1-20 (the final model); the 18-feature model of exp30 for the check
         t0 = time.perf_counter()
@@ -520,6 +560,7 @@ def stage_train(tag, log=print):
     D = timed_runs("tune", VAL_STEPS, {(m, K): configs(m) for m in METHODS for K in KS}, SEEDS_TUNE, store,
                    [("time", b) for b in BUDGETS], log, "tuning")
     D, _ = with_regret(D, ref)
+    # per (method, K, budget) the configuration of lowest mean validation regret; ties: grid order
     chosen, sel = {}, []
     for (m, K, b), g in D.groupby(["method", "K", "budget"], sort=False):
         T = pd.DataFrame([dict(method=m, K=K, budget=b, cfg=c_id, pos=i, regret=g[g.cfg == c_id].regret.mean(),
@@ -529,6 +570,7 @@ def stage_train(tag, log=print):
         sel.append(T.assign(chosen=T.cfg == T.cfg.iloc[0]))
     Sel = pd.concat(sel, ignore_index=True)
     ch = Sel[Sel.chosen].set_index(["method", "K", "budget"])
+    # the best classical (C1-C5g) and the best learned (L1, L2) by that regret; ties: the order of METHODS
     best_c = {(K, b): sorted((ch.regret[(m, K, b)], i, m) for i, m in enumerate(CLASSICAL))[0][2] for K in KS for b in BUDGETS}
     best_l = {(K, b): sorted((ch.regret[(m, K, b)], i, m) for i, m in enumerate(LEARNED))[0][2] for K in KS for b in BUDGETS}
     log("  validation mean regret at the chosen configurations:\n"
@@ -542,9 +584,13 @@ def stage_train(tag, log=print):
 
 # ---------------------------------------------------------------- stage: the test windows
 def stage_test(tag, steps, n_seeds, log=print):
+    """Test stage on `steps`, n_seeds seeds: the timed runs of every method at each budget with the configuration
+    chosen for that budget; on the steps of REPRO_STEPS also the runs at EVAL_CHECK evaluations. The tags main and
+    repro use main's training. Cached as test; writes the runs, times and fixed-evaluation runs CSVs."""
     t_all = time.perf_counter()
     tr = load("main" if tag in ("main", "repro") else tag, "train")
     torch.set_num_threads(1)
+    # the configurations chosen at B_RULE (1 s): those of the runs at a fixed number of evaluations
     mc = {(m, K): [(c_id, conf) for c_id, conf in configs(m) if c_id == tr["chosen"][(m, K, B_RULE)]] for m in METHODS for K in KS}
     log(f"\n=================== test: steps {steps[0]}-{steps[-1]}, {n_seeds} seeds, budgets {BUDGETS} s", flush=True)
     rows = []
@@ -582,9 +628,12 @@ def realised_vol(D, c_of):
 
 
 def report(tag="main", log=print):
+    """Regret tables, the preregistered rule (K = 10, 1 s) and every cell, the realised volatility at 1 s, the runs
+    at a fixed number of evaluations, the predictions; one CSV, and the macros (prefix Sparsegmv) for the tag main."""
     pd.set_option("display.width", 220)
     fmt = lambda x: f"{x:.4g}"
     tr, te, ref = load("main" if tag in ("main", "repro") else tag, "train"), load(tag, "test"), load(tag, "references")
+    # f* also lowered by the runs at a fixed number of evaluations; W: per window the mean regret over the seeds
     D, fstar = with_regret(te["D"], ref, (te["E"],) if te["E"] is not None else ())
     W = D.groupby(["method", "K", "budget", "step"]).regret.mean()
     # The table of the regrets
@@ -628,6 +677,7 @@ def report(tag="main", log=print):
     c_of = lambda s: cs.setdefault(s, window(s))
     V = D[D.budget == B_RULE].copy()
     V["vol"] = realised_vol(V, c_of)
+    # per window the mean over the seeds with a portfolio (NaN skipped); a window with none drops out of the Wilcoxon
     Vw = V.groupby(["method", "K", "step"]).vol.mean()
     vol_rows = []
     for K in KS:
@@ -647,6 +697,8 @@ def report(tag="main", log=print):
         Ee, _ = with_regret(te["E"], ref, (te["D"],))
         log(f"\n  runs at {EVAL_CHECK} evaluations (steps {sorted(set(Ee.step))}): median regret by method\n"
             + Ee.groupby(["method", "K"]).regret.median().unstack("K").to_string(float_format=fmt))
+    # the preregistered predictions: 1 the rule; 2 C2 the best classical at 1 s; 3 the best learned with a lower
+    # realised volatility than the best classical at K = 10 (Wilcoxon p <= 0.05)
     pred = dict(p1=rule, p2=tr["best_c"][(K_MAIN, B_RULE)] == "C2",
                 p3=bool(Tv[Tv.K == K_MAIN].iloc[0].median_diff < 0 and Tv[Tv.K == K_MAIN].iloc[0].p <= 0.05))
     log(f"\npredictions, outcomes: {pred}")
@@ -692,6 +744,7 @@ def compare(log=print):
         lines.append(f"{name} steps {sorted(map(int, steps))}: {len(a) - 1} rows of main, {len(b) - 1} of repro; md5 {md5(a)} vs "
                      f"{md5(b)} {'same' if ok else 'DIFFERENT'}")
         log("  " + lines[-1])
+    # the timed runs stop on the clock and cool with it: only the share of identical supports is reported
     A = pd.read_csv(out_dir("main") / "exp40_runs.csv")
     B = pd.read_csv(out_dir("repro") / "exp40_runs.csv")
     M = A[A.step.isin(set(B.step))].merge(B, on=["step", "K", "method", "cfg", "seed", "mode", "budget"], suffixes=("_a", "_b"))
@@ -743,6 +796,8 @@ def trial(log=print):
             f()
             ts.append(time.perf_counter() - t0)
         tm[name] = min(ts)
+    # SA's evaluations per second over 2 s: on all N from the greedy (the top supports kept, as the long SA) and in
+    # a group of the first 60 assets
     rates = {}
     for K in KS:
         t0 = time.perf_counter()
@@ -757,6 +812,7 @@ def trial(log=print):
     log("SA evaluations per second: " + ", ".join(f"K = {K} {g} {v:,.0f}" for (K, g), v in rates.items()))
     long_moves = {K: int(round(LONG_SECONDS * rates[(K, "all")], -3)) for K in KS}
     log(f"long SA: {LONG_SECONDS} s = {long_moves} moves (with the top supports kept)")
+    # estimates in seconds: the runs one after the other at the sum of the budgets; the references on WORKERS processes
     n_tune = sum(len(configs(m)) * (1 if m in DETERMINISTIC else SEEDS_TUNE) for m in METHODS if m not in DETERMINISTIC)
     n_test = sum(1 if m in DETERMINISTIC else SEEDS_TEST for m in METHODS if m not in DETERMINISTIC)
     est = {"references (14 workers, x2 under load)": 2 * LONG_RESTARTS * LONG_SECONDS * len(KS) * (len(TRAIN_STEPS) + len(TEST_STEPS)) / WORKERS,
@@ -792,6 +848,7 @@ if __name__ == "__main__":
         stage_train("smoke")
         stage_test("smoke", TEST_STEPS, SEEDS_TEST)
         report("smoke")
+    # --first n: the first n test steps (the double run, tag repro); the references of main also cover 1-20
     steps = TEST_STEPS if a.first is None else TEST_STEPS[:a.first]
     if a.references:
         stage_references(a.tag, (TRAIN_STEPS if a.tag == "main" else ()) + steps, a.workers)

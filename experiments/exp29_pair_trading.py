@@ -36,6 +36,7 @@ from src.reporting import Numbers, p_value
 
 # Import a sibling experiment script by its path (experiments/ is not a package)
 def _load(name):
+    """The module experiments/<name>.py, executed once (its main does not run)."""
     path = pathlib.Path(__file__).with_name(f"{name}.py")
     spec = importlib.util.spec_from_file_location(name, path)
     mod = importlib.util.module_from_spec(spec)
@@ -62,13 +63,20 @@ def flag(x):
 
 # backtest.run with the variant's overrides ov -> (net, gross, costs, trades), daily net P&L
 def run(S_in, S_out, idx, w, ov):
+    """Trade assets idx with weights w on S_out (S_in warms up z); P&L in dollars, (T_OUT,) daily."""
     r = backtest.run(S_in, S_out, idx, w, **ov)
     return dict(net=r["net_pnl"], gross=r["gross_pnl"], costs=r["costs"], trades=r["n_trades"]), r["daily_net_pnl"]
 
 
 def window(px, logadj, a, rng):
     """Everything about one window: the pair with both weightings and every
-    variant, the random pairs, the dilution."""
+    variant, the random pairs, the dilution.
+
+    a is one row of exp28's assign(); rng draws the random pairs. Returns
+    (metrics: out["pair"][(weights, variant)] and out["random"][(weights,
+    variant)], one dict per random pair; daily net P&L in dollars, keyed by
+    (basket, weights, variant); the dilution row)."""
+    # The window: T_IN days in sample from row i0 of the panel, then T_OUT out of sample
     i0, L = a["i0"], cfg.T_IN + cfg.T_OUT
     # Window prices: log adjusted closes for the dual-class legs, panel log prices otherwise
     X = np.column_stack([logadj[c].to_numpy()[i0:i0 + L] if c in logadj else px[c].to_numpy()[i0:i0 + L]
@@ -90,6 +98,7 @@ def window(px, logadj, a, rng):
     # PAIR_RANDOM random pairs of the same universe, never the dual-class pair itself
     others = np.array([p for p in combinations(range(cfg.N_ASSETS), 2) if p != (ia, ib)])
     rp = others[rng.choice(len(others), cfg.PAIR_RANDOM, replace=False)]
+    # Their minimum-nu weights, used by the "nu" weighting (the "unit" one is +1 / -1)
     Wr = support_nu(A, G, rp)[1]
     for wn in WEIGHTS:
         for vn, ov in VARIANTS.items():
@@ -99,6 +108,7 @@ def window(px, logadj, a, rng):
     # dilution: the pair against the best 5-asset support that holds it
     sub5 = np.array([s for s in combinations(range(cfg.N_ASSETS), cfg.K) if ia in s and ib in s])
     nu5, W5 = support_nu(A, G, sub5)
+    # The minimum nu among the supports that hold both classes; phi2 in and out of sample with its weights
     k = int(np.nanargmin(nu5))
     dil = dict(nu_pair=float(nu2[0]), nu_five=float(nu5[k]),
                phi2_oos_pair=float(phi2_rows(basket(S_out, pair[None], W2))[0]),
@@ -110,7 +120,12 @@ def window(px, logadj, a, rng):
 
 
 def summary(nets, gross, costs, trades, dailies, active):
-    """Totals over the windows (% of the gross notional), pooled and median Sharpe."""
+    """Totals over the windows (% of the gross notional), pooled and median Sharpe.
+
+    nets, gross, costs (dollars), trades and active (a position allowed) have
+    one entry per window, dailies one daily net P&L each (zeros where inactive).
+    Pooled Sharpe: the windows' days put together (not contiguous); median
+    Sharpe: over the active windows only."""
     d = np.concatenate(dailies)
     per_w = [EXP08.sharpe(x) for x, on in zip(dailies, active) if on]
     return dict(net=100 * np.sum(nets) / cfg.CAPITAL, gross=100 * np.sum(gross) / cfg.CAPITAL,
@@ -120,10 +135,12 @@ def summary(nets, gross, costs, trades, dailies, active):
 
 
 def main():
+    """Trade the pair in exp28's 40 windows; write results/exp29_pair_trading.csv and the pair_* macros."""
     t0 = time.perf_counter()
     numbers = Numbers()
     # exp28's data, windows and assignments rebuilt; they must equal its preregistered table
     px = load_prices()
+    # On the panel's days; US holidays carry the last Yahoo price (data_io.load_dual_class)
     adj, _ = load_dual_class(px.index)
     logadj = np.log(adj)
     wins = EXP28.exp01_windows(px)
@@ -166,6 +183,8 @@ def main():
 
     # Prints and returns the table of variant vn: every version and weighting, then random
     def version_table(vn, title):
+        """One row per (weights, version) and per weights for random: totals in % of
+        the gross notional, Sharpe, round trips, share in profit, p (versions only)."""
         print(f"\n{title}")
         print(f"  {'version':<9}{'weights':<8}{'windows':>8}{'positions':>10}{'net %':>8}{'gross %':>8}{'costs %':>8}"
               f"{'Sharpe':>8}{'Sharpe/w':>9}{'trips':>6}{'in profit':>10}{'p vs random':>12}")
@@ -263,6 +282,8 @@ def main():
     PP = pd.DataFrame(per_pair).set_index("pair")
 
     # dilution
+    # In sample the 5-asset minimum can only match or lower the pair's nu (the pair's weights, padded with
+    # zeros, are a candidate on every support that holds it); phi2 out of sample tells them apart
     print("\ndilution: in-sample nu and out-of-sample phi2 of the pair (2 assets) and of the best 5-asset support that "
           "holds it (minimum-nu weights), medians over the windows")
     # Share of windows where 5 assets reach a lower or equal nu; paired test on the phi2 gap

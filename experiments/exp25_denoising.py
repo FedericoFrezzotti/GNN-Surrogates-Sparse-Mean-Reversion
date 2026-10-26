@@ -54,6 +54,7 @@ from src.reporting import Numbers, p_value
 
 # Import a sibling experiment script by its path (experiments/ is not a package)
 def _load(name):
+    """Import experiments/<name>.py as a module (its main does not run)."""
     path = pathlib.Path(__file__).with_name(f"{name}.py")
     spec = importlib.util.spec_from_file_location(name, path)
     mod = importlib.util.module_from_spec(spec)
@@ -69,13 +70,17 @@ LABELS = EXP24.LABELS
 # Selector names: one variance floor per quantile of DENOISE_FLOOR_QS, then LW and MP
 FLOORS = {q: f"nu_floor_{int(round(100 * q))}" for q in cfg.DENOISE_FLOOR_QS}
 SELECTORS = ("nu_min", "random", *FLOORS.values(), "nu_lw", "nu_mp")
+# The selectors new in this experiment (nu_min and random are exp24's)
 NEW = (*FLOORS.values(), "nu_lw", "nu_mp")
+# Letters-only tags of the selectors and the planted half-lives, for the macro names
 TAGS = {"nu_min": "numin", "random": "random", "nu_floor_25": "floorlow", "nu_floor_50": "floormid",
         "nu_floor_75": "floorhigh", "nu_lw": "lw", "nu_mp": "mp"}
 HL_TAGS = {1: "one", 1.5: "onehalf", 2: "two", 3: "three", 5: "five"}
+# The scores that rank the planted support in part B
 METHODS = ("nu", "nu_floor", "nu_lw", "nu_mp")
 # Euler-Mascheroni constant: expected maximum Sharpe in the deflated Sharpe ratio
 EULER = 0.5772156649015329
+# Caveat on nu_mp, printed with the results
 MP_WARNING = ("Marchenko-Pastur assumes independent observations; here they are price levels, strongly "
               "autocorrelated, so the edge (1 + sqrt(N/T))^2 is not the noise edge of these spectra.")
 
@@ -83,6 +88,7 @@ MP_WARNING = ("Marchenko-Pastur assumes independent observations; here they are 
 # ---------------------------------------------------------------- cleaned covariances
 def lw_clean(S_in, G):
     """(1 - d) G + d tr(G)/N I, d = sklearn's Ledoit-Wolf shrinkage on the window."""
+    # Only the intensity d is taken from sklearn, estimated on the (T_IN, N) log prices; the target is applied to G
     d = float(LedoitWolf().fit(S_in).shrinkage_)
     n = G.shape[0]
     return (1 - d) * G + d * np.trace(G) / n * np.eye(n), d
@@ -100,6 +106,7 @@ def mp_clean(G, t_obs):
     vals, vecs = np.linalg.eigh((C + C.T) / 2)
     # Eigenvalues below the Marchenko-Pastur upper edge are treated as noise
     low = vals < (1 + np.sqrt(n / t_obs)) ** 2
+    # With at most one eigenvalue below the edge there is nothing to average: the spectrum is kept
     if low.sum() > 1:
         vals = vals.copy()
         vals[low] = vals[low].mean()
@@ -120,6 +127,7 @@ def enumerate_all(A, G, subsets):
         sup = subsets[sl]
         nu[sl], W[sl] = support_nu(A, G, sup)
         # Variance of each basket: w' Gamma_0[S,S] w with its unit-norm minimum-nu weights
+        # (Gb: the (m, K, K) blocks of G on the m supports of the block)
         Gb = G[sup[:, :, None], sup[:, None, :]]
         var[sl] = np.einsum("mi,mij,mj->m", W[sl], Gb, W[sl])
     return nu, W, var
@@ -128,6 +136,7 @@ def enumerate_all(A, G, subsets):
 def picks_of(c, subsets, lw_mp=True):
     """Every selector's support at one step, plus the shrinkage and the
     eigenvalues replaced."""
+    # c: one query of EXP24.contexts (in-sample window, VAR matrix A, Gamma_0 G); supports as indices into subsets
     A, G = c["A"], c["G"]
     nu, W, var = enumerate_all(A, G, subsets)
     ok = np.isfinite(nu) & np.isfinite(var)
@@ -166,6 +175,11 @@ def check_cleaned(ctx_items, subsets_by_n, rng, n):
 # ---------------------------------------------------------------- A
 # Part A: the new selectors traded on exp24's layer; returns rows, daily P&L and checks
 def part_a(numbers, n_steps=None, log=print):
+    """Part A: at every test query of both families, every selector's support traded with exp24's
+    common layer; n_steps limits the queries per family (trial). Returns the per-query rows T, the
+    cleaning statistics I, the daily net P&L (dollars) per (family, selector, universe) and of the
+    random series per family and universe, and the largest gaps of the checks against exp24, against
+    exp08's stored labels and of the cleaned nu against scipy."""
     prices = {name: px for _, name, px in EXP08.universes()}
     rng_r = np.random.default_rng(np.random.SeedSequence(cfg.FINAL_SEED).spawn(5)[0])   # exp24's random series
     # exp24's rows: nu_min and random must come back identical
@@ -226,6 +240,7 @@ def part_a(numbers, n_steps=None, log=print):
                 log(f"  {fam} {u} step {s}: {len(sub)} supports, {time.perf_counter() - t_q:.1f} s", flush=True)
         log(f"  {fam}: {done} queries", flush=True)
     T = pd.DataFrame(rows)
+    # Costs over the absolute gross P&L of the query, as in exp24
     T["cost_share"] = T.costs / T.gross_pnl.abs()
     I = pd.DataFrame(info)
     # Daily P&L of the test steps joined into one walk-forward series
@@ -239,6 +254,7 @@ def part_a(numbers, n_steps=None, log=print):
 
 def summary(T, daily, rnd_daily):
     """exp24's table (a) for the selectors of this experiment."""
+    # Per-query net returns of nu_min and random: the references of the paired tests
     nu = T[T.selector == "nu_min"].set_index(["universe", "step"]).oos_net_return
     rd = T[T.selector == "random"].set_index(["universe", "step"]).oos_net_return
     out = []
@@ -267,6 +283,8 @@ def summary(T, daily, rnd_daily):
 # Prints exp24's tables (a) and (c) for these selectors and the cleaning statistics;
 # sets the macros and returns the summary table
 def report_a(T, I, daily, rnd_daily, numbers):
+    """Print tables (a) and (c) and the cleaning statistics per family from part A's outputs, set the
+    macros, return the summary rows of both families."""
     summ = []
     for fam in EXP24.FAMILIES:
         Tf = T[T.family == fam]
@@ -282,6 +300,7 @@ def report_a(T, I, daily, rnd_daily, numbers):
         print(f"  {'selector':<12}{'hl in':>7}{'var in':>8}{'phi2 out':>9}{'hl out':>8}{'net %':>8}{'gross %':>8}"
               f"{'costs %':>8}{'Sharpe':>8}{'> 0':>6}{'changed':>8}{'p vs nu min':>12}{'p vs random':>12}")
         for r in S.itertuples():
+            # A p-value (and the changed share) in fixed width, a dash where it does not apply
             fmt = lambda x: "           -" if np.isnan(x) else f"{x:12.4f}"
             ch = "       -" if np.isnan(r.changed) else f"{100 * r.changed:7.0f}%"
             print(f"  {r.selector:<12}{r.hl_is:7.2f}{r.var_is_rel:8.2f}{r.phi2_oos:9.3f}{r.hl_oos:8.1f}{r.net_total:+8.1f}"
@@ -329,6 +348,7 @@ def part_b(numbers, n_cases=None, log=print):
     rows, done = [], 0
     for h in cfg.PLANTED_HALF_LIVES:
         for rep in range(1, cfg.PLANTED_REPS + 1):
+            # X: (T_IN + T_OUT, N_ASSETS) log prices, S the planted support, w its weights; only the T_IN days are used
             X, S, w = planted_universe(cfg.N_ASSETS, cfg.K, cfg.T_IN + cfg.T_OUT, h, rng)
             if h not in cfg.DENOISE_PLANTED_HALF_LIVES or (n_cases is not None and done >= n_cases):
                 continue
@@ -374,6 +394,8 @@ def part_b(numbers, n_cases=None, log=print):
 # Prints the planted-support ranks per half-life and method, sets the macros;
 # returns how many cases match exp05's rank
 def report_b(B, numbers):
+    """Print the ranks of the planted support from part B's rows B, set the macros, return the number
+    of cases whose rank with nu equals exp05's."""
     same = int((B.rank_nu == B.exp05_rank).sum())
     print(f"\nexp05 check: rank of the planted support with nu equal to exp05's in {same} of {len(B)} cases")
     print(f"rank of the planted support among the {len(list(combinations(range(cfg.N_ASSETS), cfg.K))):,} supports "
@@ -427,9 +449,11 @@ def part_c(numbers, log=print):
             d = r["daily_net_pnl"]
             dev = max(dev, abs(EXP04.sharpe(d) - b.is_sharpe))
             sr = d.mean() / d.std(ddof=1)                       # per day, as the deflated Sharpe wants it
+            # Skewness and Pearson kurtosis (3 for a normal), as they enter the deflated Sharpe ratio
             g3, g4 = skew(d), kurtosis(d, fisher=False)
             # Benchmark SR0: sd of the random supports' daily Sharpes times z
             rnd = g[g.basket != "best"]
+            # exp04's in-sample Sharpes are annualised: back to daily before the variance
             v = np.nanvar(rnd.is_sharpe / np.sqrt(EXP04.DAYS_PER_YEAR), ddof=1)
             sr0 = np.sqrt(v) * z
             # Deflated Sharpe: P(true SR > SR0) given skewness, kurtosis and sample length
@@ -437,6 +461,7 @@ def part_c(numbers, log=print):
             # Walk-forward PBO: relative rank omega of the best basket's OOS Sharpe in the step
             oos = np.concatenate([[b.oos_sharpe], rnd.oos_sharpe.to_numpy()])
             oos = np.where(np.isfinite(oos), oos, 0.0)          # a basket that never trades: Sharpe 0
+            # omega = rank / (n + 1) in (0, 1); logit(omega) <= 0 when the best basket is not above the middle
             omega = rankdata(oos)[0] / (len(oos) + 1)
             rows.append(dict(part="overfit", universe=u, step=s, sr_is=sr * np.sqrt(EXP04.DAYS_PER_YEAR),
                              sr0=sr0 * np.sqrt(EXP04.DAYS_PER_YEAR), pnl_skew=g3, pnl_kurtosis=g4, days=len(d),
@@ -463,6 +488,8 @@ def part_c(numbers, log=print):
 
 
 def main(trial=False):
+    """Run parts A, B and C with their checks, print the tables and write results/exp25_denoising.csv and
+    the macros. With trial=True, time a few queries of A and two cases of B, print an estimate, write nothing."""
     t0 = time.perf_counter()
     numbers = Numbers()
     print("=================== A. new selectors on exp24's layer", flush=True)
@@ -476,6 +503,7 @@ def main(trial=False):
         part_b(numbers, n_cases=2)
         tb = (time.perf_counter() - t1) / 2
         # an S&P 500 query enumerates 142,506 supports; the 5 sector sheets of a step 90,385 in all
+        # 155 = 31 test steps x 5 universes: the pairs (one S&P 500 query, one sector query) that ta times once
         print(f"\ntrial: part A {ta:.0f} s for the first S&P 500 and the first sector query; part B {tb:.1f} s per case; "
               f"estimate: A at most {155 * ta * 1.13 / 60:.0f} min (every query as an S&P 500 one), B "
               f"{len(cfg.DENOISE_PLANTED_HALF_LIVES) * cfg.PLANTED_REPS * tb / 60:.0f} min, C about 1 min")

@@ -50,6 +50,7 @@ from src.reporting import Numbers, p_value
 
 # Import a sibling experiment script by its path (experiments/ is not a package)
 def _load(name):
+    """Import experiments/<name>.py as a module and return it."""
     path = pathlib.Path(__file__).with_name(f"{name}.py")
     spec = importlib.util.spec_from_file_location(name, path)
     mod = importlib.util.module_from_spec(spec)
@@ -70,6 +71,7 @@ GATE_MAX = 17                                # the gate fails if the argmins coi
 N_OOS_RANDOM = 100                           # random supports of the out-of-sample reference
 METHODS = ("P0", "P1", "P2", "P3", "L1", "L2", "R")
 CLASSICAL, LEARNED = ("P0", "P1", "P2", "P3"), ("L1", "L2")
+# the double run: the test stage again on the first 3 test windows (tag repro, the main run's models)
 REPRO_FIRST = 3
 LGBM = dict(EXP38.LGBM_FILTER, objective="regression", seed=SEED39, num_threads=8)
 LGBM_ROUNDS = EXP38.LGBM_FILTER_ROUNDS       # 300
@@ -95,31 +97,37 @@ def windows():
 
 
 def seed(*parts):
+    """Seed of a random stream, [SEED39, code, ...]: independent of the order of the loops."""
     return [SEED39, *(int(x) for x in parts)]
 
 
 def out_dir(tag):
+    """Directory of the CSV outputs: results/ for the tag main, results/exp39_<tag>/ otherwise (created)."""
     d = cfg.RESULTS if tag == "main" else cfg.RESULTS / f"exp39_{tag}"
     d.mkdir(parents=True, exist_ok=True)
     return d
 
 
 def cache_dir(tag):
+    """Directory of the cached stage outputs, results/exp39_cache/<tag>/ (created)."""
     d = cfg.RESULTS / "exp39_cache" / tag
     d.mkdir(parents=True, exist_ok=True)
     return d
 
 
 def save(tag, name, obj):
+    """Pickle obj to the cache of the tag as <name>.pkl."""
     with open(cache_dir(tag) / f"{name}.pkl", "wb") as fh:
         pickle.dump(obj, fh, protocol=pickle.HIGHEST_PROTOCOL)
 
 
 def load(tag, name):
+    """Read <name>.pkl back from the cache of the tag."""
     with open(cache_dir(tag) / f"{name}.pkl", "rb") as fh:
         return pickle.load(fh)
 
 
+# the universes of panel(), built once per process
 _PANEL = {}
 
 
@@ -181,6 +189,7 @@ def truth(u, s, S_in):
     t0 = time.perf_counter()
     f = nu_boot(fits, SUB)
     t_enum = time.perf_counter() - t0
+    # the window's references: the argmin, the 10 best, f_min and the median of the finite values (regret 0 and 1)
     order = np.argsort(f, kind="stable")
     return dict(f=f, argmin=int(order[0]), top10=order[:10].copy(), f_min=float(f[order[0]]),
                 f_med=float(np.median(f[np.isfinite(f)])), t_setup=t_setup, t_enum=t_enum)
@@ -199,10 +208,12 @@ def scores_and_features(S_in, u, s):
     (P2), nu_boot with B_CHEAP resamplings (P3), the rest of the features (condition number, |correlation| of
     the returns inside the support, exp18's node features aggregated over the support)."""
     t = {}
+    # P0: nu of every support from one VAR(1) with drift and one Gamma_0 of the window
     t0 = time.perf_counter()
     A, G = fit_var1(S_in), covariance(S_in)
     nu, W = support_nu(A, G, SUB)
     t["nu"] = time.perf_counter() - t0
+    # the in-sample variance w' G_SS w of each support's unit-norm minimum-nu weights
     t0 = time.perf_counter()
     Gss = G[SUB[:, :, None], SUB[:, None, :]]
     var = np.einsum("mi,mij,mj->m", W, Gss, W)
@@ -212,14 +223,18 @@ def scores_and_features(S_in, u, s):
     keep = ok & (var >= np.quantile(var[ok], FLOOR_Q))         # exp25's selection rule, as a score
     p1 = np.where(keep, nu, np.inf)
     t["floor"] = time.perf_counter() - t0
+    # P2: the larger of nu on the first and on the second half of the window (a VAR on each)
     t0 = time.perf_counter()
     h = len(S_in) // 2
     halves = [support_nu(fit_var1(Y), covariance(Y), SUB)[0] for Y in (S_in[:h], S_in[h:])]
     p2 = np.maximum(*[np.where(np.isfinite(x), x, np.inf) for x in halves])
     t["halves"] = time.perf_counter() - t0
+    # P3: nu_boot with B_CHEAP resamplings of its own stream (not the truth's)
     t0 = time.perf_counter()
     p3 = nu_boot(resample_fits(S_in, B_CHEAP, np.random.default_rng(seed(S_CHEAP, u, s))), SUB)
     t["cheap"] = time.perf_counter() - t0
+    # the other features: log10 condition number of G_SS, |correlation| of the daily changes over the support's 10
+    # pairs, exp18's node features aggregated over the support; non-finite values become NaN (LightGBM's missing)
     t0 = time.perf_counter()
     ev = np.linalg.eigvalsh((Gss + Gss.transpose(0, 2, 1)) / 2)
     with np.errstate(divide="ignore", invalid="ignore"):
@@ -251,6 +266,7 @@ class SupportGNN(torch.nn.Module):
     support's K embeddings pooled by sum and max, its standardised features concatenated, a 2-layer MLP."""
 
     def __init__(self, n_feat):
+        """n_feat: the number of support features concatenated to the pooled embeddings (L1's 16)."""
         super().__init__()
         nn = torch.nn
         h = GNN_P["hidden"]
@@ -260,6 +276,8 @@ class SupportGNN(torch.nn.Module):
         self.head = nn.Sequential(nn.Linear(2 * h + n_feat, h), nn.ReLU(), nn.Dropout(GNN_P["dropout"]), nn.Linear(h, 1))
 
     def forward(self, q, idx):
+        """Scores (len(idx),) of the supports SUB[idx] of the window q (gnn_tensors' output); higher = better label."""
+        # node embeddings of the window's graph (a batch of one), SAGE's row-normalised weights as the relation
         H = q["t_nodes"][None]
         b = {"sage": q["t_sage"][None]}
         for layer in self.layers:
@@ -295,6 +313,7 @@ def gnn_tensors(q, st):
 
 
 def gnn_mse(model, q):
+    """Mean squared error of the model on every support of the window q, in chunks of GNN_CHUNK, no gradient."""
     with torch.no_grad():
         n = len(q["t_label"])
         return float(sum(((model(q, torch.arange(a, min(a + GNN_CHUNK, n))) - q["t_label"][a:a + GNN_CHUNK]) ** 2).sum()
@@ -312,6 +331,7 @@ def fit_gnn(fit_q, val_q, sd, epochs=None):
     best, state, wait, best_epoch = np.inf, None, 0, 0
     for epoch in range(1, (epochs or GNN_P["max_epochs"]) + 1):
         model.train()
+        # one epoch: the fitting windows in random order, each window's supports in random mini-batches
         for qi in rng.permutation(len(fit_q)):
             q = fit_q[qi]
             order = rng.permutation(len(q["t_label"]))
@@ -321,6 +341,7 @@ def fit_gnn(fit_q, val_q, sd, epochs=None):
                 opt.zero_grad()
                 loss.backward()
                 opt.step()
+        # a fixed number of epochs (the trial): no validation, the last state kept
         if epochs is not None:
             continue
         model.eval()
@@ -348,6 +369,7 @@ def gnn_score(models, q):
 
 # ---------------------------------------------------------------- a method on one window
 def pick(score, b):
+    """Indices of the b supports with the lowest score (ties: index order)."""
     return np.argsort(score, kind="stable")[:b]
 
 
@@ -357,6 +379,7 @@ def evaluate(fits, top, T):
     f = nu_boot(fits, SUB[top])
     t_eval = time.perf_counter() - t0
     i = int(top[int(np.argmin(f))])
+    # regret (f - f_min) / (f_med - f_min); same: the exact values equal the truth's (the same resamplings)
     return dict(found=i, f_found=float(T["f"][i]), hit=i == T["argmin"],
                 regret=(T["f"][i] - T["f_min"]) / (T["f_med"] - T["f_min"]),
                 recall10=len(set(top.tolist()) & set(T["top10"].tolist())) / 10,
@@ -387,6 +410,8 @@ def choose_classical(rows):
 
 # ---------------------------------------------------------------- stage: training windows and the models
 def stage_train(tag, log=print):
+    """Training stage on the 10 training windows: the truth, the cheap scores and features, the best classical per b
+    (from the truth), L1 and L2 fitted, their in-sample metrics. Cached as train; writes exp39_train_runs.csv."""
     t_all = time.perf_counter()
     train, _ = windows()
     torch.set_num_threads(1)
@@ -423,6 +448,7 @@ def stage_train(tag, log=print):
     # model of each seed kept (no refit), the score the mean of the seeds
     torch.set_num_threads(TRAIN_THREADS)
     torch.use_deterministic_algorithms(True)
+    # the label: the percentile rank of nu_boot standardised inside the window, sign flipped (higher = better)
     qs = {k: dict(nodes=w["nodes"], signed=w["signed"], X=w["sc"]["X"],
                   label=(lambda r: -(r - r.mean()) / r.std())(pct(w["T"]["f"]))) for k, w in W.items()}
     val_k = [k for k in qs if k[0] == 5]
@@ -432,6 +458,7 @@ def stage_train(tag, log=print):
     t0 = time.perf_counter()
     models, glogs = [], []
     for i in range(GNN_P["seeds"]):
+        # seed i's torch and numpy seed: one integer drawn from the stream [SEED39, S_GNN, i]
         sd = int(np.random.SeedSequence(seed(S_GNN, i)).generate_state(1)[0])
         m, lg = fit_gnn(fit_t, val_t, sd)
         models.append(m.state_dict())
@@ -460,6 +487,10 @@ def stage_train(tag, log=print):
 
 # ---------------------------------------------------------------- stage: test windows (gate first, then the methods)
 def stage_test(tag, first=None, log=print, models_tag="main"):
+    """Test stage on the 20 test windows (the first `first` only, if given). Pass 1: the truth of every window and
+    the gate; pass 2 (if the gate passes, or always with first): every method at each b, timed, and the out of
+    sample. The models are those of models_tag. Cached as test_truth and test; writes the truth, runs, times and
+    out-of-sample CSVs."""
     t_all = time.perf_counter()
     _, test = windows()
     test = test if first is None else test[:first]
@@ -501,6 +532,7 @@ def stage_test(tag, first=None, log=print, models_tag="main"):
     for u, s in test:
         S_in, S_out = window(u, s)
         T = truths[(u, s)]
+        # the methods' B_BOOT resamplings, from the truth's stream (their exact values equal the truth's), timed
         t0 = time.perf_counter()
         fits = resample_fits(S_in, B_BOOT, np.random.default_rng(seed(S_BOOT, u, s)))
         t_setup = time.perf_counter() - t0
@@ -515,11 +547,13 @@ def stage_test(tag, first=None, log=print, models_tag="main"):
         t0 = time.perf_counter()
         sc["L2"] = gnn_score(gm, q)
         t["gnn"] = time.perf_counter() - t0
+        # seconds of the score charged to each method: every piece it needs (preregistered); R needs none
         score_t = {"P0": t["nu"], "P1": t["nu"] + t["var"] + t["floor"], "P2": t["halves"], "P3": t["cheap"],
                    "L1": t["nu"] + t["var"] + t["halves"] + t["features"] + t["lgbm"],
                    "L2": t["nu"] + t["var"] + t["halves"] + t["features"] + t["graph"] + t["gnn"], "R": 0.0}
         for m in METHODS:
             for b in BUDGETS:
+                # R: b random supports of its own stream; the others: their b lowest scores
                 top = (np.sort(np.random.default_rng(seed(S_RANDOM, u, s, b)).choice(len(SUB), b, replace=False))
                        if m == "R" else pick(sc[m], b))
                 r = evaluate(fits, top, T)
@@ -527,6 +561,7 @@ def stage_test(tag, first=None, log=print, models_tag="main"):
                                  f_found=r["f_found"], hit=r["hit"], regret=r["regret"], recall10=r["recall10"], same=r["same"]))
                 times.append(dict(universe=u, step=s, method=m, b=b, score=score_t[m], setup=t_setup, eval=r["t_eval"],
                                   total=score_t[m] + t_setup + r["t_eval"]))
+        # the exact enumeration as a reference: the truth's fits and nu_boot on every support
         times.append(dict(universe=u, step=s, method="exact", b=len(SUB), score=0.0, setup=T["t_setup"], eval=T["t_enum"],
                           total=T["t_setup"] + T["t_enum"]))
         # Out of sample (descriptive): part one's labels over the next T_OUT days, minimum-nu weights in sample
@@ -553,6 +588,9 @@ def stage_test(tag, first=None, log=print, models_tag="main"):
 
 # ---------------------------------------------------------------- report
 def report(tag="main", log=print):
+    """The gate, the methods per b (hits, regret, recall, seconds), the preregistered rule at the first b, the out of
+    sample, the predictions; one CSV, and the macros (prefix Robust) for the tag main. The tag repro uses main's
+    training stage. Stops after the gate if it fails."""
     pd.set_option("display.width", 220)
     fmt = lambda x: f"{x:.4g}"
     tr, tt = load("main" if tag == "repro" else tag, "train"), load(tag, "test_truth")
@@ -570,6 +608,7 @@ def report(tag="main", log=print):
     te = load(tag, "test")
     R, Tm, O = te["R"], te["times"], te["oos"]
     best_c = tr["best_c"]
+    # per method and b: hits, median and mean regret, recall of the 10 best; median seconds per window
     S = (R.groupby(["method", "b"]).agg(hits=("hit", "sum"), regret_median=("regret", "median"), regret_mean=("regret", "mean"),
                                          recall10=("recall10", "mean")).reset_index()
          .merge(Tm[Tm.method != "exact"].groupby(["method", "b"]).agg(seconds=("total", "median"), score=("score", "median"),
@@ -589,6 +628,7 @@ def report(tag="main", log=print):
     rule_rows = []
     for m in LEARNED:
         rm = R[(R.method == m) & (R.b == b)].set_index(["universe", "step"])
+        # d > 0: the model's regret below the classical's on the window
         d = (rc.regret - rm.regret).to_numpy()
         _, p = EXP38.signs(d)
         rule_rows.append(dict(model=m, classical=best_c[b], hits_model=int(rm.hit.sum()), hits_classical=int(rc.hit.sum()),
@@ -596,6 +636,7 @@ def report(tag="main", log=print):
                               model_better=int((d > 0).sum()), classical_better=int((d < 0).sum()), p=p))
     T1 = pd.DataFrame(rule_rows)
     T1["p_holm"] = EXP38.holm(T1.p)
+    # (i) more windows hit; (ii) a lower median regret, more windows better than worse, Holm p <= 0.05
     T1["holds"] = ((T1.hits_model > T1.hits_classical) & (T1.regret_model < T1.regret_classical)
                    & (T1.model_better > T1.classical_better) & (T1.p_holm <= 0.05))
     rule = bool(T1.holds.any())
@@ -607,6 +648,7 @@ def report(tag="main", log=print):
     Ow = O[O.kind != "random"].pivot_table(index=["universe", "step"], columns="kind", values=["phi2", "half_life"])
     rnd = O[O.kind == "random"].groupby(["universe", "step"]).phi2.median()
     pr = O[O.kind == "random"].groupby(["universe", "step"]).phi2.apply(np.array)
+    # per window the share (%) of the random supports with a lower phi2 than the argmin of the given kind
     pct_of = lambda kind: [100 * float(np.mean(pr[k] < Ow.loc[k, ("phi2", kind)])) for k in Ow.index]
     d = (Ow[("phi2", "argmin_boot")] - Ow[("phi2", "argmin_nu")]).to_numpy()
     p_oos = float(wilcoxon(d).pvalue) if np.any(d != 0) else 1.0
@@ -618,6 +660,8 @@ def report(tag="main", log=print):
     log("\n=================== out of sample (descriptive): part one's labels over the next 125 days, minimum-nu weights "
         "in sample; medians over the test windows; percentile = share of the 100 random supports with a lower phi2")
     log("  " + ", ".join(f"{k} {v:.4g}" for k, v in oos.items()))
+    # the preregistered predictions: 1 the gate passes (argmins differ in >= 3 windows), 2 P0 hits in >= 16 windows at
+    # the larger b, 3 the rule, 4 the argmin of nu_boot more persistent out of sample (Wilcoxon on phi2)
     pred = dict(p1=bool(tt["gate"] and len(tt["G"]) - tt["n_same"] >= 3),
                 p2=bool(int(R[(R.method == "P0") & (R.b == BUDGETS[1])].hit.sum()) >= 16), p3=rule,
                 p4=bool(oos["diff_median"] < 0 and oos["p"] <= 0.05))
@@ -653,6 +697,7 @@ def compare(log=print):
     for name in ("exp39_truth.csv", "exp39_runs.csv", "exp39_oos.csv"):
         a = (out_dir("main") / name).read_text().splitlines()
         b = (out_dir("repro") / name).read_text().splitlines()
+        # the windows of repro, as the first two columns (universe, step); main's rows restricted to them
         keys = {",".join(x.split(",", 2)[:2]) for x in b[1:]}
         a = [a[0]] + [x for x in a[1:] if ",".join(x.split(",", 2)[:2]) in keys]
         md5 = lambda L: hashlib.md5("\n".join(L).encode()).hexdigest()
@@ -686,6 +731,7 @@ def trial(log=print):
     nodes, signed = graph_inputs(S_in)
     t_graph = time.perf_counter() - t0
     t_eval = {}
+    # the enumeration timed on 5 resamplings and scaled to B_BOOT; the b exact evaluations on P0's best
     for b in BUDGETS:
         t0 = time.perf_counter()
         nu_boot(fits, SUB[pick(sc["P0"], b)])
@@ -705,6 +751,8 @@ def trial(log=print):
     t0 = time.perf_counter()
     fit_gnn([qt], None, 1, epochs=2)
     t_epoch = (time.perf_counter() - t0) / 2
+    # estimates in seconds: a training window (truth, scores, graph); a test window adds the methods' fits, scores
+    # and exact evaluations; models: LightGBM twice on 10 windows, GNN 40 epochs on 8 windows per seed
     per_window = t_setup + B_BOOT / 5 * t_enum5 + sum(t.values()) + t_graph
     per_test = per_window + t_setup + sum(t.values()) + t_graph + len(METHODS) * sum(t_eval.values())
     t_models = 2 * t_lgbm * 10 + GNN_P["seeds"] * 40 * 8 * t_epoch

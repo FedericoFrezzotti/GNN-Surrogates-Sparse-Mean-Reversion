@@ -40,6 +40,7 @@ from src.reporting import Numbers, p_value
 
 # Import a sibling experiment script by its path (experiments/ is not a package)
 def _load(name):
+    """Execute experiments/<name>.py as a module and return it."""
     path = pathlib.Path(__file__).with_name(f"{name}.py")
     spec = importlib.util.spec_from_file_location(name, path)
     mod = importlib.util.module_from_spec(spec)
@@ -51,6 +52,7 @@ EXP38 = _load("exp38_guided_search")
 EXP30 = EXP38.EXP30
 
 # ---------------------------------------------------------------- parameters of exp38b
+# exp38's K = 10, objectives and steps: training 1-20 (fitting 1-16, validation 17-20), test 22-41
 K = EXP38.K_MAIN
 OBJS = EXP38.OBJS
 TRAIN_STEPS, FIT_STEPS, VAL_STEPS, TEST_STEPS = EXP38.TRAIN_STEPS, EXP38.FIT_STEPS, EXP38.VAL_STEPS, EXP38.TEST_STEPS
@@ -71,28 +73,33 @@ SKIP_MINUTES = 30                            # Part 3 is skipped if training the
 PART4_CLASSICAL = ("greedy_sa", "sa_elm", "warm", "filter_an", "sa_random")
 MODELS = ("analytic", "lgbm", "sage", "gcn", "gat", "perm")                       # Part 2 (perm: exp38's control)
 WORKERS = EXP38.WORKERS
+# The numbers of the configuration ids as words, for the macro names (letters only)
 WORD = {"4": "four", "16": "sixteen", "64": "sixtyfour", "0.01": "one", "0.1": "ten", "0.4": "forty",
         "30": "thirty", "60": "sixty", "120": "onetwenty"}
 
 
 def out_dir(tag):
+    """Directory of the CSVs of a tag (created): results/ for main, results/exp38b_<tag>/ otherwise."""
     d = cfg.RESULTS if tag == "main" else cfg.RESULTS / f"exp38b_{tag}"
     d.mkdir(parents=True, exist_ok=True)
     return d
 
 
 def cache_dir(tag):
+    """Directory of the cached parts of a tag (created): results/exp38b_cache/<tag>/."""
     d = cfg.RESULTS / "exp38b_cache" / tag
     d.mkdir(parents=True, exist_ok=True)
     return d
 
 
 def save(tag, name, obj):
+    """Pickle obj as <name>.pkl in the tag's cache."""
     with open(cache_dir(tag) / f"{name}.pkl", "wb") as fh:
         pickle.dump(obj, fh, protocol=pickle.HIGHEST_PROTOCOL)
 
 
 def load(tag, name):
+    """The object cached as <name>.pkl in the tag's cache (exp38b's; exp38's cache is read by EXP38.load)."""
     with open(cache_dir(tag) / f"{name}.pkl", "rb") as fh:
         return pickle.load(fh)
 
@@ -121,6 +128,8 @@ def references():
     references, validation windows with every tuning run (fstar_val), test windows from the test stage."""
     tr, te = EXP38.load("main", "train"), EXP38.load("main", "test")
     fs, med = {}, {}
+    # Later sources override: the training references (long SA, records), then on 17-20 the f* of exp38's tuning
+    # (every tuning run included), then the test windows' f* and medians
     for (key, obj, _), d in tr["refs"].items():
         fs[(key, obj)], med[(key, obj)] = d["f_star"], d["median"]
     for (key, obj, _), v in tr["fstar_val"].items():
@@ -131,6 +140,8 @@ def references():
 
 
 def with_regret(D, fstar, med):
+    """A copy of the runs D with f*, the median of random supports and the normalised regret
+    r = (f - f*) / (f_med - f*) of each run; fstar and med keyed by (window, objective)."""
     D = D.copy()
     D["f_star"] = [fstar[(k, o)] for k, o in zip(D.key, D.obj)]
     D["median"] = [med[(k, o)] for k, o in zip(D.key, D.obj)]
@@ -148,6 +159,8 @@ def per_window(D, **sel):
 
 def pool_map(fn, tasks, shared, workers, log, label):
     """exp38's pool_run for a function of this file: single-threaded BLAS, results in the order of the tasks."""
+    # One BLAS thread per worker, set in the environment the workers inherit and restored at the end; the workers
+    # get exp38's payload through gs.worker_init
     env = {"OMP_NUM_THREADS": "1", "MKL_NUM_THREADS": "1", "OPENBLAS_NUM_THREADS": "1"}
     old = {k: os.environ.get(k) for k in env}
     os.environ.update(env)
@@ -182,11 +195,13 @@ def part1(tag, workers, steps, n_seeds, log=print):
     res = EXP38.pool_run(tasks, shared, workers, log, "part 1")
     rows, _ = EXP38.run_rows(tasks, res)
     D = pd.DataFrame(rows)
+    # On test steps the cells of exp38's chosen configurations must repeat exp38's test runs exactly
     if set(steps) <= set(TEST_STEPS):
         n_same, n = same_as_exp38(D)
         log(f"  cells of exp38's chosen configurations against exp38's test runs (value and support): {n_same}/{n} identical")
     minutes = (time.perf_counter() - t_all) / 60
     save(tag, "part1", dict(D=D, minutes=minutes))
+    # The runs in a fixed order and without times (compared byte for byte by --compare); the times apart
     W = D.assign(key=D.key.map(lambda k: k[1])).sort_values(["obj", "method", "cfg", "key", "seed"], kind="stable")
     W.drop(columns=["seconds"]).to_csv(out_dir(tag) / "exp38b_config_runs.csv", index=False)
     W[["key", "obj", "method", "cfg", "seed", "seconds"]].to_csv(out_dir(tag) / "exp38b_config_times.csv", index=False)
@@ -199,6 +214,7 @@ def same_as_exp38(D):
     E = EXP38.load("main", "test")["D"]
     E = E[(E.budget == B_ONE) & E.method.isin(FILTERS) & E.key.isin(set(D.key))]
     M = E.merge(D, on=["key", "obj", "method", "cfg", "seed"], suffixes=("_38", ""))
+    # Identical: the value, the support (as text) and the evaluations used; returns (runs identical, exp38's runs)
     same = (M.f_38 == M.f) & (M.support_38 == M.support) & (M.evals_38 == M.evals)
     return int(same.sum()), len(E)
 
@@ -210,11 +226,14 @@ def record_moves(c, rng, chi0=EXP38.LONG_CHI0):
     first (additions), a group every MOVE_EVERY SA moves (swaps). exp38's records (gs.record_runs) at a smaller
     size and with candidate groups in place of the full greedy."""
     allowed = np.arange(c.n)
+    # A budget no run reaches: these evaluations are counted apart, not limited
     run = gs.Run(c, K, 10 ** 9)
     t0 = time.perf_counter()
     X, gain, grp, j_in, j_out, sups = [], [], [], [], [], []
 
     def record(st, js, ps, f):
+        """Store one group of evaluated moves at the state st: features, gain = energy before - energy after,
+        group id, asset in, asset out (-1 for an addition), and the state's support."""
         X.append(gs.move_features(c, st, js, ps))
         gain.append(st.E - gs.energy(c.obj, f))
         grp.append(np.full(len(js), len(sups)))
@@ -222,10 +241,12 @@ def record_moves(c, rng, chi0=EXP38.LONG_CHI0):
         j_out.append(np.where(ps >= 0, st.s[np.where(ps >= 0, ps, 0)], -1))
         sups.append(st.s.copy())
 
+    # The first addition: the best of MOVE_GROUP random single assets (not recorded)
     js = rng.choice(allowed, MOVE_GROUP, replace=False)
     f, W = run.evaluate(js[:, None])
     i = int(np.argmin(f))
     st = gs.State(c, js[i:i + 1], f[i], W[i])
+    # Additions 2..K: MOVE_GROUP random candidates, every one evaluated and recorded, the best kept
     for _ in range(1, K):
         js = rng.choice(st.comp(allowed), MOVE_GROUP, replace=False)
         sup = np.sort(np.column_stack([np.broadcast_to(st.s, (len(js), len(st.s))), js]), axis=1)
@@ -233,11 +254,14 @@ def record_moves(c, rng, chi0=EXP38.LONG_CHI0):
         record(st, js, np.full(len(js), -1), f)
         i = int(np.argmin(f))
         st = gs.State(c, sup[i], f[i], W[i])
+    # SA from the greedy state: Ben-Ameur's T0 on N_CAL swaps, geometric cooling to COOL_RATIO T0 over MOVE_SA moves
     ps, js = gs._propose(st, allowed, gs.N_CAL, K, rng)
     f, _ = run.evaluate(np.array([gs._swap(st.s, p, j) for p, j in zip(ps, js)]))
     T0 = gs.ben_ameur(gs.energy(c.obj, f) - st.E, chi0) or gs.T_FLAT
     temps = T0 * gs.COOL_RATIO ** (np.arange(MOVE_SA) / max(MOVE_SA - 1, 1))
     with np.errstate(over="ignore", invalid="ignore"):
+        # Every MOVE_EVERY moves a group of MOVE_GROUP random swaps at the current state (recorded, no move);
+        # then one random swap, accepted by Metropolis (not recorded)
         for t, T in enumerate(temps):
             if t % MOVE_EVERY == 0:
                 ps, js = gs._propose(st, allowed, MOVE_GROUP, K, rng)
@@ -250,6 +274,7 @@ def record_moves(c, rng, chi0=EXP38.LONG_CHI0):
             if E - st.E <= 0 or rng.random() < np.exp(-(E - st.E) / T):
                 if np.isfinite(E):
                     st = gs.State(c, new, f[0], W[0], E)
+    # The groups' supports padded with -1 to one width (as gs.record_runs)
     S = np.full((len(sups), max(len(x) for x in sups)), -1, dtype=np.int64)
     for i, x in enumerate(sups):
         S[i, :len(x)] = x
@@ -272,6 +297,7 @@ def group_count(score, gain, group, min_size=5):
 
 def common_spearman(scores, gain, group, min_size=5):
     """Mean within-group Spearman of every model on the same groups: those where every model's score varies."""
+    # Returns ({model: mean Spearman}, number of common groups)
     starts = np.flatnonzero(np.r_[True, group[1:] != group[:-1]])
     ends = np.r_[starts[1:], len(group)]
     rho = {m: [] for m in scores}
@@ -291,6 +317,8 @@ def filter_scores(R, obj, nodes, ctxs, fm, tr):
     out["lgbm"] = lgb.Booster(model_str=fm["models"][("lgbm", obj, "final")]).predict(R["X"])
     G = EXP38.gnn_classes()
     k = tr["final"]["k"][obj]
+    # The final GNNs rebuilt from their state dicts (the permutation control is a GraphSAGE); gnn_data with
+    # "regression" builds the inputs only (no ListNet chunks: scoring needs none); one score per move, date by date
     for name in ("sage", "gcn", "gat", "perm"):
         m = G["MoveGNN"]("sage" if name == "perm" else name, 18, gs.N_FEATURES)
         m.load_state_dict(fm["gnn"][(name, obj)])
@@ -301,6 +329,10 @@ def filter_scores(R, obj, nodes, ctxs, fm, tr):
 
 
 def part2(tag, workers, val_steps, move_steps, log=print):
+    """Part 2: the within-group Spearman of predicted and realised gain of every filter (exp38's final models)
+    outside the search, on (a) exp38's records of val_steps, regenerated with exp38's tasks and seeds and checked
+    against exp38's, and (b) new moves on move_steps (stream S_MOVES); by kind of move and on the groups common to
+    every model. Caches part2, writes exp38b_offline.csv; returns the table."""
     t_all = time.perf_counter()
     tr, fm = EXP38.load("main", "train"), EXP38.load("main", "final_models")
     nodes, ctxs, _ = window_inputs(tuple(val_steps) + tuple(move_steps))
@@ -315,6 +347,7 @@ def part2(tag, workers, val_steps, move_steps, log=print):
     res = EXP38.pool_run(rt, shared, workers, log, "validation records")
     t_rec = time.perf_counter() - t0
     rec = {(t["key"], t["obj"]): r for t, r in zip(rt, res)}
+    # The same records as exp38's: the same best value and evaluations in every window and objective
     ok = all(r["best"] == tr["refs"][(key, obj, K)]["records_best"] and r["evals"] == tr["refs"][(key, obj, K)]["records_evals"]
              for (key, obj), r in rec.items())
     log(f"  regenerated records: best value and evaluations equal to exp38's in every window and objective: {ok}")
@@ -330,6 +363,7 @@ def part2(tag, workers, val_steps, move_steps, log=print):
                                       f"{evals[o]:,} evaluations" for o in OBJS))
     rows, checks = [], []
     t0 = time.perf_counter()
+    # The move feature "swap": 1 for a swap, 0 for an addition
     i_swap = list(gs.FEATURE_NAMES).index("swap")
     for obj in OBJS:
         for set_name, src, steps in (("validation", rec, val_steps), ("new_moves", new, move_steps)):
@@ -354,6 +388,7 @@ def part2(tag, workers, val_steps, move_steps, log=print):
                     ref = float(V[(V.obj == obj) & (V.method == name) & (V.variant == var)].spearman.iloc[0])
                     checks.append(dict(obj=obj, model=name, spearman=EXP38.group_spearman(s, R["gain"], R["group"]), exp38=ref))
     C = pd.DataFrame(checks)
+    # Exact equality (expected only when every validation step is regenerated)
     C["same"] = C.spearman == C.exp38
     log("  check, validation Spearman of exp38's tuning models (fitted on 1-16) on the regenerated records:\n"
         + C.to_string(index=False, float_format=lambda x: f"{x:.6f}"))
@@ -373,6 +408,7 @@ _RK = {}
 def ranker_class():
     """Node scores by exp38's GraphSAGE layers (exp18's Relational, one relation) on the window's k-NN graph, then
     the same MLP as exp38's move head with one node in place of a move: Linear, ReLU, dropout, Linear."""
+    # Built once and cached in _RK; torch comes from exp38 (main process only)
     if _RK:
         return _RK["NodeRanker"]
     torch = EXP38.gnn_classes()["torch"]
@@ -381,7 +417,11 @@ def ranker_class():
     P = cfg.GNN_PARAMS
 
     class NodeRanker(nn.Module):
+        """One score per asset of a window: GraphSAGE layers on the k-NN graph, then a per-node head."""
+
         def __init__(self, d_node):
+            """d_node: width of the node inputs (exp30's 18 features); layers, hidden units and dropout from
+            cfg.GNN_PARAMS."""
             super().__init__()
             h = P["hidden"]
             dims = [d_node] + [h] * P["layers"]
@@ -390,6 +430,7 @@ def ranker_class():
             self.head = nn.Sequential(nn.Linear(h, h), nn.ReLU(), nn.Dropout(P["dropout"]), nn.Linear(h, 1))
 
         def forward(self, b):
+            """Scores (N,) of the assets from exp38's graph tensors b of one window (a batch of one)."""
             H = b["nodes"]
             for layer in self.layers:
                 H = self.drop(F.relu(layer(H, b)))
@@ -420,6 +461,7 @@ def ranker_data(steps, nodes, ctxs, labels, k, stats):
 
 
 def ranker_loss(model, item):
+    """ListNet loss of one window: cross-entropy of the softmax of the scores against the target distribution."""
     torch = EXP38.gnn_classes()["torch"]
     return -(item["target"] * torch.log_softmax(model(item["b"]), dim=0)).sum()
 
@@ -428,6 +470,7 @@ def fit_ranker(data_fit, data_val, sd, epochs=None):
     """exp38's fit_gnn for the node ranker: Adam with exp18's hyperparameters, one window per gradient step, early
     stopping on data_val (patience) unless a fixed number of epochs is given; the best state restored."""
     torch, P = EXP38.gnn_classes()["torch"], cfg.GNN_PARAMS
+    # sd seeds torch (initialisation, dropout) and the shuffled order of the windows in each epoch
     torch.manual_seed(sd)
     rng = np.random.default_rng(sd)
     model = ranker_class()(next(iter(data_fit.values()))["b"]["nodes"].shape[-1])
@@ -440,6 +483,7 @@ def fit_ranker(data_fit, data_val, sd, epochs=None):
             opt.zero_grad()
             L.backward()
             opt.step()
+        # A fixed number of epochs (the final refit): no validation, the last state kept
         if epochs is not None:
             continue
         model.eval()
@@ -458,6 +502,7 @@ def fit_ranker(data_fit, data_val, sd, epochs=None):
 
 
 def ranker_scores(model, nodes, ctxs, key, k, stats):
+    """Scores (N,) of the assets of window key by the ranker on its k-NN graph, without gradients, as float64."""
     torch = EXP38.gnn_classes()["torch"]
     with torch.no_grad():
         return model(EXP38.graph_batch(nodes[key], ctxs[key].absCr, ctxs[key].Cr, k, stats)).numpy().astype(np.float64)
@@ -466,6 +511,7 @@ def ranker_scores(model, nodes, ctxs, key, k, stats):
 def presel_tasks(stage, keys, budgets, n_seeds, chi_star, stream, chosen=None):
     """exp38's method 9 with the GraphSAGE ranker's order (key ("rsage", obj, stage)): the grid P x phi, chi0 of
     method 3, exp38's seed layout with method code CODE_RSAGE; chosen: the cfg per (objective, budget)."""
+    # Seeds: default_rng([SEED38, stream, window, objective, K, CODE_RSAGE, budget index in exp38's BUDGETS, seed])
     tasks = []
     for o, obj in enumerate(OBJS):
         for budget in budgets:
@@ -487,6 +533,7 @@ def presel_tasks(stage, keys, budgets, n_seeds, chi_star, stream, chosen=None):
 
 def best_support(key, obj, tr, te):
     """The best known support of a window: test windows from exp38's test runs and long SA, others from the references."""
+    # Test window: the lower of the long SA's best and the best test run (the long SA if tied)
     if (key, obj, K) in te["refs"]:
         g = te["D"][(te["D"].key == key) & (te["D"].obj == obj)]
         i = int(np.argmin(g.f.to_numpy()))
@@ -496,6 +543,11 @@ def best_support(key, obj, tr, te):
 
 
 def part3(tag, workers, tune_steps, test_steps, tune_seeds, test_seeds, log=print):
+    """Part 3: exp38's method 9 with a GraphSAGE node ranker. Checks that exp30's LightGBM refitted on exp38's labels
+    predicts as exp38's final ranker; fits the ranker (on 1-16 with early stopping on 17-20, then on 1-20 for the
+    best epoch count), skipped if that takes more than SKIP_MINUTES; offline diagnostics; tuning on tune_steps
+    (tune_seeds seeds) and test runs on test_steps (test_seeds seeds) at the chosen configurations, budgets
+    PRESEL_BUDGETS. Caches part3, writes exp38b_presel_runs.csv; returns the test runs (None if skipped)."""
     t_all = time.perf_counter()
     tr, te, fm = EXP38.load("main", "train"), EXP38.load("main", "test"), EXP38.load("main", "final_models")
     torch = EXP38.gnn_classes()["torch"]
@@ -505,6 +557,8 @@ def part3(tag, workers, tune_steps, test_steps, tune_seeds, test_seeds, log=prin
     nodes, ctxs, _ = window_inputs(steps)
     log(f"\n=================== part 3: GraphSAGE node ranker; tuning on steps {list(tune_steps)}, {tune_seeds} seeds; "
         f"test steps {test_steps[0]}-{test_steps[-1]}, {test_seeds} seeds; budgets {PRESEL_BUDGETS}", flush=True)
+    # exp38's node labels of the training windows: share of the best TOP_SUPPORTS supports holding the asset, plus 1
+    # in the best known
     labels = {o: {("spx", s): EXP38.ranker_labels(tr["refs"][(("spx", s), o, K)]["top_s"], tr["refs"][(("spx", s), o, K)]["best_s"], 345)
                   for s in TRAIN_STEPS} for o in OBJS}
     # Same data as exp38's ranker: exp30's LightGBM refitted on the node features and labels of 1-20 = exp38's final ranker
@@ -519,6 +573,7 @@ def part3(tag, workers, tune_steps, test_steps, tune_seeds, test_seeds, log=prin
     # best epoch count (the final model); exp38's k of the graph per objective
     t0 = time.perf_counter()
     rk, logs = {}, {}
+    # Torch seeds drawn from exp38's stream S_GNN, stage RANKER_STAGE + objective index, then 1 (tuning) or 2 (final)
     for o, obj in enumerate(OBJS):
         k = tr["final"]["k"][obj]
         st1 = node_stats(nodes, FIT_STEPS)
@@ -566,6 +621,7 @@ def part3(tag, workers, tune_steps, test_steps, tune_seeds, test_seeds, log=prin
     # Tuning on the validation windows (the tuning models), as exp38's for B < 16,000: lowest mean regret
     fs, med = references()
     tkeys = [("spx", s) for s in tune_steps]
+    # The payload: the tuning ranker's order of the assets on every tuning window (key ("rsage", obj, "tune"))
     shared = dict(node={k: v[:, 9:] for k, v in nodes.items()}, models={}, emb={}, sim={},
                   order={(("rsage", obj, "tune"), key): np.argsort(-ranker_scores(rk[obj]["tune"][0], nodes, ctxs, key, rk[obj]["k"],
                                                                                    rk[obj]["tune"][1]), kind="stable")
@@ -574,10 +630,12 @@ def part3(tag, workers, tune_steps, test_steps, tune_seeds, test_seeds, log=prin
     res = EXP38.pool_run(tt, shared, workers, log, "part 3, tuning")
     rows, _ = EXP38.run_rows(tt, res)
     Dt = pd.DataFrame(rows)
+    # The validation's best known: exp38's, lowered by these tuning runs
     fval = dict(fs)
     for (key, obj), g in Dt.groupby(["key", "obj"]):
         fval[(key, obj)] = min(fval[(key, obj)], g.f.min())
     Dt = with_regret(Dt, fval, med)
+    # Per (objective, budget): the lowest mean regret over windows and seeds, ties to the first in the grid
     chosen, sel = {}, []
     for obj in OBJS:
         for b in PRESEL_BUDGETS:
@@ -590,6 +648,7 @@ def part3(tag, workers, tune_steps, test_steps, tune_seeds, test_seeds, log=prin
     log("  chosen (validation, lowest mean regret): " + ", ".join(f"{o} {b}: {c}" for (o, b), c in chosen.items())
         + "; exp38's LightGBM pre-selection: " + ", ".join(f"{o} {b}: {tr['chosen'][('presel', o, b)]}" for o in OBJS for b in PRESEL_BUDGETS))
     # Test runs with the final models
+    # (the final ranker's order on every test window replaces the tuning orders in the payload; stream S_TEST)
     xkeys = [("spx", s) for s in test_steps]
     shared["order"] = {(("rsage", obj, "final"), key): np.argsort(-ranker_scores(rk[obj]["final"][0], nodes, ctxs, key, rk[obj]["k"],
                                                                                 rk[obj]["final"][1]), kind="stable")
@@ -602,6 +661,7 @@ def part3(tag, workers, tune_steps, test_steps, tune_seeds, test_seeds, log=prin
     save(tag, "part3", dict(skipped=False, D_tune=Dt, D_test=Dx, chosen=chosen, Sel=Sel, logs=logs, t_train=t_train,
                             diag=Dg, ranker_same=same, minutes=minutes,
                             state={o: {s: rk[o][s][0].state_dict() for s in ("tune", "final")} for o in OBJS}))
+    # One CSV of the tuning and test runs, without times
     W = pd.concat([Dt.drop(columns=["f_star", "median", "regret"]).assign(part="tuning"), Dx.assign(part="test")])
     W = W.assign(key=W.key.map(lambda k: k[1]))
     W.drop(columns=["seconds"]).to_csv(out_dir(tag) / "exp38b_presel_runs.csv", index=False)
@@ -624,6 +684,7 @@ def part4(R):
                                  median_diff=d.median(), mean_diff=d.mean(), presel_better=int((d < 0).sum()),
                                  classical_better=int((d > 0).sum()), p=EXP38.wilcox(d.to_numpy())))
     T = pd.DataFrame(rows)
+    # Holm on all the comparisons at once: 2 objectives x 2 budgets x 5 classical methods
     T["p_holm"] = EXP38.holm(T.p)
     T["beats"] = (T.median_diff < 0) & (T.p_holm <= 0.05)
     T["loses"] = (T.median_diff > 0) & (T.p_holm <= 0.05)
@@ -634,6 +695,7 @@ def part4(R):
 def part1_tables(D):
     """Median regret per filter and configuration; GraphSAGE - LightGBM at the same configuration (Wilcoxon on the
     windows, Holm on the 9 configurations of each objective); the reading."""
+    # Per window the mean regret over the seeds
     W = D.groupby(["obj", "method", "cfg", "key"]).regret.mean()
     rows = []
     for obj in OBJS:
@@ -648,6 +710,8 @@ def part1_tables(D):
     T["sage_lower"] = T.median_diff < 0
     T["lgbm_sig"] = (T.median_diff > 0) & (T.p_holm <= 0.05)
     T["sage_sig"] = (T.median_diff < 0) & (T.p_holm <= 0.05)
+    # The preregistered reading: "robust" if GraphSAGE is lower in at least 7 of the 9 configurations and LightGBM
+    # is never better with Holm p <= 0.05; otherwise "depends"
     read = {o: ("robust" if T[T.obj == o].sage_lower.sum() >= 7 and not T[T.obj == o].lgbm_sig.any() else "depends")
             for o in OBJS}
     return T, read
@@ -660,6 +724,7 @@ def best_on_test(D):
     for obj in OBJS:
         for m in FILTERS:
             g = D[(D.obj == obj) & (D.method == m)]
+            # Lowest mean regret over windows and seeds; ties to the first configuration of the grid
             r = [(g[g.cfg == c].regret.mean(), i, c) for i, c in enumerate(CFGS)]
             best[(obj, m)] = sorted(r)[0][2]
         ws = per_window(D, obj=obj, method="filter_sage", cfg=best[(obj, "filter_sage")])
@@ -676,6 +741,9 @@ def best_on_test(D):
 
 
 def report(tag="main", log=print):
+    """exp38b's report from the tag's cached parts: the best known (exp38's, lowered by exp38b's runs); Part 1's
+    tables, reading and exp38's S2 recomputed; Part 2's Spearman tables; Part 3's comparison; Part 4; the
+    predictions; exp38b_robustness.csv and the macros (tag main only). Returns the main tables and predictions."""
     pd.set_option("display.width", 220)
     tr, te = EXP38.load("main", "train"), EXP38.load("main", "test")
     fmt = lambda x: f"{x:.4g}"
@@ -692,11 +760,13 @@ def report(tag="main", log=print):
         for (key, obj), g in X.groupby(["key", "obj"]):
             f38b[(key, obj)] = min(f38b[(key, obj)], g.f.min())
     keys = sorted(set(P1.key) | (set(P3["D_test"].key) if have3 else set()))
+    # The (window, objective) pairs whose best known an exp38b run lowered
     upd = [(k, o) for k in keys for o in OBJS if f38b[(k, o)] < fs[(k, o)]]
     log(f"best known: exp38's, lowered by a run of exp38b in {len(upd)} of {len(keys) * len(OBJS)} (window, objective) pairs"
         + (f": {upd}" if upd else ""))
     # Part 1
     D1 = with_regret(P1, f38b, med)
+    # The check against exp38's runs only where Part 1 ran on test windows (not in the trial)
     n_same, n = same_as_exp38(P1) if set(P1.key) <= set(te["D"].key) else (0, 0)
     T1, read = part1_tables(D1)
     log(f"\n=================== part 1: B = {B_ONE}, regret = median over the {D1.key.nunique()} windows of the mean over "
@@ -730,6 +800,7 @@ def report(tag="main", log=print):
         T2all = P2["T"]
         T2 = T2all[T2all.kind == "all"]
         piv = T2.pivot_table(index="model", columns=["obj", "set"], values="spearman", sort=False)
+        # Beside them, exp38's own validation Spearman of its tuning models at the chosen variants (out of sample)
         V = tr["variants"]
         ref = {}
         for obj in OBJS:
@@ -759,6 +830,8 @@ def report(tag="main", log=print):
     elif P3["skipped"]:
         log(f"\n=================== part 3: skipped (training the GraphSAGE ranker took {P3['t_train'] / 60:.1f} min > {SKIP_MINUTES})")
     else:
+        # The GraphSAGE pre-selection against exp38's (LightGBM ranker), both at their chosen configurations, on
+        # the same windows and with the same best known
         Dx = with_regret(P3["D_test"], f38b, med)
         E = exp38_runs(tr, te, set(Dx.key))
         E = with_regret(E[E.method == "presel"], f38b, med)
@@ -781,6 +854,8 @@ def report(tag="main", log=print):
         log("  tuning (validation, mean regret):\n" + P3["Sel"].pivot_table(index="cfg", columns=["obj", "budget"], values="regret",
                                                                               sort=False).to_string(float_format=fmt))
     # Part 4
+    # (tag main: exp38's test runs as in its CSV, regrets included; another tag: exp38's tuning runs at the chosen
+    # configurations, on the validation windows)
     if tag == "main":
         R = pd.read_csv(cfg.RESULTS / "exp38_runs.csv")
         src = "results/exp38_runs.csv"
@@ -792,6 +867,9 @@ def report(tag="main", log=print):
         f"from {src}; regret = median over windows of the mean over seeds; Wilcoxon, Holm on the {len(T4)} comparisons")
     log(T4.to_string(index=False, float_format=fmt))
     # Predictions
+    # (p1 S2 robust; p2 GraphSAGE's offline Spearman below LightGBM's on the spread's new moves; p3 GraphSAGE beats
+    # LightGBM in the pre-selection on some objective; p4, p5 the pre-selection beats every classical method at
+    # 1,000 on the spread, on nu)
     pred = dict(p1=read["spread"] == "robust")
     if P2 is not None:
         t = T2[(T2.obj == "spread") & (T2.set == "new_moves")].set_index("model").spearman
@@ -824,6 +902,7 @@ def exp38_runs(tr, te, keys):
 
 def write_macros(T1, read, B1, T2, P2, T3, P3, T4, pred, n_upd):
     """Macros with the prefix Searchcheck (letters only); the store is read just before writing."""
+    # Configuration ids in letters (cfg_words); the numbers m, P and phi read back from the ids
     n = Numbers()
     yn = lambda x: "yes" if x else "no"
     tags = EXP38.TAGS
@@ -875,6 +954,7 @@ def compare(log=print):
     (times excluded: they are in their own CSV)."""
     a = (out_dir("main") / "exp38b_config_runs.csv").read_text().splitlines()
     b = (out_dir("repro") / "exp38b_config_runs.csv").read_text().splitlines()
+    # The first field of a row is its step: main's header and its rows of repro's steps, in main's order
     steps = {x.split(",", 1)[0] for x in b[1:]}
     a = [a[0]] + [x for x in a[1:] if x.split(",", 1)[0] in steps]
     md5 = lambda lines: hashlib.md5("\n".join(lines).encode()).hexdigest()
@@ -901,6 +981,9 @@ def trial(workers, log=print):
     part3("trial", workers, (17, 18), (19, 20), 1, 1, log)
     P3 = load("trial", "part3")
     report("trial", log)
+    # Wall seconds of the preregistered runs. Parts 1 and 3: the trial's CPU seconds scaled from 2 windows and 1 seed
+    # to the 20 test windows (4 validation windows for Part 3's tuning) and the seeds, over workers x an assumed
+    # efficiency, plus the ranker's training
     eff = 0.8
     cpu1 = D1.seconds.sum() * (len(TEST_STEPS) / 2) * SEEDS
     est = {"part 1": cpu1 / (workers * eff), "part 1, second run": cpu1 * REPRO_FIRST / len(TEST_STEPS) / (workers * eff),
@@ -915,6 +998,8 @@ def trial(workers, log=print):
 
 
 # ---------------------------------------------------------------- command line
+# The parts run in the order below, whatever the order of the flags (preregistered order: --part1; --part1 --tag
+# repro --first 5; --compare; --part2; --part3; --report)
 if __name__ == "__main__":
     ap = argparse.ArgumentParser()
     ap.add_argument("--trial", action="store_true")

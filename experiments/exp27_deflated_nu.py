@@ -46,6 +46,7 @@ from src.reporting import Numbers, p_value
 
 # Import a sibling experiment script as a module, to reuse its functions
 def _load(name):
+    """The module experiments/<name>.py, executed once (its main does not run)."""
     path = pathlib.Path(__file__).with_name(f"{name}.py")
     spec = importlib.util.spec_from_file_location(name, path)
     mod = importlib.util.module_from_spec(spec)
@@ -73,6 +74,7 @@ SUBSETS = {}
 
 # All K-subsets of n assets, built once per n and cached in SUBSETS
 def subsets(n):
+    """Every K-subset of range(n) as a (C(n, K), K) integer array, in lexicographic order."""
     if n not in SUBSETS:
         SUBSETS[n] = np.array(list(combinations(range(n), cfg.K)))
     return SUBSETS[n]
@@ -81,12 +83,17 @@ def subsets(n):
 # ---------------------------------------------------------------- the test
 def min_nu(A, G, sub, block=50_000):
     """Minimum nu over the supports and where it is: support_nu's computation
-    (same numerator, same positive-definiteness rule) without the weights."""
+    (same numerator, same positive-definiteness rule) without the weights.
+
+    A is the (N, N) VAR(1) matrix, G = Gamma_0 (N, N), sub the (m, K) supports.
+    Returns (minimum nu, row of sub where it is reached); (inf, -1) if no
+    support has a positive-definite Gamma_0 block."""
     M = predictability_matrix(A, G)
     best, arg = np.inf, -1
     # In blocks to bound memory: nu = min eigenvalue of L^-1 M L^-T, L = chol(Gamma_0)
     for a in range(0, len(sub), block):
         S = sub[a:a + block]
+        # The (K, K) blocks of M = A Gamma_0 A' and of Gamma_0 on each support of the block
         Mss = M[S[:, :, None], S[:, None, :]]
         Gss = G[S[:, :, None], S[:, None, :]]
         Gss = (Gss + Gss.transpose(0, 2, 1)) / 2
@@ -106,6 +113,7 @@ def min_nu(A, G, sub, block=50_000):
 
 # Number of replicas B for a universe with m supports (fewer where the supports are many)
 def n_boot(m):
+    """DEFL_B_LARGE replicas if m > DEFL_B_CUTOFF supports, DEFL_B_SMALL otherwise."""
     return cfg.DEFL_B_LARGE if m > cfg.DEFL_B_CUTOFF else cfg.DEFL_B_SMALL
 
 
@@ -113,7 +121,11 @@ def deflate(S_in, rng, null="bootstrap"):
     """The reality check on one in-sample window (T_IN x N levels). Replicas:
     "bootstrap" resamples whole days with replacement; "signs" multiplies the
     whole vector of each day by an independent +-1 (covariance, tails and
-    volatility clustering kept, linear serial dependence gone)."""
+    volatility clustering kept, linear serial dependence gone).
+
+    rng is the generator of the replicas. Returns one row: number of supports,
+    B, the true minimum nu and its support (row index and asset columns), p,
+    whether p <= DEFL_ALPHA, median and minimum of the replicas' minima."""
     sub = subsets(S_in.shape[1])
     nu0, i0 = min_nu(fit_var1(S_in), covariance(S_in), sub)
     B = n_boot(len(sub))
@@ -121,6 +133,7 @@ def deflate(S_in, rng, null="bootstrap"):
     dX = np.diff(S_in, axis=0)
     reps = np.empty(B)
     for b in range(B):
+        # Days drawn with replacement (whole rows of dX), or each row times one sign
         if null == "bootstrap":
             moves = dX[rng.integers(0, len(dX), len(dX))]
         else:
@@ -153,11 +166,14 @@ def sim_queries():
 
 def real_queries(name, data):
     """(universe, step, S_in, S_out) of one dataset, in the source experiment's order."""
+    # exp24's layer: only the test steps (s >= BASE_FIRST_TEST_STEP)
     if name in ("spx", "sector"):
         D, ctx = data[name]
         for (u, s), c in ctx.items():
             if s >= TEST:
                 yield u, s, c["S_in"], c["S_out"]
+    # Every step of the source experiment: decision day t, in sample the T_IN days before it,
+    # out of sample t to t + T_OUT - 1
     elif name == "tsy":
         X = data["tsy"].values
         for s, t in enumerate(EXP16.steps(len(X)), 1):
@@ -174,6 +190,9 @@ def real_queries(name, data):
 
 # Every real dataset: exp24's families with their contexts, Treasury, FX universes, energy
 def load_data():
+    """Dict of the datasets: 'spx' and 'sector' -> (exp24's table, its contexts per
+    (universe, step)); 'tsy' -> yields; 'fx_U1'... -> log FX prices of each universe;
+    'energy' -> (log prices of the futures, roll days per commodity)."""
     prices = {name: px for _, name, px in EXP08.universes()}
     data = {}
     for fam in EXP24.FAMILIES:
@@ -191,6 +210,10 @@ def load_data():
 # The test on every query of a dataset under one null, saved to the cache (or read from
 # it with reuse). Returns the table and whether it came from the cache.
 def run_deflation(name, queries, rng, reuse, log=print, null="bootstrap"):
+    """deflate() on every query (dicts with S_in and descriptive keys), one row each.
+
+    The cache file is results/exp27_cache/<name>.parquet (signs_<name>.parquet for
+    the random-sign null). Returns (table, True if read from the cache)."""
     path = CACHE / (f"{name}.parquet" if null == "bootstrap" else f"signs_{name}.parquet")
     if reuse and path.exists():
         return pd.read_parquet(path), True
@@ -210,7 +233,13 @@ def run_deflation(name, queries, rng, reuse, log=print, null="bootstrap"):
 def trading(name, data, Dq, Dq_signs):
     """Per step: the minimum-nu basket and the source experiment's random
     supports, with its trading layer and costs. Returns per-step rows, the
-    daily net P&L per universe, and the gaps from the source CSVs."""
+    daily net P&L per universe, and the gaps from the source CSVs.
+
+    Dq and Dq_signs are run_deflation's tables of the dataset under the two
+    nulls. The daily P&L is in dollars; step_row divides it by the unit
+    (CAPITAL, or RATES_DV01 for the Treasury: bp of basket value). The gap is
+    the largest absolute difference from the source experiment (1 where a
+    basket differs)."""
     rows, daily, gaps = [], {}, []
     # Verdict of the test at each step, under each null: it gates the 'only if' strategies
     beats = Dq.set_index(["universe", "step"]).beats
@@ -226,6 +255,7 @@ def trading(name, data, Dq, Dq_signs):
             ref, rd = EXP24.drawn_reference(D, c, rng)       # exp24's random series, replayed
             sup = EXP24.parse(Dq.set_index(["universe", "step"]).best_assets.loc[(u, s)])
             m, d = EXP24.trade(c, sup)
+            # Gaps: net return and support of the basket, then costs and gross P&L of the random series
             r24 = ex.loc[(name, "nu_min", u, s)]
             gaps.append(max(abs(m["oos_net_return"] - r24.oos_net_return),
                             float(" ".join(map(str, sup)) != r24.assets)))
@@ -241,6 +271,7 @@ def trading(name, data, Dq, Dq_signs):
         sub = subsets(X.shape[1])
         for s, t in enumerate(EXP16.steps(len(X)), 1):
             S_in, S_out = X[t - cfg.T_IN:t], X[t:t + cfg.T_OUT]
+            # Every support scored again (the weights are needed); minimum nu among the valid ones
             nu, W = support_nu(fit_var1(S_in), covariance(S_in), sub)
             valid = np.flatnonzero(np.isfinite(nu))
             best = int(valid[np.argmin(nu[valid])])
@@ -248,6 +279,7 @@ def trading(name, data, Dq, Dq_signs):
             r = rates.run(S_in, S_out, sub[best], W[best])
             rd = np.array([rates.run(S_in, S_out, sub[i], W[i])["daily_net_pnl"] for i in rand])
             e = ex[ex.step == s]
+            # Gaps: net bp of the basket, median net bp of the random supports, the basket's index
             gaps.append(max(abs(r["net_bp"] - e[e.basket == "best"].net_bp.iloc[0]),
                             abs(np.median(rd.sum(1)) / cfg.RATES_DV01 - e[e.selection == "random"].net_bp.median()),
                             float(best != int(Dq[Dq.step == s].best.iloc[0]))))
@@ -272,6 +304,7 @@ def trading(name, data, Dq, Dq_signs):
             rr = [EXP26.trade(S_in, S_out, sub[i], Wn[i])[1] for i in rand]
             rd = np.array([x["daily_net_pnl"] for x in rr])
             e = ex.loc[(u, s)]
+            # Gaps: net P&L of the basket, median net P&L of the random supports, the basket's currencies
             gaps.append(max(abs(m["net_pnl"] - e[e.selector == "nu_min"].net_pnl.iloc[0]),
                             abs(np.median([x["net_pnl"] for x in rr]) - e[e.selector == "random"].net_pnl.iloc[0]),
                             float(" ".join(cols[j] for j in sub[best]) != e[e.selector == "nu_min"].assets.iloc[0])))
@@ -284,6 +317,7 @@ def trading(name, data, Dq, Dq_signs):
         ex = EX["exp23"]
         Xe, rolls = data["energy"]
         V, cols = Xe.values, list(Xe.columns)
+        # Roll-day mask (days x contracts): each contract takes the roll days of its commodity
         RM = np.column_stack([rolls[EXP23.commodity(c)].values for c in cols])
         sub = subsets(V.shape[1])
         for s, t in enumerate(EXP23.steps(len(V)), 1):
@@ -297,6 +331,7 @@ def trading(name, data, Dq, Dq_signs):
             rr = [EXP23.trade_one(S_in, S_out, sub[i], W[i], RM[t:t + cfg.T_OUT], ov) for i in rand]
             rd = np.array([x[1] for x in rr])
             e = ex[ex.step == s]
+            # Gaps: net P&L of the basket, median net P&L of the random supports
             gaps.append(max(abs(m["net_pnl"] - e[e.basket == "best"].net_pnl.iloc[0]),
                             abs(np.median([x[0]["net_pnl"] for x in rr]) - e[e.basket != "best"].net_pnl.median())))
             rows.append(step_row(name, "energy", s, m["gross_pnl"], m["costs"] + m["roll_costs"], d,
@@ -307,7 +342,11 @@ def trading(name, data, Dq, Dq_signs):
 
 def step_row(name, u, s, gross, costs, d, beats, rd, unit, beats_signs=False):
     """One step: the basket always, only if it beats chance (resampled days;
-    random signs), and the random median."""
+    random signs), and the random median.
+
+    gross and costs are the step's totals, d the basket's daily net P&L (T_OUT,),
+    rd the random supports' (one row each), all in dollars; net, gross and costs
+    are divided by unit. A gated strategy that stays out books 0."""
     net = d.sum()
     signs = dict(beats_signs=bool(beats_signs), only_if_signs_net=net / unit if beats_signs else 0.0,
                  only_if_signs_gross=gross / unit if beats_signs else 0.0,
@@ -324,6 +363,7 @@ def step_row(name, u, s, gross, costs, d, beats, rd, unit, beats_signs=False):
 
 # Append one step's daily net P&L per strategy; zeros where the gated basket stays out
 def add_daily(daily, u, d, beats, rd, beats_signs=False):
+    """daily[(strategy, universe)] gets d, zeros or rd (random: one row per support)."""
     daily.setdefault(("always", u), []).append(d)
     daily.setdefault(("only_if", u), []).append(d if beats else np.zeros_like(d))
     daily.setdefault(("only_if_signs", u), []).append(d if beats_signs else np.zeros_like(d))
@@ -333,13 +373,18 @@ def add_daily(daily, u, d, beats, rd, beats_signs=False):
 def trade_summary(name, T, daily):
     """Totals over the contiguous walk-forward (mean over the universes), the
     whole-period Sharpe (median over the universes; random: median over its
-    series), steps with a position, Wilcoxon per step against 'always'."""
+    series), steps with a position, Wilcoxon per step against 'always'.
+
+    T is trading()'s per-step table, daily its daily P&L. Returns per strategy
+    a dict of net, gross, costs (% of capital; bp of basket for the Treasury),
+    sharpe (annualised, exp04's), positions and, except for 'always', p."""
     unis = sorted(T.universe.unique())
     pct = 1.0 if name == "tsy" else 100.0                   # tsy in bp of basket value, the rest in % of capital
     out = {}
     for st in STRATEGIES:
         per_u = T.groupby("universe")
         if st == "random":
+            # The steps side by side: random series j of a universe is its j-th draw at every step
             series = {u: np.concatenate(daily[("random", u)], axis=1) for u in unis}
             sh = np.median([np.median([EXP04.sharpe(x) for x in series[u]]) for u in unis])
             out[st] = dict(net=pct * per_u.random_net.sum().mean(), gross=np.nan, costs=np.nan, sharpe=sh,
@@ -362,6 +407,10 @@ REPLAY, EX = {}, {}
 
 # Rebuild the source experiments' generators (same seeds and children), load their CSVs
 def setup_replays():
+    """Fill REPLAY (one generator per source) and EX (the source CSVs, indexed)."""
+    # The children the source experiments give to their random supports: exp24's first
+    # (random series), exp22's first (all 11 series, K = 5), exp26's first (the walks),
+    # spawned per universe, exp23's second (random supports of the 16 series)
     REPLAY["exp24"] = np.random.default_rng(np.random.SeedSequence(cfg.FINAL_SEED).spawn(5)[0])
     REPLAY["exp22"] = np.random.default_rng(np.random.SeedSequence(cfg.TSYTRADE_SEED).spawn(3)[0])
     s_walk = np.random.SeedSequence(cfg.FX_SEED).spawn(2)[0]
@@ -383,6 +432,8 @@ def setup_replays():
 # --trial: time the test on one universe of the simulator and one step of every dataset,
 # then extrapolate to the full run; writes nothing
 def trial():
+    """Print the time of one simulated universe and of the first step of every dataset,
+    and the estimated minutes of the full run (one null)."""
     t0 = time.perf_counter()
     data = load_data()
     print(f"data: {time.perf_counter() - t0:.0f} s", flush=True)
@@ -411,6 +462,7 @@ def oos_persistence(name, data, Dq):
     """phi2 and half-life out of sample of the minimum-nu basket at every step."""
     best = Dq.set_index(["universe", "step"]).best_assets
     rows = []
+    # Weights fitted in sample, basket value over the T_OUT days after the decision day
     for u, s, S_in, S_out in real_queries(name, data):
         sup = np.array(best.loc[(u, s)].split(), dtype=np.int64)
         W = support_nu(fit_var1(S_in), covariance(S_in), sup[None])[1]
@@ -427,6 +479,9 @@ N_TAGS = {"bootstrap": "days", "signs": "signs"}
 
 # The whole experiment: (a) simulator, (b) real data and persistence, (c) trading, outputs
 def main(reuse=False):
+    """Run (a), (b), (c); write results/exp27_deflated_nu.csv and the defl_* macros.
+
+    reuse=True reads the resamplings from results/exp27_cache where present."""
     t0 = time.perf_counter()
     numbers = Numbers()
     seqs = np.random.SeedSequence(cfg.DEFL_SEED).spawn(17)
@@ -515,6 +570,7 @@ def main(reuse=False):
             m = Pq.assign(beats=[bool(bt[(u, s)]) for u, s in zip(Pq.universe, Pq.step)])
             yes, no = m[m.beats], m[~m.beats]
             p = mannwhitneyu(yes.oos_phi2, no.oos_phi2).pvalue if len(yes) and len(no) else np.nan
+            # Eight-character cell, a dash where the median is NaN (an empty group)
             f = lambda x: "       -" if not np.isfinite(x) else f"{x:8.3f}"
             print(f"  {name:<9}{NULLS[nl]:<15}{len(yes):>5} /{len(no):>4}{f(yes.oos_phi2.median()):>10}"
                   f"{f(no.oos_phi2.median()):>9}{yes.oos_half_life.median():9.1f}{no.oos_half_life.median():8.1f}"
@@ -546,6 +602,7 @@ def main(reuse=False):
         unit = "bp of basket" if name == "tsy" else "% of capital"
         for st in STRATEGIES:
             m = S[st]
+            # Signed cell, one decimal, a dash where NaN (the random strategy has no gross or costs)
             fmt = lambda x: "        -" if not np.isfinite(x) else f"{x:+9.1f}"
             pv = f"{m['p']:12.4f}" if "p" in m else "           -"
             print(f"  {name:<9}{labels[st]:<18}{fmt(m['net'])}{fmt(m['gross'])}{fmt(m['costs'])}{m['sharpe']:+8.2f}"

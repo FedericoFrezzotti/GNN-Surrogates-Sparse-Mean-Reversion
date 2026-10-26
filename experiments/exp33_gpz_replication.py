@@ -38,6 +38,7 @@ from src.reporting import Numbers, p_value
 
 # Import a sibling experiment script by its path (experiments/ is not a package)
 def _load(name):
+    """The module experiments/<name>.py, executed and returned."""
     path = pathlib.Path(__file__).with_name(f"{name}.py")
     spec = importlib.util.spec_from_file_location(name, path)
     mod = importlib.util.module_from_spec(spec)
@@ -46,10 +47,13 @@ def _load(name):
 
 
 EXP32 = _load("exp32_residual_ltr")          # trading_panel, lw_sharpe_test
+# The three models of the paper (OU+Threshold, Fourier+FFN, CNN+Transformer); NETS are the two that are trained
 MODELS = ("ou", "fourier", "cnn")
 NETS = ("fourier", "cnn")
 TIMINGS = ("paper", "delay")                 # (a) weights of t-1 on R_t; (b) the same weights on R_{t+1}
+# Seed numbers spelt in letters for the LaTeX macro names (letters only)
 SEED_TAGS = ("one", "two", "three")
+# Trading days a year: annualisation of mu, sigma and the Sharpe ratio
 YEAR = 252
 
 
@@ -67,10 +71,13 @@ class Spec:
 
     @property
     def first_residual(self):          # day index of the first residual: corr_days returns before it
+        """Day index of the first residual (day 0 has no return)."""
         return self.corr_days + 1
 
     @property
     def first_test(self):              # first day traded out of sample (timing a)
+        """Day index of the first out-of-sample day: lookback days of residuals for the first input, then
+        train_days days for the first training window."""
         return self.first_residual + self.lookback + self.train_days
 
 
@@ -79,8 +86,10 @@ def risk_free(dates):
     """Daily risk-free return of each trading day: DGS1MO (percent, annual) of
     the previous trading day / 100 / 252, carried forward over missing days."""
     y = pd.to_numeric(pd.read_csv(cfg.YIELDS_CSV, index_col=0, parse_dates=True)["DGS1MO"], errors="coerce")
+    # Nothing after the last trading day; every calendar day takes the last yield published (FRED leaves gaps)
     y = y.loc[:dates.max()]
     y = y.reindex(pd.date_range(y.index.min(), dates.max())).ffill()
+    # shift(1): day t earns the yield of the previous trading day, known at the close of t-1 (rf[0] is NaN)
     rf = y.reindex(dates).shift(1).to_numpy() / 100 / YEAR
     assert np.isfinite(rf[1:]).all()
     return rf
@@ -91,6 +100,7 @@ def stage1_data():
     loaded, so that nothing later enters any computation. Returns (dates, X,
     names, holidays), X[d] the excess return of day d (X[0] NaN)."""
     end = pd.Timestamp(cfg.REPL_END)
+    # The cut comes before the holidays are dropped and the returns computed: no later price is read anywhere
     lp = load_prices().loc[:end]
     assert lp.index.max() <= end
     dates, R, names, holidays = EXP32.trading_panel(lp)
@@ -106,9 +116,12 @@ def factor_day(Wc, Wb, k):
     M, N = Wc.shape
     mu, sd = Wc.mean(0), Wc.std(0, ddof=1)
     Y = (Wc - mu) / sd
+    # Correlation matrix of the window; eigh returns the eigenvectors of the k largest eigenvalues, ascending
     _, v = eigh(Y.T @ Y / (M - 1), subset_by_index=[N - k, N - 1])
     v = v[:, ::-1] * np.where(v[:, ::-1].sum(0) < 0, -1.0, 1.0)   # largest first; sign irrelevant for eps
+    # Eigenportfolio weights (N, k): factor returns F = W Q
     Q = v / sd[:, None]
+    # OLS of every stock on the k factor returns of the beta window, no intercept: beta (N, k)
     beta = np.linalg.lstsq(Wb @ Q, Wb, rcond=None)[0].T
     return Q, beta
 
@@ -122,6 +135,7 @@ def residual_pass(X, spec, log=None):
     Q, B = np.full((D, N, k), np.nan), np.full((D, N, k), np.nan)
     eps = np.full((D, N), np.nan)
     t0 = time.perf_counter()
+    # The windows end at t - 1: Q[t] and B[t] are known at the close of t-1, eps[t] is out of sample
     for t in range(spec.first_residual, D):
         Q[t], B[t] = factor_day(X[t - spec.corr_days:t], X[t - spec.beta_days:t], k)
         eps[t] = X[t] - B[t] @ (Q[t].T @ X[t])
@@ -136,6 +150,7 @@ def signal_inputs(eps, spec):
     D, N = eps.shape
     L = spec.lookback
     x = np.full((D, N, L), np.nan)
+    # x[t, n, l] = sum of the residuals of stock n on days t-L .. t-L+l: the path of the cumulated residual
     for t in range(spec.first_residual + L, D):
         x[t] = np.cumsum(eps[t - L:t], axis=0).T
     return x
@@ -149,6 +164,7 @@ def fourier_inputs(x, chunk=500):
     out = np.empty(x.shape, np.float32)
     for a in range(0, len(x), chunk):
         c = np.fft.rfft(x[a:a + chunk], axis=-1)
+        # L/2 + 1 real parts and L/2 - 1 imaginary parts (those of frequencies 0 and L/2 are zero for an even L)
         out[a:a + chunk] = np.concatenate([c.real, c.imag[..., 1:L // 2]], axis=-1)
     return out
 
@@ -162,6 +178,7 @@ def ou_weights(x, thresh=None, crit=None):
     outside (0, 1))."""
     thresh = cfg.REPL_OU_THRESH if thresh is None else thresh
     crit = cfg.REPL_OU_CRIT if crit is None else crit
+    # The n = L - 1 pairs (x_l, x_{l+1}) of each window, OLS of x_{l+1} = a + b x_l + e
     x0, x1 = x[..., :-1], x[..., 1:]
     n = x0.shape[-1]
     d0, d1 = x0 - x0.mean(-1, keepdims=True), x1 - x1.mean(-1, keepdims=True)
@@ -170,9 +187,12 @@ def ou_weights(x, thresh=None, crit=None):
         a = x1.mean(-1) - b * x0.mean(-1)
         ssr = ((x1 - a[..., None] - b[..., None] * x0) ** 2).sum(-1)
         r2 = 1 - ssr / (d1 * d1).sum(-1)
+        # kappa = -log b needs 0 < b < 1; elsewhere a placeholder b keeps s finite, and the window gets no position
         valid = (b > 0) & (b < 1)
         bv = np.where(valid, b, 0.5)
+        # s-score: distance of the last value from mu = a / (1 - b), in equilibrium sds sqrt(sigma_e^2 / (1 - b^2))
         s = (x[..., -1] - a / (1 - bv)) / np.sqrt(ssr / (n - 2) / (1 - bv * bv))
+    # Short the residual when it is far above its mean, long when far below
     w = np.zeros(b.shape)
     ok = valid & (r2 > crit)
     w[ok & (s > thresh)] = -1.0
@@ -184,6 +204,7 @@ def ou_weights(x, thresh=None, crit=None):
 def stock_weights(w_eps, Q, B):
     """w^R = Phi' w^eps / ||Phi' w^eps||_1 with Phi = I - beta w^F' (rows = days);
     an all-zero allocation gives an empty portfolio."""
+    # Phi' w = w - w^F (beta' w): a rank-k update, Phi is never stored as an (N, N) matrix
     wr = w_eps - np.einsum("dnk,dk->dn", Q, np.einsum("dnk,dn->dk", B, w_eps))
     norm = np.abs(wr).sum(1, keepdims=True)
     return np.divide(wr, norm, out=np.zeros_like(wr), where=norm > 0)
@@ -197,11 +218,15 @@ def evaluate(w_eps, Q, B, X, eps, first, last):
     the P&L of the residual portfolio and the P&L on the stocks."""
     days = np.arange(first, last + 1)
     WR = stock_weights(w_eps[days], Q[days], B[days])
+    # Timing (a): the weights of day d (decided at the close of d-1) on the return of d
     ret_a = (WR * X[days]).sum(1)
+    # Check: w' eps_d / ||Phi' w||_1 (P&L of the residual portfolio) equals w^R' X_d (P&L on the stocks)
     norm = np.abs(w_eps[days] - np.einsum("dnk,dk->dn", Q[days],
                                           np.einsum("dnk,dn->dk", B[days], w_eps[days]))).sum(1)
     by_eps = np.divide((w_eps[days] * eps[days]).sum(1), norm, out=np.zeros(len(days)), where=norm > 0)
     gap = float(np.max(np.abs(by_eps - ret_a)))
+    # Both timings on days first+1..last: (a) without its first day, (b) the weights of d-1 on the return of d;
+    # turnover ||w^R_d - w^R_{d-1}||_1 in the stock space
     return dict(WR=WR, ret_paper=ret_a[1:], ret_delay=(WR[:-1] * X[days[1:]]).sum(1),
                 turnover=np.abs(np.diff(WR, axis=0)).sum(1), pnl_gap=gap, days=days[1:])
 
@@ -218,6 +243,8 @@ def perf(r):
 class FourierFFN(nn.Module):
     """Allocation FFN on the L Fourier coefficients: hidden 16-8-4, ReLU, dropout."""
     def __init__(self, n_in=None):
+        """n_in inputs (default REPL_LOOKBACK, the L coefficients); Linear, ReLU, dropout per hidden layer, then a
+        linear output."""
         super().__init__()
         layers, d = [], n_in or cfg.REPL_LOOKBACK
         for h in cfg.REPL_FFN_HIDDEN:
@@ -226,6 +253,7 @@ class FourierFFN(nn.Module):
         self.net = nn.Sequential(*layers, nn.Linear(d, 1))
 
     def forward(self, f):
+        """(B, L) Fourier coefficients -> (B,) residual weights."""
         return self.net(f).squeeze(-1)
 
 
@@ -236,6 +264,8 @@ class LastPositionEncoder(nn.Module):
     residual sums, layer norms and the time-wise FFN at that position. Identical
     to computing every position and keeping the last (self_test), and cheaper."""
     def __init__(self, d, heads, hidden, drop):
+        """d model dimension, heads attention heads of dimension d / heads, hidden units of the FFN, dropout.
+        qkv and o play the roles of torch's in_proj and out_proj, l1-l2 and n1-n2 of linear1-2 and norm1-2."""
         super().__init__()
         self.heads, self.dh = heads, d // heads
         self.qkv, self.o = nn.Linear(d, 3 * d), nn.Linear(d, d)
@@ -244,14 +274,18 @@ class LastPositionEncoder(nn.Module):
         self.drop_att, self.drop1, self.drop2, self.drop = (nn.Dropout(drop) for _ in range(4))
 
     def forward(self, y):                                  # (B, L, d) -> (B, d)
+        """The encoder output at the last position of y (B, L, d)."""
         n = y.shape[0]
         wq, wk, wv = self.qkv.weight.chunk(3)
         bq, bk, bv = self.qkv.bias.chunk(3)
+        # The query of the last position only; keys and values of all L positions, split into heads
         q = (y[:, -1] @ wq.T + bq).view(n, self.heads, self.dh)
         k = (y @ wk.T + bk).view(n, -1, self.heads, self.dh)
         v = (y @ wv.T + bv).view(n, -1, self.heads, self.dh)
+        # Scaled dot-product attention over the L positions, per head, then the heads concatenated
         att = torch.softmax(torch.einsum("bhd,blhd->bhl", q, k) / math.sqrt(self.dh), dim=-1)
         ctx = torch.einsum("bhl,blhd->bhd", self.drop_att(att), v).reshape(n, -1)
+        # Post-norm: residual sum then LayerNorm, after the attention and after the time-wise FFN
         h = self.n1(y[:, -1] + self.drop1(self.o(ctx)))
         return self.n2(h + self.drop2(self.l2(self.drop(torch.relu(self.l1(h))))))
 
@@ -261,6 +295,8 @@ class CNNTransformer(nn.Module):
     ReLU), residual connection with the input, one transformer layer, linear
     allocation from the last position (paper II.D.3, App. B.C)."""
     def __init__(self):
+        """Layers sized by cfg: REPL_CNN_FILTERS filters of size REPL_CNN_SIZE, REPL_HEADS heads, REPL_HIDDEN
+        hidden units, REPL_DROPOUT."""
         super().__init__()
         d, s = cfg.REPL_CNN_FILTERS, cfg.REPL_CNN_SIZE
         self.pad = s - 1
@@ -270,13 +306,17 @@ class CNNTransformer(nn.Module):
         self.out = nn.Linear(d, 1)
 
     def forward(self, x):                                  # (B, L) -> (B,)
+        """(B, L) cumulative residuals -> (B,) residual weights."""
         x0 = x.unsqueeze(1)
+        # Causal convolutions: s - 1 zeros on the left keep the length L and no position sees a later one
         z = torch.relu(self.n0(self.c0(nn.functional.pad(x0, (self.pad, 0)))))
         z = torch.relu(self.n1(self.c1(nn.functional.pad(z, (self.pad, 0)))))
+        # Residual connection: the input added to every channel; the transformer reads (B, L, D)
         return self.out(self.tr((z + x0).transpose(1, 2))).squeeze(-1)
 
 
 def make_model(kind):
+    """A new network of the kind: "fourier" gives FourierFFN, any other kind CNNTransformer."""
     return FourierFFN() if kind == "fourier" else CNNTransformer()
 
 
@@ -289,7 +329,9 @@ def torch_returns(model, inp, Q, B, R):
     """Daily excess returns of the stock portfolio of a model on a block of
     consecutive days (tensors: inp (n, N, F), Q and B (n, N, K), R (n, N))."""
     n, N = R.shape
+    # Every (day, stock) is one sample of the network: residual weights w (n, N)
     w = model(inp.reshape(n * N, -1)).view(n, N)
+    # Stock weights Phi' w / ||Phi' w||_1 as in stock_weights; the clamp keeps an empty day finite
     wr = w - torch.einsum("dnk,dk->dn", Q, torch.einsum("dnk,dn->dk", B, w))
     wr = wr / wr.abs().sum(1, keepdim=True).clamp_min(1e-12)
     return (wr * R).sum(1)
@@ -305,13 +347,16 @@ def train(kind, seed, arrs, first_day, spec):
     - 1, batches of spec.batch consecutive days in order, spec.epochs epochs,
     Adam, loss minus the annualised Sharpe ratio of the batch. Returns the model
     and its in-sample Sharpe ratio before and after training."""
+    # The seed fixes the initialisation and the dropout masks of this fit
     torch.manual_seed(seed)
     model = make_model(kind)
     opt = torch.optim.Adam(model.parameters(), lr=cfg.REPL_LR)
+    # Batches of spec.batch consecutive days (all stocks), built once; the last one is shorter if needed
     blocks = [_block(arrs, a, min(a + spec.batch, first_day + spec.train_days))
               for a in range(first_day, first_day + spec.train_days, spec.batch)]
 
     def in_sample():
+        """Annualised Sharpe ratio (population sd) of the training days, dropout off."""
         model.eval()
         with torch.no_grad():
             r = torch.cat([torch_returns(model, *blk) for blk in blocks]).double()
@@ -319,6 +364,7 @@ def train(kind, seed, arrs, first_day, spec):
 
     before = in_sample()
     model.train()
+    # One Adam step per batch, the batches in time order in every epoch
     for _ in range(spec.epochs):
         for blk in blocks:
             r = torch_returns(model, *blk)
@@ -338,6 +384,8 @@ def run_network(kind, s, arrs, spec, D, log=None):
     N = arrs[3].shape[1]
     w = np.full((D, N), np.nan)
     fits = []
+    # Refit i at day T = first_test + i refit: trained on days T - train_days .. T - 1 (returns known at the close
+    # of T - 1), then frozen for the weights of days T .. T + refit - 1
     for i, T in enumerate(range(spec.first_test, D, spec.refit)):
         t = time.perf_counter()
         model, before, after = train(kind, net_seed(kind, s, i), arrs, T - spec.train_days, spec)
@@ -354,6 +402,7 @@ def run_network(kind, s, arrs, spec, D, log=None):
 
 
 # ---------------------------------------------------------------- worker processes
+# The arrays of a worker process, memory-mapped by _init_worker
 _ARRS = {}
 # Temporary file names: distinct even on a case-insensitive file system (x.npy and X.npy would be one file)
 FILES = ("cnn_in", "fourier_in", "phi_q", "phi_b", "excess")
@@ -374,6 +423,8 @@ def _init_worker(paths):
 
 
 def _job(args):
+    """Worker job (kind, seed, D): one network and seed over the whole test period with the paper's Spec.
+    Returns kind, seed, w_eps (D, N), the fit records and the seconds taken."""
     kind, s, D = args
     arrs = _worker_arrays(kind)
     t = time.perf_counter()
@@ -392,6 +443,7 @@ def run_all_networks(x32, f32, Q32, B32, X32, D, log=print):
             np.save(paths[k], a)
         jobs = [(kind, s, D) for kind in ("cnn", "fourier") for s in range(cfg.REPL_SEEDS)]
         out, fits = {}, []
+        # Fresh interpreters (spawn); the results arrive in any order and are keyed by (kind, seed)
         ctx = mp.get_context("spawn")
         with ctx.Pool(cfg.REPL_WORKERS, initializer=_init_worker, initargs=(paths,)) as pool:
             for kind, s, w, f, secs in pool.imap_unordered(_job, jobs, chunksize=1):
@@ -411,9 +463,11 @@ def simulated(rng, n=40, days=900, half_life=None, noise_only=False, n_fact=3):
     if noise_only:
         X = rng.normal(0, 0.01, (days, n))
     else:
+        # AR(1) coefficient of the given half-life; the first factor loads around 1 on every stock (a market)
         b = 0.5 ** (1 / half_life)
         f = rng.normal(0, 0.01, (days, n_fact))
         L = np.column_stack([rng.normal(1, 0.3, n), rng.normal(0, 0.5, (n, n_fact - 1))])
+        # Idiosyncratic OU levels Z with stationary sd 0.03; the returns carry their daily increments
         Z = np.zeros((days, n))
         for d in range(1, days):
             Z[d] = b * Z[d - 1] + rng.normal(0, 0.03 * np.sqrt(1 - b * b), n)
@@ -452,6 +506,7 @@ def self_test(seed=0):
     torch.set_num_threads(cfg.REPL_THREADS)
     torch.use_deterministic_algorithms(True)
     rng = np.random.default_rng((cfg.REPL_SEED, seed))
+    # Smaller windows than the paper's, so that the synthetic panels of 900 days have a test period
     small = Spec(corr_days=120, beta_days=60, lookback=30, train_days=300, refit=100, batch=100, epochs=40)
     out = {}
 
@@ -459,6 +514,7 @@ def self_test(seed=0):
     d, h, hid = cfg.REPL_CNN_FILTERS, cfg.REPL_HEADS, cfg.REPL_HIDDEN
     ref = nn.TransformerEncoderLayer(d, h, hid, cfg.REPL_DROPOUT, batch_first=True).double().eval()
     mine = LastPositionEncoder(d, h, hid, cfg.REPL_DROPOUT).double().eval()
+    # torch's parameters copied into mine, so that the two layers compute the same function
     mine.qkv.weight.data, mine.qkv.bias.data = ref.self_attn.in_proj_weight.data, ref.self_attn.in_proj_bias.data
     mine.o.weight.data, mine.o.bias.data = ref.self_attn.out_proj.weight.data, ref.self_attn.out_proj.bias.data
     for a, b in ((mine.l1, ref.linear1), (mine.l2, ref.linear2), (mine.n1, ref.norm1), (mine.n2, ref.norm2)):
@@ -483,6 +539,7 @@ def self_test(seed=0):
     se = math.sqrt(YEAR / T)
     out["noise_sharpe"] = {str(k): round(v, 2) for k, v in sh.items()}
     out["noise_two_se"] = round(2 * se, 2)
+    # Two i.i.d. standard errors, sqrt(252 / T) sqrt(1 + SR^2 / 2) with SR annualised (wider than with the daily SR)
     out["noise_ok"] = all(abs(v) <= 2 * se * math.sqrt(1 + v * v / 2) for k, v in sh.items() if k != "ou")
 
     # (1) no look-ahead on 40 real stocks: weights decided at the close of t (for day t + 1)
@@ -494,6 +551,7 @@ def self_test(seed=0):
     gap, ok = 0.0, True
     for leak in (0, 1):
         res = []
+        # Two panels equal up to day t: the real returns, and the same followed by 30 days of noise
         for Xv in (X[:t + 1 + 30].copy(), np.concatenate([X[:t + 1], rng.normal(0, 0.02, (30, 40))])):
             Q, B, eps = residual_pass(Xv, one)
             x = signal_inputs(eps, one)
@@ -506,6 +564,7 @@ def self_test(seed=0):
             res.append(dict(ou=w_ou, net=stock_weights(w_net[None], Q[day][None], B[day][None])[0],
                             ou_stock=stock_weights(w_ou[None], Q[day][None], B[day][None])[0]))
         a, b = res
+        # Largest gap between the two panels, relative to the largest weight: network and OU stock weights
         g = max(float(np.max(np.abs(a[k] - b[k])) / max(np.max(np.abs(a[k])), 1e-300)) for k in ("net", "ou_stock"))
         if leak == 0:
             gap, ok = g, bool(np.array_equal(a["ou"], b["ou"]) and g < 1e-9)
@@ -519,6 +578,8 @@ def self_test(seed=0):
 
 # ---------------------------------------------------------------- trial
 def _trial_job(args):
+    """Worker job of the trial (kind, steps): `steps` Adam steps of a new network on the first batch of the first
+    training window. Returns kind and the seconds per step."""
     kind, steps = args
     arrs = _worker_arrays(kind)
     spec = Spec()
@@ -564,6 +625,7 @@ def trial():
                 step[kind] = max(s for _, s in times)
     finally:
         shutil.rmtree(tmp, ignore_errors=True)
+    # Each worker runs one CNN and one Fourier job: refits x epochs x batches steps each, at the slowest step time
     steps = spec.epochs * math.ceil(spec.train_days / spec.batch)
     per_worker = n_refit * steps * (step["cnn"] + step["fourier"])
     print(f"stage 1: {D} days {dates[0].date()} to {dates[-1].date()} ({holidays} holidays dropped); first test day "
@@ -576,7 +638,10 @@ def trial():
 
 # ---------------------------------------------------------------- the whole experiment
 def main():
+    """The whole stage 1: residuals and inputs, OU and the 6 network jobs, both timings on the common test days,
+    rules R1-R2, Ledoit-Wolf tests, predictions; writes results/exp33_* and the Repl macros."""
     t_start = time.perf_counter()
+    # Fixed threads and deterministic algorithms: two runs give identical numbers
     torch.set_num_threads(cfg.REPL_THREADS)
     torch.use_deterministic_algorithms(True)
     numbers, log, spec = Numbers(), print, Spec()
@@ -594,6 +659,7 @@ def main():
     log(f"residuals and inputs: {t_res / 60:.1f} min", flush=True)
 
     t = time.perf_counter()
+    # OU needs no training: its weights from the input of each test day; the networks run in float32
     w_ou = np.full((D, N), np.nan)
     w_ou[T0:] = ou_weights(x[T0:])
     W = {("ou", 0): w_ou}
@@ -607,6 +673,8 @@ def main():
     days = ev[("ou", 0)]["days"]
     years = dates[days].year
     rows, yrows, daily = [], [], []
+    # One row per model, timing and seed (OU: seed "-"); the turnover is that of the weights, the same in both
+    # timings; break-even in bp per side = mean daily return / mean daily turnover * 1e4
     for (kind, s), e in sorted(ev.items()):
         turn = float(e["turnover"].mean())
         for tm in TIMINGS:
@@ -627,10 +695,12 @@ def main():
     ymean["seed"] = "mean"
     S = pd.concat([S, mean], ignore_index=True)
     Y = pd.concat([Y, ymean], ignore_index=True)
+    # The paper's Table I next to ours
     for col, i in (("paper_sharpe", 0), ("paper_mu", 1), ("paper_sigma", 2)):
         S[col] = S.model.map({k: v[i] for k, v in cfg.REPL_PAPER.items()})
 
     def stat(kind, tm, col="sharpe"):
+        """A column of the summary for a model and timing: the mean over the seeds for a network, OU's row."""
         r = S[(S.model == kind) & (S.timing == tm) & (S.seed == ("mean" if kind in NETS else "-"))]
         return float(r[col].iloc[0])
 
@@ -641,9 +711,11 @@ def main():
     lw = [dict(part="lw", item=f"cnn_seed{s + 1}_vs_ou",
                **{k: v for k, v in EXP32.lw_sharpe_test(ev[("cnn", s)]["ret_paper"], ev[("ou", 0)]["ret_paper"]).items()})
           for s in range(cfg.REPL_SEEDS)]
+    # The test gives the daily difference of the Sharpe ratios and its se: annualised here
     for r in lw:
         r["diff"] *= math.sqrt(YEAR)
         r["se"] *= math.sqrt(YEAR)
+    # Share of the gross mean return lost with one more day of delay; our Sharpe over the paper's
     cut = {k: 1 - stat(k, "delay", "mu") / stat(k, "paper", "mu") for k in MODELS}
     ratio = {k: stat(k, "paper") / cfg.REPL_PAPER[k][0] for k in MODELS}
     preds = [
@@ -715,6 +787,7 @@ def main():
     numbers.set("repl_r_one_diff", r1_diff, 2).set("repl_r_one", "holds" if r1 else "fails")
     numbers.set("repl_r_two", "holds" if r2 else "fails")
     numbers.write()
+    # md5 of the CSVs: two full runs must print the same
     md5 = hashlib.md5(b"".join((cfg.RESULTS / f).read_bytes() for f in
                                ("exp33_summary.csv", "exp33_years.csv", "exp33_rules.csv", "exp33_fits.csv"))).hexdigest()
     log(f"\nCSV md5 {md5}")

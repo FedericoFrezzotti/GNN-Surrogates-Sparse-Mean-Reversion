@@ -60,6 +60,7 @@ from src.reporting import Numbers, p_value, use_thesis_style, save_figure, ACCEN
 
 # Import a sibling experiment script by its path (experiments/ is not a package)
 def _load(name):
+    """Execute experiments/<name>.py as a module and return it."""
     path = pathlib.Path(__file__).with_name(f"{name}.py")
     spec = importlib.util.spec_from_file_location(name, path)
     mod = importlib.util.module_from_spec(spec)
@@ -73,16 +74,24 @@ EXP10 = EXP30.EXP10                          # quintiles: the relevance grades o
 # ---------------------------------------------------------------- parameters of exp38
 # Kept here, not in config.py: for this experiment the author asked that no existing file be changed.
 SEED38 = cfg.SEED + 33                       # 106, the first free stream after exp36's SEED + 32
+# Basket size K (10 primary, 5 and 15 secondary), the two objectives, the budgets B in exact evaluations (each
+# budget a separate run; the anytime curves and the evaluations to the hit come from the B_MAX runs)
 K_MAIN = 10
 K_SECONDARY = (5, 15)
 OBJS = ("nu", "spread")
 BUDGETS = (1000, 4000, 16000)
 B_MAX = BUDGETS[-1]
+# exp30's steps: decision day t = T_IN + (s - 1) T_OUT, estimation window the T_IN days before t, out-of-sample
+# window the T_OUT days from t; training steps 1-20, step 21 a buffer (the windows overlap), test steps 22-41
 TRAIN_STEPS = tuple(range(cfg.AMORT_TRAIN_STEPS[0], cfg.AMORT_TRAIN_STEPS[1] + 1))   # exp30's 1-20
 FIT_STEPS = TRAIN_STEPS[:-4]                 # 1-16: models of the tuning
 VAL_STEPS = TRAIN_STEPS[-4:]                 # 17-20: the internal validation
 TEST_STEPS = tuple(range(cfg.AMORT_TEST_STEPS[0], cfg.AMORT_TEST_STEPS[1] + 1))      # exp30's 22-41
+# Seeds per (window, method, configuration, budget): 5 on the test, 3 in the tuning
 SEEDS_TEST, SEEDS_TUNE = 5, 3
+# Normalised regret r = (f - f*) / (f_med - f*): f* the best known of the window (the long SA, every run on it and,
+# on a training window, its records), f_med the median of MEDIAN_RANDOM random supports; 0 at the best known, 1 at
+# the median random support
 HIT = 0.01                                   # "hit": normalised regret <= 1%
 LONG_RESTARTS, LONG_BUDGET, LONG_CHI0 = 5, 200_000, 0.3   # the long SA of the best known
 MEDIAN_RANDOM = 1000                         # random supports of the regret's median
@@ -91,25 +100,34 @@ GRID_PHI_WARM = (0.0, 0.01, 0.1, 0.4)        # method 5: 0 = no greedy, the prev
 GRID_CHI0 = (0.05, 0.3, 0.8)                 # Ben-Ameur's target acceptance of the worse moves
 GRID_M = (4, 16, 64)                         # proposals per evaluation of the filtered methods
 GRID_KEEP = (30, 60, 120)                    # method 9: assets kept
+# The two variants of each filter, chosen at the model level on validation: d of the analytical filter, the
+# loss of LightGBM, k of the GraphSAGE graph
 FILTER_VARIANTS = {"filter_an": (2, 3), "filter_lgbm": ("lambdarank", "regression"), "filter_sage": (10, 30)}
 REC_SA_MOVES, REC_EVERY, REC_GROUP = 4000, 25, 32   # training records: SA moves, a group every 25, of 32 swaps
 TOP_SUPPORTS = 1000                          # method 9's label: the best 1000 distinct supports
+# Method 7's LightGBM: fixed parameters, no tuning
 LGBM_FILTER = dict(num_leaves=31, learning_rate=0.05, min_child_samples=100, feature_fraction=0.8,
                    bagging_fraction=0.8, bagging_freq=1, lambda_l2=1.0, seed=SEED38, deterministic=True,
                    force_col_wise=True, num_threads=8, verbose=-1)
 LGBM_FILTER_ROUNDS = cfg.LGBM_ROUNDS         # 300, as exp10
 GNN_BATCH = 16384                            # records per gradient step
 TORCH_THREADS = 8
+# Evaluation counts of the anytime curves: about 60 integers log-spaced from 1 to B_MAX
 GRID_LOG = np.unique(np.round(np.logspace(0, np.log10(B_MAX), 60)).astype(int))   # anytime curves
+# Worker processes of the pool (the results do not depend on their number)
 WORKERS = 14
+# Planted control: N assets, half-life of the planted basket (days), universes, seeds per universe
 PLANTED_N, PLANTED_HALF_LIFE, PLANTED_UNIVERSES = 30, 0.5, 5
 PLANTED_SEEDS = 5
+# The 12 methods in exp38's numbering (CODE: 1-12, part of the seeds); CLASSICAL: the candidates for S1's competitor;
+# LEARNED: the two filters of S1 and S2; GNN_ARCH: the layers of each GNN filter
 METHODS = ("random", "sa_random", "greedy_sa", "sa_elm", "warm", "filter_an", "filter_lgbm", "filter_sage", "presel",
            "filter_gcn", "filter_gat", "filter_perm")
 CODE = {m: i + 1 for i, m in enumerate(METHODS)}
 CLASSICAL = ("greedy_sa", "sa_elm", "warm", "filter_an")    # S1's competitors
 LEARNED = ("filter_lgbm", "filter_sage")
 GNN_ARCH = {"filter_sage": "sage", "filter_gcn": "gcn", "filter_gat": "gat", "filter_perm": "sage"}
+# Letters-only names of the methods and budgets in the macros
 TAGS = {"random": "random", "sa_random": "sarandom", "greedy_sa": "greedysa", "sa_elm": "saelm", "warm": "warm",
         "filter_an": "analytic", "filter_lgbm": "lgbm", "filter_sage": "sage", "presel": "presel",
         "filter_gcn": "gcn", "filter_gat": "gat", "filter_perm": "perm"}
@@ -119,40 +137,50 @@ S_LONG, S_MEDIAN, S_RECORDS, S_TUNE, S_TEST, S_ELM, S_GNN, S_PERM, S_PLANTED, S_
 
 
 def seed(*parts):
+    """The entropy of a random stream, [SEED38, *parts] for np.random.default_rng: a stream is named by its codes
+    (stream, window, objective, ...), so it does not depend on the order of the loops or on the workers."""
     return [SEED38, *(int(x) for x in parts)]
 
 
 def kcode(key):
+    """Integer code of a window in the seeds: the step s of ("spx", s), 1000 + i for a simulated universe i."""
     return key[1] if key[0] == "spx" else 1000 + key[1]
 
 
 def tstep(s):
+    """Decision day of exp30's step s, a row index of the price panel: t = T_IN + (s - 1) T_OUT."""
     return cfg.T_IN + (s - 1) * cfg.T_OUT
 
 
 def windows(X, s):
+    """Step s's estimation window (the T_IN rows before the decision day) and out-of-sample window (the T_OUT
+    rows from it) of the (T, N) panel X."""
     t = tstep(s)
     return X[t - cfg.T_IN:t], X[t:t + cfg.T_OUT]
 
 
 def out_dir(tag):
+    """Directory of the CSVs of a tag (created): results/ for main, results/exp38_<tag>/ otherwise."""
     d = cfg.RESULTS if tag == "main" else cfg.RESULTS / f"exp38_{tag}"
     d.mkdir(parents=True, exist_ok=True)
     return d
 
 
 def cache_dir(tag):
+    """Directory of the cached stages of a tag (created): results/exp38_cache/<tag>/."""
     d = cfg.RESULTS / "exp38_cache" / tag
     d.mkdir(parents=True, exist_ok=True)
     return d
 
 
 def save(tag, name, obj):
+    """Pickle obj as <name>.pkl in the tag's cache."""
     with open(cache_dir(tag) / f"{name}.pkl", "wb") as fh:
         pickle.dump(obj, fh, protocol=pickle.HIGHEST_PROTOCOL)
 
 
 def load(tag, name):
+    """The object cached as <name>.pkl in the tag's cache."""
     with open(cache_dir(tag) / f"{name}.pkl", "rb") as fh:
         return pickle.load(fh)
 
@@ -161,11 +189,13 @@ def load(tag, name):
 def pool_run(tasks, shared, workers, log, label):
     """Run the tasks on `workers` processes (single-threaded BLAS); results in
     the order of the tasks, so nothing depends on the scheduling."""
+    # One BLAS thread per worker: set in the environment the workers inherit, restored at the end
     env = {"OMP_NUM_THREADS": "1", "MKL_NUM_THREADS": "1", "OPENBLAS_NUM_THREADS": "1"}
     old = {k: os.environ.get(k) for k in env}
     os.environ.update(env)
     t0, out = time.perf_counter(), {}
     try:
+        # shared (the payload: node features, models, embeddings, orders, simulated windows) is sent once per worker
         with ProcessPoolExecutor(workers, initializer=gs.worker_init, initargs=(shared,)) as ex:
             futs = {ex.submit(gs.run_task, t): t["id"] for t in tasks}
             step = max(1, len(tasks) // 10)
@@ -194,6 +224,8 @@ def reference_tasks(keys, K, top, label=""):
     """The long SA (LONG_RESTARTS restarts of LONG_BUDGET evaluations, the first
     from the full greedy, the others from random supports) and the median of
     MEDIAN_RANDOM random supports, per window and objective."""
+    # Streams S_LONG (window, objective, K, restart) and S_MEDIAN (window, objective, K); top: keep the best `top`
+    # distinct supports seen (the label of method 9), None on the windows that need no label
     tasks = []
     for key in keys:
         for o, obj in enumerate(OBJS):
@@ -217,6 +249,7 @@ def collect_references(tasks, res):
             d["long"].append(dict(f=r["f"], support=r["support"], evals=r["evals"], seconds=r["seconds"]))
             if "top" in r:
                 d["tops"].append(r["top"])
+    # The best of the restarts (the first in their order if tied)
     for d in ref.values():
         i = int(np.argmin([x["f"] for x in d["long"]]))
         d["long_f"], d["long_s"] = d["long"][i]["f"], d["long"][i]["support"]
@@ -231,6 +264,7 @@ def merge_tops(tops, size):
             k = tuple(s.tolist())
             if k not in seen or f < seen[k]:
                 seen[k] = f
+    # By value, ties by the support itself: a deterministic order
     items = sorted(seen.items(), key=lambda x: (x[1], x[0]))[:size]
     return np.array([k for k, _ in items], dtype=np.int64), np.array([f for _, f in items])
 
@@ -240,6 +274,8 @@ def stack_records(rec, steps, obj):
     """The records of the given steps for one objective as one table, groups
     renumbered so that they stay contiguous."""
     X, gain, grp, date, j_in, j_out, sup, gdate = [], [], [], [], [], [], [], []
+    # Per move: features X, gain, group, date, asset in, asset out (-1 for an addition); per group: the support of
+    # its state (sup, padded with -1 to one width) and its date (gdate); the group ids offset by the groups before
     off = 0
     for s in steps:
         r = rec[(("spx", s), obj)]
@@ -258,6 +294,7 @@ def subset(R, dates, perm_rng=None):
     gains are permuted within each date (the permutation control)."""
     keep = np.isin(R["date"], dates)
     gkeep = np.isin(R["gdate"], dates)
+    # new[g]: the id of group g among the groups kept
     new = np.cumsum(gkeep) - 1
     out = dict(X=R["X"][keep], gain=R["gain"][keep].copy(), group=new[R["group"][keep]], date=R["date"][keep],
                j_in=R["j_in"][keep], j_out=R["j_out"][keep], sup=R["sup"][gkeep], gdate=R["gdate"][gkeep])
@@ -269,6 +306,7 @@ def subset(R, dates, perm_rng=None):
 
 
 def group_sizes(group):
+    """Lengths of the runs of equal consecutive ids of `group` (the groups are contiguous), in order."""
     return np.diff(np.flatnonzero(np.r_[True, group[1:] != group[:-1], True]))
 
 
@@ -276,6 +314,7 @@ def group_spearman(score, gain, group, min_size=5):
     """Mean within-group Spearman between a filter's score and the realised gain
     (groups of at least min_size moves proposed at the same state): the model-level
     metric that picks each filter's variant."""
+    # Rows a..b-1 of each contiguous group; a group where the gain or the score is constant has no Spearman
     starts = np.flatnonzero(np.r_[True, group[1:] != group[:-1]])
     ends = np.r_[starts[1:], len(group)]
     rho = []
@@ -303,6 +342,7 @@ def elm_data(refs, rec, steps, obj, K):
     """exp24's ELM inputs (greedy value, N, K) and target (greedy 'far': its regret
     against the best known above HIT), one row per training date."""
     X, y = [], []
+    # The full greedy of each training window's records: its value, N = 345, K; far = normalised regret above HIT
     for s in steps:
         r, d = rec[(("spx", s), obj)], refs[(("spx", s), obj, K)]
         f_star, med = d["f_star"], d["median"]
@@ -325,6 +365,7 @@ _GNN = {}
 
 def gnn_classes():
     """MoveGNN and the masked GAT, built once (exp18's layers imported)."""
+    # torch is imported here, in the main process only; the classes are cached in _GNN
     if _GNN:
         return _GNN
     import torch
@@ -337,6 +378,8 @@ def gnn_classes():
         """exp18's edge-feature attention restricted to the graph's edges (and the node itself)."""
 
         def forward(self, H, b):
+            """H (B, N, d) -> (B, N, heads x dh): per head, attention logits a_src.Wh_i + a_dst.Wh_j + We(edge_ij),
+            leaky ReLU, -inf off the graph (b["mask"]), softmax over the neighbours j."""
             B, N, _ = H.shape
             Wh = self.W(H).view(B, N, self.h, self.dh)
             e = ((Wh * self.a_src).sum(-1)[:, :, None, :] + (Wh * self.a_dst).sum(-1)[:, None, :, :]
@@ -350,6 +393,8 @@ def gnn_classes():
         masked GAT; move score = MLP([h_in, h_out, mean of h over S_m, scalars])."""
 
         def __init__(self, arch, d_node, n_scalar):
+            """arch "gcn", "sage" or "gat"; d_node node inputs (18); n_scalar move features (N_FEATURES).
+            cfg.GNN_PARAMS: layers, hidden units, heads, dropout."""
             super().__init__()
             h, self.arch = P["hidden"], arch
             dims = [d_node] + [h] * P["layers"]
@@ -359,12 +404,17 @@ def gnn_classes():
             self.head = nn.Sequential(nn.Linear(3 * h + n_scalar, h), nn.ReLU(), nn.Dropout(P["dropout"]), nn.Linear(h, 1))
 
         def embed(self, b):
+            """(N, hidden) node embeddings of one window (b holds a batch of one graph): each layer, ReLU (ELU
+            for the GAT), dropout."""
             H = b["nodes"]
             for layer in self.layers:
                 H = self.drop(F.elu(layer(H, b)) if self.arch == "gat" else F.relu(layer(H, b)))
             return H[0]
 
         def score(self, H, j_in, j_out, hsum, k, X):
+            """Score of each move: the head on [h of the asset in, h of the asset out (0 for an addition, j_out = -1),
+            mean of h over the support without the asset out, the move's scalars X]; hsum, k: the sum of h over
+            each move's support and its size."""
             swap = (j_out >= 0).float()
             h_out = H[j_out.clamp(min=0)] * swap[:, None]
             pool = (hsum - h_out) / (k - swap)[:, None]
@@ -377,6 +427,7 @@ def gnn_classes():
 def knn_graph(absC, k):
     """Each asset joined to its k neighbours by |correlation| of the daily returns,
     symmetrised (an edge if either end chose it); weights |corr|."""
+    # The node itself excluded (-inf on the diagonal); stable sort, so ties go to the lower index
     A = absC.copy()
     np.fill_diagonal(A, -np.inf)
     nb = np.argsort(-A, axis=1, kind="stable")[:, :k]
@@ -396,6 +447,7 @@ def graph_batch(F18, absC, Cr, k, stats):
     Wl = W + np.eye(n)
     d = 1 / np.sqrt(Wl.sum(-1))
     rs = W.sum(-1, keepdims=True)
+    # float32 tensors with a batch axis of one (and a relation axis for gcn and sage); node inputs standardised
     t = lambda x: torch.tensor(x, dtype=torch.float32)
     return dict(nodes=t((F18 - stats["n_mu"]) / stats["n_sd"])[None],
                 gcn=t(d[:, None] * Wl * d[None, :])[None, None],
@@ -413,17 +465,21 @@ def gnn_data(R, nodes, ctxs, k, stats, loss):
         i = np.flatnonzero(R["date"] == d)
         key = ("spx", int(d))
         c = ctxs[key]
+        # Standardised scalars (missing values to 0), the date's groups renumbered from 0 (loc) and their supports
         X = np.nan_to_num((R["X"][i] - stats["x_mu"]) / stats["x_sd"])
         g = R["group"][i]
         gi = np.flatnonzero(R["gdate"] == d)
         sup = R["sup"][gi]
         loc = g - gi[0]
         y = R["gain"][i]
+        # The padding of the supports (-1) points to row N, a zero row appended to the embeddings, so it adds
+        # nothing to the sums of h; k = the true size of each support
         item = dict(b=graph_batch(nodes[key], c.absCr, c.Cr, k, stats), X=torch.tensor(X, dtype=torch.float32),
                     j_in=torch.tensor(R["j_in"][i]), j_out=torch.tensor(R["j_out"][i]), grp=torch.tensor(loc),
                     sup=torch.tensor(np.where(sup >= 0, sup, len(c.Gd))), k=torch.tensor((sup >= 0).sum(1), dtype=torch.float32),
                     y=torch.tensor((y - stats["y_mu"]) / stats["y_sd"], dtype=torch.float32))
         if loss == "lambdarank":
+            # ListNet's targets: the relevance grades of lambdarank (quintile of the gain within its group, exp10)
             sizes = group_sizes(loc)
             starts = np.r_[0, np.cumsum(sizes)[:-1]]
             rel = EXP10.quintiles(y, sizes).astype(float)
@@ -438,6 +494,7 @@ def gnn_data(R, nodes, ctxs, k, stats, loss):
             if cur:
                 chunks.append(cur)
             item["rank_chunks"] = []
+            # One chunk: (rows of the moves (groups, L), mask of the real entries, relevance grades), padding at 0
             for ch in chunks:
                 L = max(n for _, n in ch)
                 idx = np.full((len(ch), L), -1)
@@ -453,6 +510,7 @@ def gnn_data(R, nodes, ctxs, k, stats, loss):
 def gnn_loss(model, item, loss, rng=None):
     """Mean loss over the batches of one date (one gradient step each if rng is given)."""
     torch = gnn_classes()["torch"]
+    # Batches: regression, GNN_BATCH moves (shuffled when training); ListNet, the chunks of groups (in shuffled order)
     if loss == "regression":
         n = len(item["y"])
         order = rng.permutation(n) if rng is not None else np.arange(n)
@@ -462,6 +520,7 @@ def gnn_loss(model, item, loss, rng=None):
         if rng is not None:
             batches = [batches[i] for i in rng.permutation(len(batches))]
     losses = []
+    # The embeddings are recomputed for every batch: each batch is one gradient step through the whole graph
     for bi in batches:
         H = model.embed(item["b"])
         hsum = torch.cat([H, torch.zeros(1, H.shape[1])])[item["sup"]].sum(1)
@@ -480,6 +539,7 @@ def gnn_loss(model, item, loss, rng=None):
             target = torch.softmax(rel.masked_fill(~mask, float("-inf")), dim=1)
             logp = torch.log_softmax(sc, dim=1).masked_fill(~mask, 0.0)
             L = -(target * logp).sum(1).mean()
+        # Training if rng is given; otherwise the loss is only evaluated (validation)
         if rng is not None:
             model.opt.zero_grad()
             L.backward()
@@ -493,6 +553,7 @@ def fit_gnn(arch, data_fit, data_val, loss, sd, epochs=None, log=print):
     (patience) unless a fixed number of epochs is given; the best state restored."""
     G = gnn_classes()
     torch, P = G["torch"], cfg.GNN_PARAMS
+    # sd seeds torch (initialisation, dropout) and the order of the dates and batches in each epoch
     torch.manual_seed(sd)
     rng = np.random.default_rng(sd)
     any_item = next(iter(data_fit.values()))
@@ -504,6 +565,7 @@ def fit_gnn(arch, data_fit, data_val, loss, sd, epochs=None, log=print):
         model.train()
         for d in rng.permutation(sorted(data_fit)):
             gnn_loss(model, data_fit[int(d)], loss, rng)
+        # A fixed number of epochs (the final refit): no validation, the last state kept
         if epochs is not None:
             continue
         model.eval()
@@ -564,9 +626,11 @@ def train_gnn(arch, R_all, nodes, ctxs, k, loss, stage_seed, log, perm=False):
     torch = gnn_classes()["torch"]
     torch.set_num_threads(TORCH_THREADS)
     torch.use_deterministic_algorithms(True)
+    # The permutation control: the gains permuted within each date (stream S_PERM), on the fit and validation sets
     prng = np.random.default_rng(seed(S_PERM, stage_seed)) if perm else None
     R_fit = subset(R_all, FIT_STEPS, prng)
     R_val = subset(R_all, VAL_STEPS, prng)
+    # Standardisation from the fitting dates only; the torch seed drawn from the stream S_GNN (stage_seed, 1)
     stats = gnn_stats(R_fit, nodes, FIT_STEPS)
     t0 = time.perf_counter()
     m1, lg1 = fit_gnn(arch, gnn_data(R_fit, nodes, ctxs, k, stats, loss), gnn_data(R_val, nodes, ctxs, k, stats, loss),
@@ -576,6 +640,9 @@ def train_gnn(arch, R_all, nodes, ctxs, k, loss, stage_seed, log, perm=False):
 
 
 def refit_gnn(arch, R_all, nodes, ctxs, k, loss, epochs, stage_seed, perm=False):
+    """The final GNN: refitted on every training step (TRAIN_STEPS) for a fixed number of epochs (train_gnn's best
+    epoch), standardisation from those steps, torch seed from the stream S_GNN (stage_seed, 2); perm as train_gnn.
+    Returns the model, its standardisation and its seconds."""
     torch = gnn_classes()["torch"]
     torch.set_num_threads(TORCH_THREADS)
     prng = np.random.default_rng(seed(S_PERM, stage_seed)) if perm else None
@@ -598,6 +665,7 @@ def specs(method, obj, budget, chi_star, models):
         return [(f"chi{x}", dict(method=method, phi=0.0, chi0=x)) for x in GRID_CHI0]
     if method == "greedy_sa":
         return [(f"phi{p}_chi{x}", dict(method=method, phi=p, chi0=x)) for p in GRID_PHI for x in GRID_CHI0]
+    # Methods 4-12: the chi0 chosen for method 3 at the same objective and budget
     chi = chi_star[(obj, budget)]
     if method == "sa_elm":
         return [(f"phi{p}", dict(method=method, phi=p, chi0=chi, elm=("elm", obj, stage))) for p in GRID_PHI]
@@ -606,6 +674,7 @@ def specs(method, obj, budget, chi_star, models):
     if method == "presel":
         return [(f"keep{P}_phi{p}", dict(method=method, phi=p, chi0=chi, keep=P, ranker=("ranker", obj, stage)))
                 for P in GRID_KEEP for p in GRID_PHI]
+    # The filter: the analytical one with the d chosen, or the key of the stage's model in the worker payload
     filt = {"filter_an": ("an", models["an_d"][obj]),
             "filter_lgbm": ("lgbm", ("lgbm", obj, stage)),
             "filter_sage": ("gnn", ("sage", obj, stage)), "filter_gcn": ("gnn", ("gcn", obj, stage)),
@@ -617,17 +686,22 @@ def run_tasks(stage, keys, methods, budgets, n_seeds, K, chi_star, models, strea
     """Tasks for the pool: one per (window, objective, method, cfg) with every
     budget and seed; method 5 as chains over consecutive windows. chosen: the
     cfg per (method, objective, budget) (else every cfg of the grid)."""
+    # Seeds: default_rng([SEED38, stream, window, objective, K, method code, budget index, seed index]); they do not
+    # depend on the configuration, so every configuration of a method sees the same random streams
     tasks = []
     for o, obj in enumerate(OBJS):
         for method in methods:
             for b_i, budget in enumerate(budgets):
                 cfgs = specs(method, obj, budget, chi_star, models)
                 if chosen is not None:
+                    # GCN, GAT and the permutation control take GraphSAGE's chosen configuration
                     src = "filter_sage" if method in ("filter_gcn", "filter_gat", "filter_perm") else method
                     want = chosen[(src, obj, budget)]
                     cfgs = [(c_id, sp) for c_id, sp in cfgs if c_id == want]
                 for c_i, (c_id, sp) in enumerate(cfgs):
                     for sd_i in range(n_seeds):
+                        # Method 5: one task per (cfg, budget, seed), a chain over chain_steps, each step started
+                        # from the previous step's best support and run with its own seed
                         if method == "warm":
                             tasks.append(dict(
                                 id=(stage, "chain", obj, K, method, c_id, budget, sd_i), kind="chain", key=None,
@@ -645,6 +719,7 @@ def run_tasks(stage, keys, methods, budgets, n_seeds, K, chi_star, models, strea
 
 def merge_run_tasks(tasks):
     """Joins the single runs of one (window, objective, method, cfg) into one task."""
+    # id[:6] = (stage, key, obj, K, method, cfg): every budget and seed of one cell in one task, in their order
     out, idx = [], {}
     for t in tasks:
         if t["kind"] != "runs":
@@ -662,6 +737,7 @@ def merge_run_tasks(tasks):
 def longest_first(tasks):
     """Chains, then the filtered methods, then the rest (a stable sort): the slowest tasks start first."""
     def rank(t):
+        """0 for a chain, 1 for a filtered method, 2 for the rest."""
         m = t["meta"]["method"] if t["kind"] == "chain" else t["metas"][0]["method"]
         return 0 if t["kind"] == "chain" else (1 if m.startswith("filter_") else 2)
     return sorted(tasks, key=rank)
@@ -672,6 +748,7 @@ def run_rows(tasks, res, keep_first=None):
     rows, events = [], []
     for t, r in zip(tasks, res):
         if t["kind"] == "chain":
+            # keep_first: the steps of a chain before it (its cold start) are not scored
             for x in r["runs"]:
                 if keep_first is not None and x["step"] < keep_first:
                     continue
@@ -694,6 +771,7 @@ def score_runs(rows, events, refs):
     (censored at the budget), the anytime regret on GRID_LOG."""
     budget_max = B_MAX
     D = pd.DataFrame(rows)
+    # f* of each (window, objective, K): every run given here, the long SA and, on a training window, the records
     fstar = {}
     for (key, obj, K), g in D.groupby(["key", "obj", "K"], sort=False):
         d = refs[(key, obj, K)]
@@ -701,6 +779,7 @@ def score_runs(rows, events, refs):
     D["f_star"] = [fstar[(k, o, K)] for k, o, K in zip(D.key, D.obj, D.K)]
     D["median"] = [refs[(k, o, K)]["median"] for k, o, K in zip(D.key, D.obj, D.K)]
     D["regret"] = (D.f - D.f_star) / (D["median"] - D.f_star)
+    # The hit: the first improvement event (evaluation index, best value so far, seconds) with r <= HIT
     thr = D.f_star + HIT * (D["median"] - D.f_star)
     e_hit, s_hit, grid = [], [], []
     for ev, t, B, f in zip(events, thr, D.budget, D.f_star):
@@ -714,6 +793,7 @@ def score_runs(rows, events, refs):
         else:
             grid.append(None)
     D["evals_hit"], D["seconds_hit"] = e_hit, s_hit
+    # A run never hit counts its budget (evaluations) and its whole time (seconds)
     D["hit"] = np.isfinite(D.evals_hit)
     D["evals_hit_c"] = np.where(D.hit, D.evals_hit, D.budget)          # censored at the budget
     D["seconds_hit_c"] = np.where(D.hit, D.seconds_hit, D.seconds)
@@ -727,10 +807,12 @@ def choose_configs(D):
     regret, then the first in the grid."""
     chosen, table = {}, []
     for (method, obj, budget), g in D.groupby(["method", "obj", "budget"], sort=False):
+        # The configurations in the order of the grid (grid_pos breaks the last ties)
         order = list(dict.fromkeys(g.cfg))
         rows = []
         for i, c_id in enumerate(order):
             h = g[g.cfg == c_id]
+            # Per window the median over seeds of the censored evaluations to the hit, then the median over windows
             med_hit = h.groupby("key").evals_hit_c.median().median()
             rows.append(dict(method=method, obj=obj, budget=budget, cfg=c_id, grid_pos=i, regret=h.regret.mean(),
                              evals_hit=med_hit, hit_share=h.hit.mean()))
@@ -754,6 +836,7 @@ def per_date(D, method, obj, budget, col, how="median"):
 
 def only_chosen(D, chosen):
     """The runs of the chosen configuration of each (method, objective, budget)."""
+    # GCN, GAT and the permutation control are run at GraphSAGE's chosen configuration
     keep = [chosen.get(("filter_sage" if m in ("filter_gcn", "filter_gat", "filter_perm") else m, o, b)) == c
             for m, o, b, c in zip(D.method, D.obj, D.budget, D.cfg)]
     return D[np.array(keep, dtype=bool)]
@@ -770,17 +853,23 @@ def best_classical(D, chosen):
             e = per_date(D, m, obj, B_MAX, "evals_hit_c").median()
             r = D[(D.method == m) & (D.obj == obj) & (D.budget == B_MAX)].regret.mean()
             rows.append((e, r, CLASSICAL.index(m), m))
+        # Sorted by evaluations to the hit, then mean regret, then the order of CLASSICAL
         out[obj] = sorted(rows)[0][3]
     return out
 
 
 # ---------------------------------------------------------------- stage: training dates
 def stage_train(tag, workers, log=print):
+    """The training stage, steps 1-20 only (no test window is touched): references (long SA, median of random
+    supports) and training records; the tuning models fitted on 1-16 and the filter variants chosen on 17-20;
+    the tuning of every method's configuration on 17-20; the final models on 1-20. Caches train and final_models,
+    writes exp38_tuning.csv and exp38_tuning_runs.csv; returns the cached dict."""
     t_all = time.perf_counter()
     X = load_prices().values
     K = K_MAIN
     keys = [("spx", s) for s in TRAIN_STEPS]
     nodes, t_node, ctxs = {}, {}, {}
+    # Per window: exp30's 18 node features; the context of the move features takes the 9 percentile ranks (9-17)
     for key in keys:
         S_in, _ = windows(X, key[1])
         nodes[key], t_node[key] = node_table(S_in)
@@ -789,23 +878,29 @@ def stage_train(tag, workers, log=print):
     sp = local_nu_check()
     log(f"  local nu vs part one's nu (N = {cfg.N_ASSETS}, K = {cfg.K}, exp04's universe 1, steps 1-20, "
         f"{LOCAL_CHECK_N} random supports each): Spearman median {np.median(sp):+.3f} [{np.min(sp):+.3f}, {np.max(sp):+.3f}]")
+    # The workers' payload: node features per window, then the stage's models, embeddings and pre-selection orders
     shared = dict(node={k: v[:, 9:] for k, v in nodes.items()}, models={}, emb={}, order={}, sim={})
 
     # ---- references and records on the training windows
     log(f"\n=================== references and training records, steps {TRAIN_STEPS[0]}-{TRAIN_STEPS[-1]}", flush=True)
     rtasks = reference_tasks(keys, K, TOP_SUPPORTS)
+    # Records (gs.record_runs): per window and objective a full greedy and two classical SA runs, whose evaluated
+    # moves (features, gain) train the learned filters; stream S_RECORDS (step, objective)
     ctasks = [dict(id=("records", key, obj), kind="records", key=key, obj=obj, K=K, chi0=LONG_CHI0, sa_moves=REC_SA_MOVES,
                    every=REC_EVERY, group=REC_GROUP, top=TOP_SUPPORTS, seed=seed(S_RECORDS, key[1], o))
               for key in keys for o, obj in enumerate(OBJS)]
     res = pool_run(rtasks + ctasks, shared, workers, log, "references + records")
     refs = collect_references(rtasks, res[:len(rtasks)])
     rec = {(t["key"], t["obj"]): r for t, r in zip(ctasks, res[len(rtasks):])}
+    # f* of a training window before the tuning: the lower of the long SA and the records; best_s its support;
+    # top_s the best TOP_SUPPORTS distinct supports of both (method 9's label)
     for (key, obj), r in rec.items():
         d = refs[(key, obj, K)]
         d["records_best"], d["records_evals"] = r["best"], r["evals"]
         d["f_star"] = min(d["long_f"], r["best"])
         d["best_s"] = d["long_s"] if d["long_f"] <= r["best"] else r["best_s"].tolist()
         d["top_s"], _ = merge_tops(d["tops"] + [r["top"]], TOP_SUPPORTS)
+    # Moves and evaluations of the records: the amortised cost of methods 7 and 8 (the payback)
     n_rec = {obj: sum(len(rec[(k, obj)]["gain"]) for k in keys) for obj in OBJS}
     e_rec = {obj: sum(rec[(k, obj)]["evals"] for k in keys) for obj in OBJS}
     log("  records: " + "; ".join(f"{o} {n_rec[o]:,} moves, {e_rec[o]:,} evaluations" for o in OBJS))
@@ -832,12 +927,14 @@ def stage_train(tag, workers, log=print):
             variant_rows.append(dict(obj=obj, method="filter_lgbm", variant=loss, spearman=rho))
             tune.setdefault("lgbm_models", {})[(obj, loss)] = mdl.model_to_string()
     V = pd.DataFrame(variant_rows)
+    # The variant with the highest validation Spearman (stable sort: ties to the first of FILTER_VARIANTS)
     pick = lambda m, o: V[(V.method == m) & (V.obj == o)].sort_values("spearman", ascending=False, kind="stable").variant.iloc[0]
     tune["an_d"] = {o: int(pick("filter_an", o)) for o in OBJS}
     tune["loss"] = {o: pick("filter_lgbm", o) for o in OBJS}
     for obj in OBJS:
         shared["models"][("lgbm", obj, "tune")] = tune["lgbm_models"][(obj, tune["loss"][obj])]
     # Method 8: k of the graph, with method 7's loss
+    # (stage seed of each fit: 100 x method code + k + 10 x objective index)
     gnn_tune = {}
     for obj in OBJS:
         for k in FILTER_VARIANTS["filter_sage"]:
@@ -852,12 +949,14 @@ def stage_train(tag, workers, log=print):
                 f"validation Spearman {rho:+.3f}, {t1:.0f} s", flush=True)
     V = pd.DataFrame(variant_rows)
     tune["k"] = {o: int(pick("filter_sage", o)) for o in OBJS}
+    # The chosen GraphSAGE of the tuning in the payload: its numpy head and the embeddings of every training window
     for obj in OBJS:
         m1, lg1, stats = gnn_tune[(obj, tune["k"][obj])]
         shared["models"][("sage", obj, "tune")] = export_gnn(m1, stats)
         for key in [("spx", s) for s in TRAIN_STEPS]:
             shared["emb"][(("sage", obj, "tune"), key)] = gnn_embed(m1, nodes[key], ctxs[key], tune["k"][obj], stats)[0]
     # numpy head against torch on validation moves
+    # (the first 500 moves of the first validation date; ps = position of the asset out in the support, -1 to add)
     gap = 0.0
     for obj in OBJS:
         m1, lg1, stats = gnn_tune[(obj, tune["k"][obj])]
@@ -887,6 +986,8 @@ def stage_train(tag, workers, log=print):
     log(f"  chosen: analytical d {tune['an_d']}, LightGBM loss {tune['loss']}, GNN k {tune['k']}")
     # ELM (method 4) and ranker (method 9) on FIT_STEPS
     EXP24 = _load("exp24_final_comparison")
+    # The ELM port must predict as exp24.elm_fit with the same stream (S_ELM, objective, 1); the ranker: exp30's
+    # LightGBM lambdarank on the node features, labels ranker_labels; its order of the assets per training window
     for obj in OBJS:
         Xe, ye = elm_data(refs, rec, FIT_STEPS, obj, K)
         P = gs.elm_fit(Xe, ye, np.random.default_rng(seed(S_ELM, OBJS.index(obj), 1)), cfg.FINAL_ELM_HIDDEN, cfg.FINAL_ELM_RIDGE)
@@ -910,9 +1011,12 @@ def stage_train(tag, workers, log=print):
     rows1, ev1 = run_rows(t1, res1)
     D1, _, _ = score_runs(rows1, ev1, refs)
     ch1, _ = choose_configs(D1)
+    # chi0 of method 3's chosen configuration ("phi<p>_chi<x>") per (objective, budget)
     chi_star = {(obj, b): float(ch1[("greedy_sa", obj, b)].split("_chi")[1]) for obj in OBJS for b in BUDGETS}
     log(f"  chi0 of greedy_sa (used by methods 4-12): {chi_star}")
     others = ("sa_elm", "warm", "filter_an", "filter_lgbm", "filter_sage", "presel")
+    # Method 5's chain starts on step 16 (a cold start, not scored: keep_first); the selection of every method is
+    # scored against the validation's best known (long SA, records and every tuning run)
     t2 = longest_first(run_tasks("tune2", vkeys, others, BUDGETS, SEEDS_TUNE, K, chi_star, tune, S_TUNE,
                                  chain_steps=(FIT_STEPS[-1],) + VAL_STEPS))
     res2 = pool_run(t2, shared, workers, log, "tuning, methods 4-9")
@@ -939,6 +1043,9 @@ def stage_train(tag, workers, log=print):
         model_times.append(dict(stage="final", model="lgbm", obj=obj, seconds=time.perf_counter() - t0))
         fshared["models"][("lgbm", obj, "final")] = mdl.model_to_string()
         k, loss = tune["k"][obj], tune["loss"][obj]
+        # Every GNN with GraphSAGE's k and method 7's loss; stage seeds 1000 + 100 x model index + objective index.
+        # The best epoch: GraphSAGE's from its tuning fit, each other model's from its own fit on 1-16 with early
+        # stopping on 17-20; then each model is refitted on 1-20 for that many epochs
         for name, arch, perm in (("sage", "sage", False), ("gcn", "gcn", False), ("gat", "gat", False), ("perm", "sage", True)):
             ss = 1000 + 100 * ["sage", "gcn", "gat", "perm"].index(name) + OBJS.index(obj)
             if name == "sage":
@@ -954,6 +1061,7 @@ def stage_train(tag, workers, log=print):
             model_times.append(dict(stage="final", model=name, obj=obj, seconds=t_first + t2s))
             log(f"  {obj}: {name}: best epoch {lg1['best_epoch']} on {FIT_STEPS[0]}-{FIT_STEPS[-1]}, refit on "
                 f"{TRAIN_STEPS[0]}-{TRAIN_STEPS[-1]} ({t_first + t2s:.0f} s)", flush=True)
+        # The final ELM (stream S_ELM, objective, 2) and ranker on every training window
         Xe, ye = elm_data(refs, rec, TRAIN_STEPS, obj, K)
         fshared["models"][("elm", obj, "final")] = gs.elm_fit(Xe, ye, np.random.default_rng(seed(S_ELM, OBJS.index(obj), 2)),
                                                               cfg.FINAL_ELM_HIDDEN, cfg.FINAL_ELM_RIDGE)
@@ -963,6 +1071,7 @@ def stage_train(tag, workers, log=print):
             [nodes[("spx", s)] for s in TRAIN_STEPS],
             [ranker_labels(refs[(("spx", s), obj, K)]["top_s"], refs[(("spx", s), obj, K)]["best_s"], 345) for s in TRAIN_STEPS])
         model_times.append(dict(stage="final", model="ranker", obj=obj, seconds=time.perf_counter() - t0))
+    # The cache of the stage: references (without the restarts' top supports), tuning runs and choices, models' logs
     out = dict(refs={k: {kk: vv for kk, vv in v.items() if kk not in ("tops",)} for k, v in refs.items()},
                D_tune=D, chosen=chosen, chi_star=chi_star, classical=classical, Tsel=Tsel, variants=V, tune_models=tune,
                final=final, n_rec=n_rec, e_rec=e_rec, tune_evals=tune_evals, model_times=model_times, gnn_logs=gnn_logs,
@@ -985,6 +1094,8 @@ def final_payload(tag, keys, nodes, ctxs, log=print):
     G = gnn_classes()
     shared = dict(node={k: v[:, 9:] for k, v in nodes.items()}, models=dict(fm["models"]), emb={}, order={}, sim={})
     prep = {}
+    # The final GNNs rebuilt from their state dicts (18 node inputs); embeddings once per window, timed; then the
+    # final ranker's order of the assets per window, timed
     for obj in OBJS:
         k = tr["final"]["k"][obj]
         for name in ("sage", "gcn", "gat", "perm"):
@@ -1020,6 +1131,8 @@ def stage_test(tag, workers, log=print, first=None):
     shared, prep, tr = final_payload(tag, keys, nodes, ctxs, log)
     final = dict(tr["final"])
     log(f"\n=================== test: steps {steps[0]}-{steps[-1]}, {SEEDS_TEST} seeds, budgets {BUDGETS}", flush=True)
+    # One pool for the references of the test windows and every run: each method at the configuration chosen on
+    # validation; method 5's chain starts on step 21, the buffer (a cold start, not scored)
     rt = reference_tasks(keys, K, None)
     tt = run_tasks("test", keys, METHODS, BUDGETS, SEEDS_TEST, K, tr["chi_star"], final, S_TEST, chosen=tr["chosen"],
                    chain_steps=(TEST_STEPS[0] - 1,) + steps)
@@ -1042,6 +1155,7 @@ def write_runs(tag, D, grid, suffix=""):
     D.drop(columns=["seconds", "seconds_hit", "seconds_hit_c"]).to_csv(d / f"exp38_runs{suffix}.csv", index=False)
     D[["key", "obj", "K", "method", "cfg", "budget", "seed", "seconds", "seconds_hit", "seconds_hit_c"]].to_csv(
         d / f"exp38_times{suffix}.csv", index=False)
+    # Anytime grid of the B_MAX runs: the best value after each evaluation count of GRID_LOG (inf before the first)
     G = [(r.key, r.obj, r.K, r.method, r.seed, *g) for r, g in zip(D.itertuples(), grid) if g is not None]
     pd.DataFrame(G, columns=["key", "obj", "K", "method", "seed", *[f"e{x}" for x in GRID_LOG]]).to_csv(
         d / f"exp38_anytime{suffix}.csv", index=False)
@@ -1054,6 +1168,7 @@ def stage_planted(tag, workers, log=print):
     the final models at B_MAX; found = the best support is the planted one."""
     tr = load(tag, "train")
     K, keys, sim, planted, nodes, ctxs = K_MAIN, [], {}, {}, {}, {}
+    # Universe i from the stream (S_PLANTED, i): log prices Xp (T_IN, PLANTED_N), planted support S, its weights w
     for i in range(PLANTED_UNIVERSES):
         key = ("planted", i)
         Xp, S, w = planted_universe(PLANTED_N, K, cfg.T_IN, PLANTED_HALF_LIFE, np.random.default_rng(seed(S_PLANTED, i)))
@@ -1063,6 +1178,7 @@ def stage_planted(tag, workers, log=print):
         keys.append(key)
     shared, _, _ = final_payload(tag, keys, nodes, ctxs, log)
     shared["sim"] = sim
+    # Every method but 5 (warm start needs consecutive windows), at its chosen configuration, budget B_MAX
     methods = ("random", "sa_random", "greedy_sa", "sa_elm", "filter_an", "filter_lgbm", "filter_sage", "presel",
                "filter_gcn", "filter_gat", "filter_perm")
     log(f"\n=================== planted control: {PLANTED_UNIVERSES} universes of {PLANTED_N} assets, K = {K}, "
@@ -1074,6 +1190,8 @@ def stage_planted(tag, workers, log=print):
     refs = collect_references(rt, res[:len(rt)])
     rows, ev = run_rows(tt, res[len(rt):])
     D, _, _ = score_runs(rows, ev, refs)
+    # The planted support's value; found = a run's best support is the planted one; at_least = its value is at
+    # most the planted one's (relative tolerance 1e-12)
     pv = {}
     for key in keys:
         for obj in OBJS:
@@ -1081,6 +1199,7 @@ def stage_planted(tag, workers, log=print):
     D["planted_f"] = [pv[(k, o)] for k, o in zip(D.key, D.obj)]
     D["found"] = [set(map(int, s.split())) == set(planted[k].tolist()) for s, k in zip(D.support, D.key)]
     D["at_least"] = D.f <= D.planted_f * (1 + 1e-12)
+    # The long SA below the planted value: there the planted basket is not the optimum
     long_below = {(k, o): refs[(k, o, K)]["long_f"] < pv[(k, o)] * (1 - 1e-9) for k in keys for o in OBJS}
     out = dict(D=D, planted={k: v.tolist() for k, v in planted.items()}, planted_f=pv, long_below=long_below, refs=refs)
     save(tag, "planted", out)
@@ -1101,6 +1220,7 @@ def stage_secondary(tag, workers, log=print, n_seeds=3):
         ctxs[key] = gs.Context(S_in, "nu", nodes[key][:, 9:])
     shared, _, _ = final_payload(tag, keys, nodes, ctxs, log)
     out = {}
+    # Each K: its own references and runs (stream S_SECONDARY), chi0 and configurations chosen at K = 10
     for K in K_SECONDARY:
         log(f"\n=================== secondary: K = {K}, {n_seeds} seeds", flush=True)
         rt = reference_tasks(keys, K, None)
@@ -1117,6 +1237,7 @@ def stage_secondary(tag, workers, log=print, n_seeds=3):
 
 
 # ---------------------------------------------------------------- checks
+# Random supports per training step in the check of the local nu
 LOCAL_CHECK_N = 2000
 
 
@@ -1125,10 +1246,12 @@ def local_nu_check():
     (VAR of the whole universe, full numerator) on LOCAL_CHECK_N random supports,
     N = 30, K = 5, exp04's first universe at the training steps. Reported, not a criterion."""
     prices = load_prices()
+    # exp04's first universe (cfg.N_ASSETS columns); a stream of its own, code 99 outside the S_* codes
     cols = EXP30.universes(prices)[0]
     X = prices.values[:, cols]
     rng = np.random.default_rng(seed(99, 1))
     out = []
+    # The same supports, cfg.K assets each: the local nu (VAR on the support) and part one's (VAR on all N)
     for s in TRAIN_STEPS:
         S_in, _ = windows(X, s)
         sup = gs.random_supports(len(cols), cfg.K, LOCAL_CHECK_N, rng)
@@ -1153,6 +1276,8 @@ def self_test(log=print):
     rng = np.random.default_rng(0)
     cn, cs = gs.Context(S_in, "nu"), gs.Context(S_in, "spread")
     sup = gs.random_supports(345, K_MAIN, 50, rng)
+    # Local nu of 50 random supports of step 1: fit_var1 on the subsystem, then scipy's generalised eigenproblem
+    # A G A' x = nu G x (smallest eigenvalue), against gs.evaluate
     gap = 0.0
     for s in sup:
         A, G = fit_var1(S_in[:, s]), covariance(S_in[:, s])
@@ -1160,6 +1285,7 @@ def self_test(log=print):
         v = eigh((M + M.T) / 2, G, eigvals_only=True)[0]
         gap = max(gap, abs(v - gs.evaluate(cn, s[None])[0][0]) / abs(v))
     out["local_nu_ok"] = bool(gap < 1e-9)
+    # The spread: the smallest eigenvalue of Gamma_0 on the support by numpy's eigvalsh
     d = np.array([np.linalg.eigvalsh(covariance(S_in[:, s]))[0] for s in sup])
     out["spread_ok"] = bool(np.max(np.abs(gs.evaluate(cs, sup)[0] - d) / d) < 1e-10)
     # The analytical filter: exact for an addition to a single asset; an upper bound of lambda on swaps
@@ -1172,6 +1298,7 @@ def self_test(log=print):
         true = gs.energy(c.obj, gs.evaluate(c, np.sort(np.column_stack([np.full(4, 7), js]), axis=1))[0])
         ex = max(ex, float(np.max(np.abs(est - true))))
     out["filter_exact_ok"] = bool(ex < 1e-8)
+    # 500 random swaps of a 10-asset support: exp(estimate), the Rayleigh-Ritz lambda, is never below the true one
     f0, W0 = gs.evaluate(cs, sup[:1])
     st = gs.State(cs, sup[0], f0[0], W0[0])
     ps, js = gs._propose(st, np.arange(345), 500, K_MAIN, rng)
@@ -1188,6 +1315,8 @@ def self_test(log=print):
             ps[:2 if k_s > 1 else 6] = -1                    # additions and swaps (one asset: additions only)
             for d in (2, 3):
                 e = gs.estimate(c, st, js, ps, d)
+                # Basis Bs (N, r + 1): the first r eigenvector portfolios with the asset out zeroed, then the asset in;
+                # spread: log of the smallest generalised eigenvalue of (Bs' G Bs, Bs' Bs); nu: the VAR(1) of S_in Bs
                 for i, (p, j) in enumerate(zip(ps, js)):
                     r = min(d - 1, st.W.shape[1])
                     U = st.W[:, :r].copy()
@@ -1204,11 +1333,14 @@ def self_test(log=print):
                         v = eigh((A @ Gy @ A.T + (A @ Gy @ A.T).T) / 2, Gy, eigvals_only=True)[0]
                     gap = max(gap, abs(e[i] - v) / max(1.0, abs(v)))
     out["filter_definition_ok"] = bool(gap < 1e-7)
+    # Ben-Ameur: at the temperature found, the mean acceptance exp(-dE / T) of 200 positive moves is chi0 = 0.3
     dE = np.abs(rng.normal(0, 0.1, 200))
     out["ben_ameur_ok"] = bool(abs(np.mean(np.exp(-dE / gs.ben_ameur(dE, 0.3))) - 0.3) < 1e-3)
     # Move features against direct regressions and correlations
     f0, W0 = gs.evaluate(cn, sup[1:2])
     st = gs.State(cn, sup[1], f0[0], W0[0])
+    # Random node features (only the relational features are checked); 5 random swaps: R^2 of the asset in on the
+    # members without the asset out, its correlation with their portfolio in levels and in daily changes
     cn.node = rng.random((345, 9))
     ps, js = gs._propose(st, np.arange(345), 5, K_MAIN, rng)
     Fm = gs.move_features(cn, st, js, ps)
@@ -1225,6 +1357,8 @@ def self_test(log=print):
     out["features_ok"] = bool(gap < 1e-8)
     # Budget, the exact optimum on N = 12 (every support enumerated), two identical runs
     rs = np.random.default_rng(5)
+    # 12 random walks, asset 1 close to asset 0; K = 4: the 495 supports enumerated give the exact optimum; three
+    # skeletons (greedy + SA, SA from random, greedy + SA with the analytical filter), each run twice with one seed
     Xs = np.cumsum(rs.normal(0, 0.01, (cfg.T_IN, 12)), axis=0)
     Xs[:, 1] = Xs[:, 0] + rs.normal(0, 0.003, cfg.T_IN)
     allsup = np.array(list(combinations(range(12), 4)))
@@ -1258,6 +1392,8 @@ def trial(workers, log=print):
         ctxs[key] = gs.Context(S_in, "nu", nodes[key][:, 9:])
     log(f"node features: {np.mean(list(t_node.values())):.2f} s per window")
     shared = dict(node={k: v[:, 9:] for k, v in nodes.items()}, models={}, emb={}, order={}, sim={})
+    # A shorter long SA (20,000 evaluations, two restarts) and the records; streams of their own (codes 77, 78, and
+    # 79 for the runs below), outside the S_* codes
     short = 20_000
     rt = [dict(id=("long", key, obj, r), kind="long", key=key, obj=obj, K=K, budget=short, start=st, chi0=LONG_CHI0,
                top=TOP_SUPPORTS, seed=seed(77, kcode(key), o, r))
@@ -1275,6 +1411,8 @@ def trial(workers, log=print):
         + "; records per window: " + ", ".join(f"{o} {v:.0f} s ({np.mean([r['evals'] for (k, oo), r in rec.items() if oo == o]):,.0f} "
                                                 f"evaluations)" for o, v in rec_sec.items()))
     # models on step 1, scored on step 2
+    # (tm: fitting seconds per move, and per move and epoch for the GNNs; the trial payload: analytical d = 3, the
+    # LightGBM regression, a GraphSAGE after 3 epochs, an ELM on two windows, an order by the first node feature)
     tm = {}
     tmodels = dict(stage="trial", an_d={o: 3 for o in OBJS})
     torch = gnn_classes()["torch"]
@@ -1336,23 +1474,31 @@ def trial(workers, log=print):
     log(T.pivot_table(index=["method", "cfg"], columns=["obj", "budget"], values="run_seconds").round(2).to_string())
     # ---- estimates: CPU seconds, then wall with the workers
     def per_cfg(m, o):                       # one seed at the three budgets; filters: the mean of m = 4 and m = 64
+        """Seconds of one configuration of method m on objective o: the trial runs' mean at each budget, summed."""
         return T[(T.method == m) & (T.obj == o)].groupby("budget").run_seconds.mean().sum()
     n_val, n_test = len(VAL_STEPS), len(TEST_STEPS)
+    # Configurations of each method's tuning grid (method 5: 4, its chain one window longer); the references on the
+    # training and test windows, the records on the training windows, the tuning runs at SEEDS_TUNE seeds
     n_cfg = {"random": 1, "sa_random": 3, "greedy_sa": 9, "sa_elm": 3, "warm": 4 * (n_val + 1) / n_val, "filter_an": 9,
              "filter_lgbm": 9, "filter_sage": 9, "presel": 9}
     est = {"references": sum(LONG_RESTARTS * LONG_BUDGET * long_rate[o] for o in OBJS) * (len(TRAIN_STEPS) + n_test),
            "records": sum(rec_sec.values()) * len(TRAIN_STEPS),
            "tuning runs": sum(n_cfg[m] * per_cfg(m, o) * n_val * SEEDS_TUNE for m in n_cfg for o in OBJS)}
+    # The test: one configuration per method at SEEDS_TEST seeds, plus GCN, GAT and the control at GraphSAGE's cost
     n_test_m = {m: 1.0 for m in n_cfg}
     n_test_m["warm"] = (n_test + 1) / n_test
     est["test runs"] = sum(n_test_m[m] * per_cfg(m, o) * n_test * SEEDS_TEST for m in n_cfg for o in OBJS) \
         + 3 * sum(per_cfg("filter_sage", o) * n_test * SEEDS_TEST for o in OBJS)          # gcn, gat, perm
+    # The model fits of the main process: the two LightGBM losses and the GNN fits, at the measured seconds per
+    # move (and epoch), on the moves of FIT_STEPS and TRAIN_STEPS windows, an assumed `epochs` per GNN fit
     n_moves = {o: np.mean([len(r["gain"]) for (k, oo), r in rec.items() if oo == o]) for o in OBJS}
     epochs = 40
     est["models (main process)"] = sum(
         sum(tm[("lgbm", l, o)] for l in ("lambdarank", "regression")) * n_moves[o] * (len(FIT_STEPS) + len(TRAIN_STEPS))
         + (tm[("gnn_epoch", o)] * 2 + tm[("gnn_epoch", o)] * 4 + tm[("gat_epoch", o)] * 2) * n_moves[o] * epochs
         * (len(FIT_STEPS) + len(TRAIN_STEPS)) / 2 for o in OBJS)
+    # Wall time: the pool's CPU seconds over workers x an assumed efficiency; the references split equally between
+    # the two stages (20 windows each); the model fits run in the main process, not in parallel
     eff = 0.8
     log("\nestimates: " + "; ".join(f"{k} {v / 3600:.1f} CPU h" for k, v in est.items())
         + f" (GNN fits: {epochs} epochs each)")
@@ -1369,6 +1515,7 @@ def trial(workers, log=print):
 def holm(p):
     """Holm's step-down adjustment of a list of p-values."""
     p = np.asarray(p, float)
+    # The r-th smallest p (r from 0) times n - r, made monotone by the running maximum, capped at 1
     order = np.argsort(p, kind="stable")
     adj, run = np.empty(len(p)), 0.0
     for r, i in enumerate(order):
@@ -1386,6 +1533,8 @@ def signs(x):
 
 
 def wilcox(d):
+    """Two-sided Wilcoxon signed-rank p of the paired differences d (scipy's default zero handling); 1 if every
+    difference is zero."""
     d = np.asarray(d, float)
     return float(wilcoxon(d).pvalue) if np.any(d != 0) else 1.0
 
@@ -1396,6 +1545,7 @@ def add_prep(D, te):
     t_node, prep = te["t_node"], te["prep"]
 
     def f(key, obj, m):
+        """Preparation seconds of method m on one window and objective (0 for the methods without a model)."""
         if m == "filter_lgbm":
             return t_node[key]
         if m in GNN_ARCH or m == "presel":
@@ -1408,6 +1558,10 @@ def add_prep(D, te):
 
 
 def summary_table(D, methods=METHODS):
+    """The main table, per objective and method (the runs given: the chosen configurations): regret at B = 1,000 and
+    4,000 (median and mean over windows of the per-window mean over seeds); evaluations and seconds to the hit at
+    B_MAX (median over windows of the per-window median over seeds, censored; seconds with the preparation, if
+    add_prep was applied); share of B_MAX runs hit; median seconds and evaluations used by a B_MAX run."""
     rows = []
     for obj in OBJS:
         for m in methods:
@@ -1438,6 +1592,8 @@ def s1_table(D, classical):
                              ratio=e_m.median() / e_c.median(), faster=int((e_m < e_c).sum()), slower=int((e_m > e_c).sum()),
                              p=p))
     T = pd.DataFrame(rows)
+    # S1 for one (model, objective): (i) at most half the competitor's evaluations; (ii) the sign test, Holm on the
+    # 4 comparisons, p <= 0.05 with more windows faster than slower
     T["p_holm"] = holm(T.p)
     T["half"] = T.ratio <= 0.5
     T["sign"] = (T.p_holm <= 0.05) & (T.faster > T.slower)
@@ -1453,6 +1609,8 @@ def s2_table(D):
         rows.append(dict(obj=obj, median_diff=d.median(), mean_diff=d.mean(), sage_better=int((d < 0).sum()),
                          lgbm_better=int((d > 0).sum()), p=wilcox(d)))
     T = pd.DataFrame(rows)
+    # better: GraphSAGE's regret lower (median difference < 0) with Holm p <= 0.05; worse: higher with the
+    # unadjusted p <= 0.05 (S2's two conditions)
     T["p_holm"] = holm(T.p)
     T["better"] = (T.median_diff < 0) & (T.p_holm <= 0.05)
     T["worse"] = (T.median_diff > 0) & (T.p <= 0.05)
@@ -1466,6 +1624,8 @@ def oos_trading(D, X, log=print):
     EXP32 = _load("exp32_residual_ltr")
     B4 = D[D.budget == BUDGETS[1]]
     ctx, rows, daily = {}, [], {}
+    # Per run: the support's weights (first eigenvector) re-evaluated in sample, exp30's out-of-sample measure, and
+    # the frozen rule traded over the T_OUT days after the decision day (only data up to it fix the basket)
     for r in B4.itertuples():
         s = r.key[1]
         if s not in ctx:
@@ -1481,6 +1641,7 @@ def oos_trading(D, X, log=print):
                          net=res["net_pnl"], trades=res["n_trades"], costs=res["costs"]))
         daily[(r.method, r.obj, r.seed, s)] = res["daily_net_pnl"]
     O = pd.DataFrame(rows)
+    # The test windows joined: 20 x T_OUT trading days
     years = len(TEST_STEPS) * cfg.T_OUT / 252
     series, out = {}, []
     for (m, obj), g in O.groupby(["method", "obj"], sort=False):
@@ -1490,6 +1651,8 @@ def oos_trading(D, X, log=print):
         out.append(dict(method=m, obj=obj, spearman=spearmanr(g.f_in, g.oos).statistic,
                         oos_median=g.oos.median(), round_trips_year=g.groupby("seed").trades.sum().mean() / years))
     T = pd.DataFrame(out)
+    # Daily Sharpe of each (method, objective) series; the DSR deflates it against all the series (the trials);
+    # drawdown: the largest fall of the cumulative return from its running peak (fraction of the capital)
     sr = {k: v.mean() / v.std(ddof=1) for k, v in series.items()}
     trials = np.array(list(sr.values()))
     dsr, mdd = [], []
@@ -1498,6 +1661,7 @@ def oos_trading(D, X, log=print):
         dsr.append(EXP32.deflated_sharpe(sr[(r.method, r.obj)], trials, len(v), skew(v), kurtosis(v, fisher=False))[0])
         cum = np.cumsum(v)
         mdd.append(float((np.maximum.accumulate(np.concatenate([[0.0], cum]))[1:] - cum).max()))
+    # Annualised Sharpe; turnover a year: two trades per round trip
     T["sharpe"] = [sr[(m, o)] * np.sqrt(252) for m, o in zip(T.method, T.obj)]
     T["dsr"], T["max_drawdown"], T["turnover_year"] = dsr, mdd, 2 * T.round_trips_year
     T["trials"] = len(trials)
@@ -1515,6 +1679,8 @@ def figures(D, grid, S):
              "filter_an": "analytical filter", "filter_lgbm": "LightGBM filter", "filter_sage": "GraphSAGE filter",
              "sa_elm": "SA + ELM", "presel": "pre-selection", "filter_gcn": "GCN", "filter_gat": "GAT",
              "filter_perm": "GraphSAGE, permuted"}
+    # The normalised regret of every B_MAX run's best-so-far at each count of GRID_LOG (rows in the order of D);
+    # top: median regret (floored at 1e-3 for the log scale), bottom: share of runs with r <= HIT
     G = D[D.budget == B_MAX].reset_index(drop=True)
     Rg = np.array([g for g in grid if g is not None])
     Rg = (Rg - G.f_star.to_numpy()[:, None]) / (G["median"] - G.f_star).to_numpy()[:, None]
@@ -1570,6 +1736,10 @@ def figures(D, grid, S):
 
 
 def report(tag="main", log=print):
+    """exp38's report from the tag's cached stages: the main table; S1 (and, as robustness, with the classical
+    competitor chosen on the test windows), S2, S3; the controls (permutation, planted basket); the out-of-sample
+    measures and trading; the payback of the training records; the secondary K; the predictions; the figures;
+    exp38_guided_search.csv; the macros (tag main only). Returns the tables and the predictions."""
     tr, te = load(tag, "train"), load(tag, "test")
     D = add_prep(te["D"], te)
     X = load_prices().values
@@ -1582,11 +1752,13 @@ def report(tag="main", log=print):
         log(f"\n{obj}")
         log(S[S.obj == obj].drop(columns="obj").to_string(index=False, float_format=lambda x: f"{x:.4g}"))
     S1 = s1_table(D, tr["classical"])
+    # S1's robustness: the classical competitor with the fewest evaluations to the hit on the test windows
     post = {}
     for obj in OBJS:
         post[obj] = min(CLASSICAL, key=lambda m: (per_date(D, m, obj, B_MAX, "evals_hit_c").median(), CLASSICAL.index(m)))
     S1p = s1_table(D, post)
     S2 = s2_table(D)
+    # S1: some (model, objective) passes; S2: GraphSAGE better on one objective and not worse on the other
     s1 = bool(S1.passes.any())
     s2 = bool(any(S2.better.iloc[i] and not S2.worse.iloc[1 - i] for i in range(2)))
     log(f"\nS1 (classical competitor chosen on validation: {tr['classical']}):")
@@ -1596,6 +1768,8 @@ def report(tag="main", log=print):
     log("\nS2 (GraphSAGE - LightGBM, regret at 1000):")
     log(S2.to_string(index=False, float_format=lambda x: f"{x:.4g}"))
     log(f"S2 {'holds' if s2 else 'does not hold'}")
+    # S3 per (model, objective): S1 passes and the seconds to the hit (preparation and inference included, training
+    # excluded) do not exceed the competitor's; not applicable if S1 fails everywhere
     S3 = []
     for r in S1.itertuples():
         t_m = per_date(D, r.model, r.obj, B_MAX, "seconds_hit_p").median()
@@ -1617,6 +1791,8 @@ def report(tag="main", log=print):
         perm.append(dict(obj=obj, regret_diff_vs3=d.median(), p_regret=wilcox(d), faster_vs3=int((e > 0).sum()),
                          slower_vs3=int((e < 0).sum()), p_evals=pe, regret_diff_vs_sage=ds.median(), p_vs_sage=wilcox(ds)))
     perm = pd.DataFrame(perm)
+    # Back to method 3's level unless better than it with p <= 0.05 on the regret at 1,000 (Wilcoxon) or on the
+    # evaluations to the hit (sign test)
     perm["back_to_3"] = ~(((perm.regret_diff_vs3 < 0) & (perm.p_regret <= 0.05))
                           | ((perm.faster_vs3 > perm.slower_vs3) & (perm.p_evals <= 0.05)))
     log("\ncontrol (a), GraphSAGE trained on permuted gains against greedy + SA (method 3) and against GraphSAGE:")
@@ -1632,6 +1808,7 @@ def report(tag="main", log=print):
             f"{PLANTED_UNIVERSES} universes x {PLANTED_SEEDS} seeds, budget {B_MAX}); long SA below the planted value: "
             + ", ".join(f"{o} {sum(v for (k, oo), v in P['long_below'].items() if oo == o)}/{PLANTED_UNIVERSES}" for o in OBJS))
         log(pl.to_string(index=False, float_format=lambda x: f"{x:.3g}"))
+        # found and at_least are shares of the runs: the rule asks methods 6-8 for 1, every run
         guided = pl[pl.method.isin(("filter_an", "filter_lgbm", "filter_sage"))]
         planted_pass = dict(nu=bool((guided[guided.obj == "nu"].found == 1).all()),
                             spread=bool((guided[guided.obj == "spread"].at_least == 1).all()))
@@ -1645,6 +1822,8 @@ def report(tag="main", log=print):
         "net Sharpe of the seeds traded side by side; DSR with the trials below; drawdown in % of the capital")
     log(T.to_string(index=False, float_format=lambda x: f"{x:.3g}"))
     # Costs of the training data and payback
+    # (payback in test windows: the records' evaluations over the median evaluations saved per window; never if
+    # nothing is saved)
     pay = []
     for r in S1.itertuples():
         e_c = per_date(D, r.classical, r.obj, B_MAX, "evals_hit_c")
@@ -1671,6 +1850,8 @@ def report(tag="main", log=print):
             Sk.assign(part=f"secondary_k{K}").to_csv(out_dir(tag) / f"exp38_secondary_k{K}.csv", index=False)
     except FileNotFoundError:
         log("\nsecondary K: not run")
+    # The preregistered predictions: p1 both learned filters better than SA from random at 1,000 on both
+    # objectives (median difference < 0, Wilcoxon p <= 0.05); p2-p4 S1-S3; p5 some net Sharpe above 0.3
     pred = dict(
         p1=bool(all((lambda d: d.median() < 0 and wilcox(d) <= 0.05)(
             per_date(D, m, o, BUDGETS[0], "regret", "mean") - per_date(D, "sa_random", o, BUDGETS[0], "regret", "mean"))
@@ -1689,6 +1870,7 @@ def report(tag="main", log=print):
     out = pd.concat(parts, ignore_index=True)
     out = out[["part"] + [c for c in out.columns if c != "part"]]
     out.to_csv(out_dir(tag) / "exp38_guided_search.csv", index=False)
+    # With the planted control, its rule appended and the CSV written again
     if pl is not None:
         out = pd.concat([out, pd.DataFrame([dict(part="planted_rule", name=k, outcome=v) for k, v in planted_pass.items()])],
                         ignore_index=True)
@@ -1703,6 +1885,7 @@ def report(tag="main", log=print):
 
 def write_macros(tr, S, S1, S2, S3, perm, pl, T, pay, pred, s1, s2, s3):
     """Macros with the prefix Search (letters only); the store is read just before writing."""
+    # n.set(name, value, decimals): snake_case names, the macro numSearch... in numbers.tex
     n = Numbers()
     yn = lambda x: "yes" if x else "no"
     for r in S.itertuples():
@@ -1752,6 +1935,8 @@ def compare(log=print):
     a, b = out_dir("main"), out_dir("repro")
     md5 = lambda txt: hashlib.md5(txt.encode()).hexdigest()
     same = True
+    # The tuning is always complete in both tags; the runs and anytime curves whole if repro ran every test window,
+    # else main's rows of repro's windows against repro's file
     for name in ("exp38_tuning.csv", "exp38_tuning_runs.csv"):
         x, y = md5((a / name).read_text()), md5((b / name).read_text())
         log(f"  {name}: {x} vs {y} {'same' if x == y else 'DIFFERENT'}")
@@ -1775,6 +1960,7 @@ def compare(log=print):
 
 
 # ---------------------------------------------------------------- command line
+# The stages run in the order below, whatever the order of the flags; --train runs self_test first
 if __name__ == "__main__":
     ap = argparse.ArgumentParser()
     ap.add_argument("--self-test", action="store_true")

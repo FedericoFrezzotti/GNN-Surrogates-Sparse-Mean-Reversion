@@ -31,10 +31,13 @@ import config as cfg
 from src.diagnostics import sign_test
 from src.reporting import Numbers, p_value
 
+# Family -> dataset file; spx and sector share exp08's file and are told apart by its family column
 SOURCES = {"spx": cfg.RESULTS / "exp08_dataset.parquet", "sector": cfg.RESULTS / "exp08_dataset.parquet",
            "noise": cfg.RESULTS / "exp09_noise_dataset.parquet"}
+# Origins of the randomly drawn candidates; "top" (the best by in-sample nu) is left out of part 1
 DRAWN = ("random", "all", "random+top")
 LABELS = ("oos_half_life", "oos_phi2", "oos_net_return", "oos_sharpe")
+# Letters-only tags of labels, selectors and band edges, for the LaTeX macro names
 L_TAGS = {"oos_half_life": "hl", "oos_phi2": "phi", "oos_net_return": "net", "oos_sharpe": "sharpe"}
 SELECTORS = ("rule", "min_nu", "random_band", "random_any")
 S_TAGS = {"rule": "rule", "min_nu": "minnu", "random_band": "randband", "random_any": "randany"}
@@ -46,16 +49,21 @@ BANDS = list(zip(EDGES[:-1], EDGES[1:]))
 
 # Printed band label: "< hi", "lo-hi" or "> lo" (days)
 def band_name(lo, hi):
+    """Label of the band [lo, hi) of half-life in days, as printed in the tables."""
     return f"> {lo}" if np.isinf(hi) else (f"< {hi}" if lo == 0 else f"{lo}-{hi}")
 
 
 # The same band in letters only, for the LaTeX macro names
 def band_tag(lo, hi):
+    """Letters-only tag of the band [lo, hi), e.g. "fiveten" or "overfifty"."""
     return f"over{NUM[lo]}" if np.isinf(hi) else (f"under{NUM[hi]}" if lo == 0 else f"{NUM[lo]}{NUM[hi]}")
 
 
 # One family's candidates from exp08 (spx, sector) or exp09 (noise), sorted by query
 def load(family):
+    """Candidates of one family (spx, sector, noise): one row per candidate basket, with its query
+    (universe, step), assets, origin, in-sample nu and half-life (days) and the out-of-sample labels.
+    Sorted stably by (universe, step), so the order inside a query is the file's."""
     cols = ["family", "universe", "step", "assets", "origin", "nu", "half_life_is", *LABELS]
     D = pq.read_table(SOURCES[family], columns=cols, filters=[("family", "=", family)]).to_pandas()
     return D.sort_values(["universe", "step"], kind="stable").reset_index(drop=True)
@@ -64,6 +72,9 @@ def load(family):
 # ---------------------------------------------------------------- 1
 # Part 1: one row per band of half_life_is, on the drawn candidates with a finite one
 def bands(D, family):
+    """Part 1 for one family: a dict per band of BANDS with the count and share of the drawn candidates
+    in it, the median of each label, the share with oos_half_life within a factor BAND_FACTOR of
+    half_life_is, and the per-query Spearman of the two half-lives (median, share > 0, sign test p)."""
     d = D[D.origin.isin(DRAWN) & np.isfinite(D.half_life_is)]
     rows = []
     for lo, hi in BANDS:
@@ -89,6 +100,7 @@ def bands(D, family):
 def picks(D, family, rngs):
     """Per query: the candidate chosen by every selector, for every rule band."""
     rows = []
+    # A query is one (universe, step); idx are the positions of its candidates in D
     for (u, s), idx in D.groupby(["universe", "step"], sort=True).indices.items():
         q = D.iloc[idx]
         nu, hl = q.nu.to_numpy(), q.half_life_is.to_numpy()
@@ -100,6 +112,7 @@ def picks(D, family, rngs):
         # Per rule band: lowest nu in the band, a random drawn one in it; one row each
         for lo, hi in cfg.BAND_RULES:
             inb = (hl >= lo) & (hl < hi) & valid
+            # A selector with no candidate in the band is left out of this query (no row)
             chosen = dict(common)
             if inb.any():
                 chosen["rule"] = int(np.flatnonzero(inb)[np.argmin(nu[inb])])
@@ -115,6 +128,8 @@ def picks(D, family, rngs):
 
 # Parts 1 and 2 on spx, sector and noise; check against exp04; tables, CSV, macros
 def main():
+    """Run parts 1 and 2 on every family, check the minimum nu against exp04, print the tables and
+    write results/exp21_halflife_band.csv and the macros of numbers.tex."""
     t0 = time.perf_counter()
     # Random streams: one for random_any, one per rule band, restarted for every family
     seqs = np.random.SeedSequence(cfg.BAND_SEED).spawn(1 + len(cfg.BAND_RULES))
@@ -131,6 +146,7 @@ def main():
 
     # Check: on spx the unconstrained minimum nu must be exp04's best basket at every query
     wf = pd.read_csv(cfg.RESULTS / "exp04_walkforward.csv")
+    # exp04 numbers its universes, exp08 names them "spx<n>"; min_nu is the same in every rule band, so one is enough
     best = wf[wf.basket == "best"].assign(universe=lambda d: "spx" + d.universe.astype(str)).set_index(["universe", "step"])
     mn = R[(R.family == "spx") & (R.selector == "min_nu") & (R.band_lo == cfg.BAND_RULES[0][0])].set_index(["universe", "step"])
     same = (mn.assets == best.assets.reindex(mn.index)).mean()
@@ -172,6 +188,7 @@ def main():
               f"{'Sharpe':>8}   p vs rule: hl, phi2, net, Sharpe")
         for family, gf in gb.groupby("family", sort=False):
             by = {s: g.set_index(["universe", "step"]) for s, g in gf.groupby("selector")}
+            # min_nu has a row at every query, so its count is the number of queries
             n_q = gf[gf.selector == "min_nu"].shape[0]
             for s in SELECTORS:
                 g = by.get(s)

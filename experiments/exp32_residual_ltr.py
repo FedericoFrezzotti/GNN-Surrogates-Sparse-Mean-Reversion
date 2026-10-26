@@ -46,6 +46,7 @@ FEATURES = ([f"cum{k}" for k in range(1, cfg.RESID_LAGS + 1)]
             + ["kappa", "m", "sigma_eq", "r2", "s_score", "rev5", "rev20", "vol"]
             + [f"beta{j}" for j in range(1, cfg.RESID_FACTORS + 1)])
 B_MAX = np.exp(-cfg.RESID_KAPPA_MIN / cfg.RESID_YEAR)   # kappa > 252/30  <=>  0 < b < 0.9672
+# Euler-Mascheroni constant, in the expected maximum Sharpe ratio of the deflated Sharpe ratio
 EULER = 0.5772156649015329
 
 
@@ -56,6 +57,7 @@ def trading_panel(prices=None):
     rows are dropped (the return over a holiday is then the next day's).
     Returns (dates, R, names, holidays) with R[d] the return of day d (R[0] NaN)."""
     lp = load_prices() if prices is None else prices
+    # A holiday: every log price equal to the previous day's (the first day is never one)
     holiday = np.r_[False, (np.diff(lp.values, axis=0) == 0).all(axis=1)]
     lp = lp.loc[~holiday]
     R = np.full(lp.shape, np.nan)
@@ -77,6 +79,7 @@ def factor_model(Rw, v_prev=None, k=None):
     C = Y.T @ Y / (M - 1)
     _, v = eigh(C, subset_by_index=[N - k, N - 1])
     v = v[:, ::-1]                                         # largest eigenvalue first
+    # Sign convention: only the loadings (features) depend on it; hedges and residuals do not
     ref = v.sum(0) if v_prev is None else (v * v_prev).sum(0)
     v = v * np.where(ref < 0, -1.0, 1.0)
     Q = v / sd[:, None]
@@ -102,6 +105,7 @@ def ou_fit(eps_tail):
     ssr = (zeta * zeta).sum(0)
     var_z = ssr / (n - 2)
     r2 = 1 - ssr / (d1 * d1).sum(0)
+    # OU parameters only where 0 < b < 1 (a mean-reverting AR(1))
     valid = (b > 0) & (b < 1)
     bv = np.where(valid, b, 0.5)                           # placeholder where not valid, masked below
     kappa = np.where(valid, -cfg.RESID_YEAR * np.log(bv), np.nan)
@@ -122,6 +126,7 @@ def day_state(R, t, v_prev=None):
     """Everything known at the close of t, from R[t - 249 .. t] only: the
     factor model, the OU fit and s-score, the residual returns over 5 and 20
     days and the 43 features of the model, in the order of FEATURES."""
+    # The RESID_WINDOW returns ending at t: nothing after the close of t enters
     fm = factor_model(R[t - cfg.RESID_WINDOW + 1:t + 1], v_prev)
     eps = fm["eps"]
     ou = ou_fit(eps[-cfg.RESID_OU_DAYS:])
@@ -142,6 +147,7 @@ def pass_one(R, first, last, log=None):
              valid=np.empty((n, N), bool), rev5=np.empty((n, N)), rev20=np.empty((n, N)),
              feat=np.empty((n, N, len(FEATURES)), np.float32))
     v, t0 = None, time.perf_counter()
+    # Day by day: each day's eigenvector signs follow those of the day before
     for i, t in enumerate(range(first, last + 1)):
         st = day_state(R, t, v)
         v = st["v"]
@@ -160,15 +166,18 @@ def forward_residual(R, P, first):
     y = np.full((n, N), np.nan)
     for i in range(n):
         t = first + i
+        # The label needs R[t + 2 .. t + 1 + H]: the remaining days stay NaN
         if t + 1 + H >= len(R):
             break
         Rf = R[t + 2:t + 2 + H]
+        # Residual R - F beta' with the factor returns F = R Q of t's eigenportfolios, summed over the H days
         y[i] = (Rf - (Rf @ P["Q"][i]) @ P["beta"][i].T).sum(0)
     return y
 
 
 def quintiles(y):
     """Quintile inside each row (date), grades 0-4; ties by position."""
+    # Rank 0 .. N - 1 inside the row (argsort of the argsort), then rank * 5 // N
     r = np.argsort(np.argsort(y, axis=1, kind="stable"), axis=1, kind="stable")
     return (r * 5 // y.shape[1]).astype(np.int32)
 
@@ -207,13 +216,17 @@ def hedged(w, Q, beta):
 
 def target_weights(P, scores, first, days, n_side):
     """Target stock weights (before the hedge) of every strategy on the decision
-    days, from the stored day states; the OU state starts flat on days[0]."""
+    days, from the stored day states; the OU state starts flat on days[0].
+
+    P: pass_one's arrays (row t - first); scores: ltr_scores' (None: no ltr).
+    Returns strategy -> (len(days), N) weights, +-1/n_side per name."""
     N = P["s"].shape[1]
     W = {k: np.zeros((len(days), N)) for k in STRATS if k != "ltr" or scores is not None}
     state = np.zeros(N, int)
     for j, t in enumerate(days):
         i = t - first
         valid = P["valid"][i]
+        # The OU state carries over from day to day; opening also needs b < B_MAX (kappa > 252/30)
         state = ou_step(state, P["s"][i], valid, valid & (P["b"][i] < B_MAX))
         W["ou"][j] = state / n_side
         W["rev5"][j] = decile_weights(-P["rev5"][i], n_side)    # long the lowest residual return
@@ -228,7 +241,12 @@ def accounting(W, P, R, first, days):
     traded at the close of t + 1 and earn R[t + 2]; the trade at the close of
     t + 1 is charged to day t + 2. Also the P&L recomputed position by position
     (each hedged position: w_i (R_i - beta_i . F), F = Q' R) and the largest
-    in-sample factor exposure of the holdings (OLS slopes, relative)."""
+    in-sample factor exposure of the holdings (OLS slopes, relative).
+
+    The delay is one day between the decision and the trade (what exp33 calls
+    timing (b)). Per strategy: holdings H (len(days), N), gross P&L and notional
+    traded sum_k |H_k - H_prev,k| per P&L day (fraction of capital, before costs),
+    the by-position gap, the exposure, the numbers of long and short names."""
     out = {}
     for key, Wk in W.items():
         H = np.empty_like(Wk)
@@ -238,6 +256,7 @@ def accounting(W, P, R, first, days):
             i = t - first
             Q, beta = P["Q"][i], P["beta"][i]
             H[j] = hedged(Wk[j], Q, beta)
+            # Decided at the close of t with the hedge of t, held from the close of t + 1: earns R[t + 2]
             r = R[t + 2]
             gross[j] = H[j] @ r
             by_pos[j] = Wk[j] @ (r - beta @ (Q.T @ r))
@@ -246,6 +265,7 @@ def accounting(W, P, R, first, days):
             # In sample the holdings have no factor exposure: slopes of their window return on F
             Rw = R[t - cfg.RESID_WINDOW + 1:t + 1]
             p, F = Rw @ H[j], Rw @ Q
+            # Relative exposure: max_j |slope_j| sd(F_j) / sd(portfolio return)
             if np.any(H[j]):
                 coef = np.linalg.lstsq(np.column_stack([np.ones(len(F)), F]), p, rcond=None)[0][1:]
                 expo[j] = np.max(np.abs(coef) * F.std(0)) / p.std()
@@ -268,7 +288,10 @@ def fit_rank(X, grade, per_query, seed=None, rounds=None):
 def ltr_scores(P, grades, first, T0, last, rounds=None, log=None):
     """Scores of every day T0..last: refits every RESID_REFIT days from T0 on
     the dates first..t_r - RESID_EMBARGO (growing window; their labels close by
-    t_r); the model of t_r scores t_r .. t_r + RESID_REFIT - 1."""
+    t_r); the model of t_r scores t_r .. t_r + RESID_REFIT - 1.
+
+    grades: (n, N) label quintiles, row t - first. Returns (scores (n, N), NaN
+    before T0; one record per refit: day, training dates, seconds)."""
     n, N, F = P["feat"].shape
     scores = np.full((n, N), np.nan)
     fits = []
@@ -288,7 +311,9 @@ def ltr_scores(P, grades, first, T0, last, rounds=None, log=None):
 # ---------------------------------------------------------------- statistics
 def perf(x, traded=None):
     """Annualised Sharpe (no risk-free), annual return, maximum drawdown of the
-    cumulative P&L (no compounding), mean daily turnover."""
+    cumulative P&L (no compounding), mean daily turnover.
+
+    x: daily P&L as a fraction of the capital; traded: daily notional traded."""
     x = np.asarray(x, float)
     sd = x.std(ddof=1)
     cum = np.concatenate([[0.0], np.cumsum(x)])
@@ -321,8 +346,10 @@ def hac_qs_prewhitened(y):
     T, p = e.shape
     rho = np.array([e[1:, a] @ e[:-1, a] / (e[:-1, a] @ e[:-1, a]) for a in range(p)])
     s2 = np.array([np.mean((e[1:, a] - rho[a] * e[:-1, a]) ** 2) for a in range(p)])
+    # Andrews' (1991) QS bandwidth 1.3221 (alpha(2) T)^(1/5), alpha(2) from the AR(1) fits
     alpha2 = np.sum(4 * rho ** 2 * s2 ** 2 / (1 - rho) ** 8) / np.sum(s2 ** 2 / (1 - rho) ** 4)
     bw = max(1.3221 * (alpha2 * T) ** 0.2, 1e-12)            # no serial correlation left: Gamma_0 only
+    # Kernel-weighted sum of the autocovariances of the prewhitened e, then recoloured by (I - A)^-1
     omega = e.T @ e / T
     w = qs_kernel(np.arange(1, T) / bw)
     for j in range(1, T):
@@ -344,6 +371,7 @@ def lw_sharpe_test(r1, r2):
     diff = m1 / np.sqrt(v1) - m2 / np.sqrt(v2)
     y = np.column_stack([r1 - m1, r2 - m2, r1 ** 2 - g1, r2 ** 2 - g2])
     psi = hac_qs_prewhitened(y)
+    # Gradient of f = mu1 / sqrt(g1 - mu1^2) - mu2 / sqrt(g2 - mu2^2) with respect to (mu1, mu2, g1, g2)
     grad = np.array([g1 / v1 ** 1.5, -g2 / v2 ** 1.5, -m1 / (2 * v1 ** 1.5), m2 / (2 * v2 ** 1.5)])
     se = np.sqrt(grad @ psi @ grad / T)
     return dict(diff=diff, se=se, p=2 * norm.sf(abs(diff) / se))
@@ -352,10 +380,14 @@ def lw_sharpe_test(r1, r2):
 def deflated_sharpe(sr, sr_trials, T, g3, g4):
     """Bailey and Lopez de Prado (2014): DSR of a daily Sharpe ratio sr against
     the expected maximum of len(sr_trials) trials with their variance; g3 the
-    skewness and g4 the (non-excess) kurtosis of the daily returns."""
+    skewness and g4 the (non-excess) kurtosis of the daily returns.
+
+    T: number of daily returns. Returns (DSR, a probability; sr0, daily)."""
     N = len(sr_trials)
+    # Expected maximum of N trials: sqrt(V) ((1 - gamma) Phi^-1(1 - 1/N) + gamma Phi^-1(1 - 1/(N e)))
     sr0 = np.sqrt(np.var(sr_trials, ddof=1)) * ((1 - EULER) * norm.ppf(1 - 1 / N)
                                                + EULER * norm.ppf(1 - 1 / (N * np.e)))
+    # Probabilistic Sharpe ratio of sr against sr0, with the skewness and kurtosis correction
     z = (sr - sr0) * np.sqrt(T - 1) / np.sqrt(1 - g3 * sr + (g4 - 1) / 4 * sr ** 2)
     return float(norm.cdf(z)), float(sr0)
 
@@ -512,6 +544,7 @@ def trial(prices=None):
 
 # ---------------------------------------------------------------- the whole experiment
 def main():
+    """The comparison from T0; write results/exp32_residual_ltr.csv, exp32_daily.parquet and the resid_* macros."""
     t_start = time.perf_counter()
     numbers = Numbers()
     log = print
@@ -529,6 +562,8 @@ def main():
     P = pass_one(R, f0, last, log)
     t_pass = time.perf_counter() - t
     y = forward_residual(R, P, f0)
+    # Missing labels (the last days) set to 0 only so that the quintiles run; with the embargo no
+    # training date has one
     grades = quintiles(np.where(np.isfinite(y), y, 0.0))
     n_label = int(np.isfinite(y).all(1).sum())
     log(f"residuals and features: {t_pass / 60:.1f} min; {n_label} days with labels", flush=True)
@@ -541,6 +576,7 @@ def main():
     days = np.arange(T0, last + 1)
     W = target_weights(P, scores, f0, days, n_side)
     acc = accounting(W, P, R, f0, days)
+    # The P&L of decision day t is dated t + 2 (traded at the close of t + 1)
     pnl_dates = dates[days + 2]
     years = pnl_dates.year
 
@@ -550,6 +586,7 @@ def main():
     rows, net = [], {}
     for k in STRATS:
         g, tr = acc[k]["gross"], acc[k]["traded"]
+        # Net at c bp per side: c / 1e4 times the notional traded, charged on the P&L day
         for c in ("gross",) + cfg.RESID_COSTS:
             x = g if c == "gross" else g - c / 1e4 * tr
             if c == cfg.RESID_COST_MAIN:
@@ -563,6 +600,7 @@ def main():
     S = pd.DataFrame(rows)
 
     def sh(k, c=cfg.RESID_COST_MAIN, per="all"):
+        """Annualised Sharpe of strategy k at cost c ("gross" or bp) over period per, from S."""
         r = S[(S.part == "summary") & (S.strategy == k) & (S.cost == str(c)) & (S.period == per)]
         return float(r.sharpe.iloc[0])
 
@@ -572,6 +610,7 @@ def main():
         r = lw_sharpe_test(net["ltr"], net[k])
         tests.append(dict(part="lw", strategy=f"ltr_vs_{k}", diff=r["diff"] * np.sqrt(cfg.RESID_YEAR),
                           se=r["se"] * np.sqrt(cfg.RESID_YEAR), p=r["p"]))
+    # DSR: the four variants are the trials, daily Sharpe ratios at 5 bp
     sr_d = {k: net[k].mean() / net[k].std(ddof=1) for k in STRATS}
     for k in STRATS:
         dsr, sr0 = deflated_sharpe(sr_d[k], np.array(list(sr_d.values())), len(net[k]),
@@ -579,6 +618,7 @@ def main():
         tests.append(dict(part="dsr", strategy=k, sharpe=sr_d[k] * np.sqrt(cfg.RESID_YEAR),
                           sr0=sr0 * np.sqrt(cfg.RESID_YEAR), dsr=dsr,
                           skew=float(skew(net[k])), kurtosis=float(kurtosis(net[k], fisher=False))))
+    # Stopping rule: Sharpe(ltr) > max(OU, rev5) + RESID_STOP_MARGIN and > RESID_STOP_MIN, net at 5 bp
     base = max(sh("ou"), sh("rev5"))
     passes = sh("ltr") > base + cfg.RESID_STOP_MARGIN and sh("ltr") > cfg.RESID_STOP_MIN
     margin = {per: sh("ltr", per=per) - max(sh("ou", per=per), sh("rev5", per=per)) for per in ("pre", "post")}

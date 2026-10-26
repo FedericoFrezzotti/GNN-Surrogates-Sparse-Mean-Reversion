@@ -50,6 +50,7 @@ from src.reporting import Numbers, use_thesis_style, save_figure, p_value, ACCEN
 
 # Load a sibling experiment script by file path, to reuse its functions and constants
 def _load(name):
+    """Import experiments/<name>.py as a module (its main does not run)."""
     path = pathlib.Path(__file__).with_name(f"{name}.py")
     spec = importlib.util.spec_from_file_location(name, path)
     mod = importlib.util.module_from_spec(spec)
@@ -60,9 +61,11 @@ def _load(name):
 EXP03 = _load("exp03_trading")               # N_TOP, KEEP
 EXP04 = _load("exp04_walkforward")           # sharpe, trade
 EXP16 = _load("exp16_treasury_deep")         # steps, maturity
+# Shorthands: random supports per step, days of the z-score window (also the in-sample warm-up)
 R = cfg.WF_RANDOM
 L = cfg.Z_LOOKBACK
 SELECTIONS = ("best", "random", "fly", "insample")
+# Letters-only tags of the selections, for the LaTeX macro names
 SEL_TAGS = {"best": "best", "random": "random", "fly": "fly", "insample": "insample"}
 # Caveats of the rates P&L, printed with the results
 WARNINGS = (
@@ -83,6 +86,7 @@ WARNINGS = (
 
 # Column indices and unit-norm weights of the textbook butterfly TSYTRADE_FLY
 def fly(cols):
+    """Butterfly TSYTRADE_FLY on the yield columns cols: (column indices, weights scaled to unit L2 norm)."""
     idx = [cols.index(c) for c, _ in cfg.TSYTRADE_FLY]
     w = np.array([x for _, x in cfg.TSYTRADE_FLY])
     return idx, w / np.linalg.norm(w)
@@ -90,6 +94,7 @@ def fly(cols):
 
 # The overrides without the rates-only ones (rates_*), for backtest's own functions
 def bt_overrides(ov):
+    """Copy of the overrides ov without the rates_* keys, which backtest would reject as unknown."""
     return {k: v for k, v in ov.items() if not k.startswith("rates_")}
 
 
@@ -118,8 +123,11 @@ def legacy_checks():
                           for i in np.concatenate([top, rand]))], float)
         dev03[delay] = float(np.max(np.abs(mine - ref)))
     rng = np.random.default_rng(cfg.WF_SEED)                 # exp04's stream: universes, then the picks
+    # Every universe is drawn, as exp04 does, so the picks below start at the same point of the stream;
+    # the first universe is kept
     cols = [rng.choice(prices.columns, cfg.N_ASSETS, replace=False) for _ in range(cfg.WF_UNIVERSES)][0]
     X = prices[cols].values
+    # exp04's first decision day: T_IN days in sample before it, T_OUT out of sample from it
     t = cfg.T_IN
     S_in, S_out = X[t - cfg.T_IN:t], X[t:t + cfg.T_OUT]
     nu, W, _ = enumerate_subsets(fit_var1(S_in), covariance(S_in), subsets)
@@ -128,6 +136,7 @@ def legacy_checks():
     picks = [int(np.argmin(np.where(valid, nu, np.inf)))] + list(rng.choice(np.flatnonzero(valid), R, replace=False))
     wf = pd.read_csv(cfg.RESULTS / "exp04_walkforward.csv")
     ref = wf[(wf.universe == 1) & (wf.step == 1)]
+    # The numeric metrics of exp04's CSV, in and out of sample (oos_start is a date)
     keys = [c for c in ref.columns if c.startswith(("is_", "oos_")) and c != "oos_start"]
     mine = []
     for i in picks:
@@ -148,6 +157,8 @@ def walk(Y, K, rng, check=False, **ov):
     subsets = np.array(list(combinations(range(X.shape[1]), K)))
     f_idx, f_w = fly(cols)
     rows, daily, trades, mismatch = [], {}, {}, 0
+    # Step s, decision day t: estimate on the T_IN days before t, trade the T_OUT days from t; the
+    # steps move by T_OUT, so the out-of-sample blocks are contiguous. Every support of C(N, K) is scored
     for s, t in enumerate(EXP16.steps(len(X)), 1):
         S_in, S_out = X[t - cfg.T_IN:t], X[t:t + cfg.T_OUT]
         nu, W = support_nu(fit_var1(S_in), covariance(S_in), subsets)
@@ -180,6 +191,7 @@ def walk(Y, K, rng, check=False, **ov):
                              win_share=np.mean([tr["net"] > 0 for tr in r["trades"]]) if n_tr else np.nan,
                              sharpe=EXP04.sharpe(r["daily_net_pnl"]), phi2=f2,
                              half_life=half_life_rows(np.array([f2]))[0]))
+            # Per basket name, per step: daily net P&L (dollars) and round trips, for the whole-period measures
             daily.setdefault(name, {})[s] = r["daily_net_pnl"]
             trades.setdefault(name, {})[s] = r["trades"]
     return pd.DataFrame(rows), daily, trades, mismatch
@@ -189,6 +201,7 @@ def whole(daily, trades, steps):
     """Whole-period measures of one basket series over the given steps."""
     d = np.concatenate([daily[s] for s in steps])
     tr = [x for s in steps for x in trades[s]]
+    # t of the mean daily net P&L (independent days assumed, see WARNINGS); net_bp = dollars / RATES_DV01
     sd = d.std(ddof=1)
     return dict(sharpe=EXP04.sharpe(d), t=d.mean() / (sd / np.sqrt(len(d))) if sd > 0 else np.nan,
                 net_bp=d.sum() / cfg.RATES_DV01, net_pnl=d.sum(), trades_per_step=len(tr) / len(steps),
@@ -212,6 +225,7 @@ def summarise(df, daily, trades, steps):
     step = {sel: df[df.selection == sel].groupby("step")[["net_bp", "sharpe"]].median() for sel in SELECTIONS}
     for sel in SELECTIONS:
         out[sel].update(step_sharpe=step[sel].sharpe.median(), step_net_bp=step[sel].net_bp.median())
+    # p(a, b, k): Wilcoxon signed-rank p of the per-step differences a - b of measure k (1 if all zero)
     p = lambda a, b, k: (lambda d: wilcoxon(d).pvalue if (d != 0).any() else 1.0)((step[a][k] - step[b][k]).dropna())
     for k, tag in (("net_bp", "net"), ("sharpe", "sharpe")):
         out["best"][f"vs_random_{tag}_p"] = p("best", "random", k)
@@ -224,12 +238,16 @@ def summarise(df, daily, trades, steps):
 
 # True if the step's in- and out-of-sample days fall outside every TSY_ZLB period
 def avoids_zlb(Y, t):
+    """True if the days [t - T_IN, t + T_OUT) of step t (decision day t) avoid every period of TSY_ZLB."""
     a, b = Y.index[t - cfg.T_IN], Y.index[t + cfg.T_OUT - 1]
     return all(b < pd.Timestamp(lo) or a > pd.Timestamp(hi) for lo, hi in cfg.TSY_ZLB)
 
 
 # Checks, base walk and robustness walks; tables, CSV, macros and the cumulative P&L figure
 def main(trial=False):
+    """Run the checks, the base walk and the robustness walks; print the tables and write
+    results/exp22_treasury_trading.csv, the macros and the figure treasury_equity. With trial=True only
+    one walk with the position check is timed and nothing is written."""
     t0 = time.perf_counter()
     # Checks first: src.rates against backtest, then exp03 / exp04 recomputed unchanged
     st = rates.self_test(cfg.SEED)
@@ -240,6 +258,7 @@ def main(trial=False):
     Y = load_yields()
     print(f"\nyields: {Y.shape[1]} series, {len(Y)} days ({Y.index[0].date()} to {Y.index[-1].date()})")
     seqs = np.random.SeedSequence(cfg.TSYTRADE_SEED).spawn(3)   # all 11 series K = 5; no short; K = 3
+    # --trial: time the base walk with the position check, then stop
     if trial:
         t1 = time.perf_counter()
         df, daily, trades, mm = walk(Y, cfg.K, np.random.default_rng(seqs[0]), check=True)
@@ -261,6 +280,7 @@ def main(trial=False):
           f"{base[3]} mismatches ({time.perf_counter() - t2:.0f} s)", flush=True)
     assert base[3] == 0
     # Costs and delay reuse the base stream, so the random supports are the base ones
+    # Each variant: (output of walk, steps kept; None = every step)
     variants = {"base": (base, None)}
     for c in cfg.RATES_COST_GRID:
         variants[f"cost {c:g}"] = (walk(Y, cfg.K, np.random.default_rng(seqs[0]), rates_cost_bp=c), None)
@@ -304,6 +324,7 @@ def main(trial=False):
             if k in m:
                 numbers.set(f"{key}_{k}", p_value(m[k]))
     print(f"  insample vs best, Wilcoxon per step on the Sharpe (the collapse): p = {S['insample']['vs_best_sharpe_p']:.4f}")
+    # Gross bp summed over the steps; random: the sum over the R series divided by R
     gross = {sel: df[df.selection == sel].gross_bp.sum() / (R if sel == "random" else 1) for sel in ("best", "random", "fly")}
     print("  gross bp over the period (random: mean of the series): " + ", ".join(f"{k} {v:+.1f}" for k, v in gross.items()))
     numbers.set("tsy_trade_best_gross_bp", gross["best"], 1).set("tsy_trade_fly_gross_bp", gross["fly"], 1)
@@ -315,6 +336,7 @@ def main(trial=False):
     print(f"  {'variant':<15}{'steps':>6}{'best Sharpe':>12}{'t':>7}{'net bp':>9}{'random Sharpe':>14}{'fly Sharpe':>11}"
           f"{'p vs random':>12}{'p vs fly':>10}")
     rob = []
+    # Letters-only tags of the variants, for the macro names
     tags = {"base": "base", "cost 0.25": "costlow", "cost 1": "costhigh", "delay 0": "delayzero",
             "no 1m 3m 6m": "noshort", "no zero rates": "nozlb", "K = 3": "three"}
     for name, ((d, dl, tr, _), only) in variants.items():
@@ -344,11 +366,13 @@ def main(trial=False):
     # Figure: cumulative net P&L in bp, best and fly against the band of the random supports
     use_thesis_style()
     first = EXP16.steps(len(Y))[0]
+    # Contiguous out-of-sample blocks: the dates run from the first decision day, len(steps) x T_OUT of them
     dates = Y.index[first:first + len(steps) * cfg.T_OUT]
     to_bp = 1 / cfg.RATES_DV01                       # dollars -> basis points of basket value
     cum = {sel: to_bp * np.cumsum(np.concatenate([daily[sel][s] for s in steps])) for sel in ("best", "fly")}
     cr = to_bp * np.array([np.cumsum(np.concatenate([daily[k][s] for s in steps])) for k in daily
                            if k.startswith("random_")])
+    # Day by day, across the R random series
     lo, mid, hi = np.percentile(cr, [5, 50, 95], axis=0)
     fig, ax = plt.subplots()
     ax.fill_between(dates, lo, hi, color=CLOUD, lw=0, label=f"{R} random supports, 5th-95th percentile")

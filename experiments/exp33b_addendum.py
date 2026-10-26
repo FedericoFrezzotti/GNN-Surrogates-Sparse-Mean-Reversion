@@ -34,6 +34,7 @@ from src.reporting import Numbers, p_value
 
 # Import a sibling experiment script by its path (experiments/ is not a package)
 def _load(name):
+    """The module experiments/<name>.py, executed and returned."""
     path = pathlib.Path(__file__).with_name(f"{name}.py")
     spec = importlib.util.spec_from_file_location(name, path)
     mod = importlib.util.module_from_spec(spec)
@@ -46,7 +47,9 @@ EXP32 = EXP33.EXP32                          # lw_sharpe_test
 TIMINGS = EXP33.TIMINGS
 SEED_TAGS = EXP33.SEED_TAGS
 YEAR = EXP33.YEAR
+# The reversal rules by name, with their window in days
 RULES = {f"rev{L}": L for L in cfg.REPL_REV_DAYS}
+# Names and numbers spelt in letters for the LaTeX macros (letters only)
 TAGS = {"ou": "ou", "fourier": "fourier", "cnn": "cnn", "rev5": "revfive", "rev20": "revtwenty"}
 COST_TAGS = {0.0: "zero", 0.5: "half", 1.0: "one", 2.0: "two", 5.0: "five"}
 N_TAGS = {100: "hundred", 200: "twohundred"}
@@ -56,7 +59,9 @@ def reversal_weights(x, L, n_side):
     """Residual weights of the reversal over L days on windows x (days, N, 30):
     the cumulative residual of the last L days; +1 on the n_side lowest, -1 on
     the n_side highest (ties by position)."""
+    # x is the cumulated path: the last value minus the one L days before it is the sum of the last L residuals
     c = x[..., -1] - x[..., -1 - L] if L < x.shape[-1] else x[..., -1]
+    # Rank the stocks of each day: long the residuals that fell most, short those that rose most
     order = np.argsort(c, axis=1, kind="stable")
     w = np.zeros(c.shape)
     rows = np.arange(len(c))[:, None]
@@ -71,11 +76,16 @@ def rule_returns(w_eps, Q, B, X, days):
     same day) and (b) (weights of the day before), each with its turnover,
     and the ratio ||Phi' w||_1 / ||w||_1 and the effective number of stocks."""
     WR = EXP33.stock_weights(w_eps, Q[days], B[days])
+    # Turnover of each decision, ||w^R_d - w^R_{d-1}||_1 (NaN for the first)
     to = np.r_[np.nan, np.abs(np.diff(WR, axis=0)).sum(1)]
+    # Gross stock exposure per unit of residual exposure ||Phi' w||_1 / ||w||_1, and the effective number of
+    # stocks 1 / sum (w^R)^2 (the stock weights have ||w^R||_1 = 1)
     raw = w_eps - np.einsum("dnk,dk->dn", Q[days], np.einsum("dnk,dn->dk", B[days], w_eps))
     l1w = np.abs(w_eps).sum(1)
     gross = np.divide(np.abs(raw).sum(1), l1w, out=np.full(len(days), np.nan), where=l1w > 0)
     eff = np.divide(1.0, (WR ** 2).sum(1), out=np.full(len(days), np.nan), where=(WR ** 2).sum(1) > 0)
+    # Returns on days[2:]: (a) the weights of the same row, (b) those of the row before; active = mean number of
+    # residual positions
     return dict(paper=((WR[2:] * X[days[2:]]).sum(1), to[2:]),
                 delay=((WR[1:-1] * X[days[2:]]).sum(1), to[1:-1]),
                 gross_ratio=float(np.nanmean(gross[2:])), eff_n=float(np.nanmean(eff[2:])),
@@ -83,6 +93,8 @@ def rule_returns(w_eps, Q, B, X, days):
 
 
 def main():
+    """Parts 1-4 of the addendum on exp33's residuals and test period; reads exp33's daily returns and summary,
+    writes results/exp33b_* and the Repl macros of the addendum."""
     t0 = time.perf_counter()
     numbers, log, spec = Numbers(), print, EXP33.Spec()
     dates, X, names, holidays = EXP33.stage1_data()
@@ -100,6 +112,7 @@ def main():
     ex = {"ou": rule_returns(EXP33.ou_weights(x[days]), Q, B, X, days)}
     for k, L in RULES.items():
         ex[k] = rule_returns(reversal_weights(x[days], L, cfg.RESID_DECILE), Q, B, X, days)
+    # exp33 saved the networks' daily returns and, in its summary, their mean turnover only
     saved = pd.read_parquet(cfg.RESULTS / "exp33_daily.parquet")
     summ = pd.read_csv(cfg.RESULTS / "exp33_summary.csv")
     for tm in TIMINGS:                                     # OU recomputed here = OU of exp33
@@ -107,6 +120,8 @@ def main():
         assert np.array_equal(old.date.values, ret_days.values)
         gap = float(np.max(np.abs(old.ret.values - ex["ou"][tm][0])))
         assert gap < 1e-12, gap
+    # nets[(model, timing, seed)] = (daily returns on the test days, mean turnover); the turnover is that of the
+    # weights, the same in both timings (exp33's timing (a) row)
     nets = {}
     for k in ("fourier", "cnn"):
         for tm in TIMINGS:
@@ -125,6 +140,8 @@ def main():
             rows.append(dict(model=k, timing=tm, **EXP33.perf(r), turnover=float(to.mean()),
                              breakeven_bp=r.mean() / to.mean() * 1e4))
     R = pd.DataFrame(rows)
+    # The better of the two reversals by gross Sharpe, per timing; the CNN against it, each seed and the mean of the
+    # seeds' daily returns
     best = {tm: max(RULES, key=lambda k: float(R[(R.model == k) & (R.timing == tm)].sharpe.iloc[0])) for tm in TIMINGS}
     lw = []
     for tm in TIMINGS:
@@ -142,6 +159,8 @@ def main():
         for tm in TIMINGS:
             r, to = ex[k][tm]
             for c in cfg.REPL_COSTS_BP:
+                # Net = gross - c bp x turnover: exact with the daily turnover, approximate with its mean (the
+                # networks' case)
                 exact = EXP33.perf(r - c / 1e4 * to)["sharpe"]
                 approx = EXP33.perf(r - c / 1e4 * to.mean())["sharpe"]
                 approx_err = max(approx_err, abs(exact - approx))
@@ -166,6 +185,8 @@ def main():
         for name, series in (("ew_resid", eps[dd].mean(1)), ("ew_stocks", X[dd].mean(1))):
             p = EXP33.perf(series)
             sc[f"{name}_mu_{tag}"], sc[f"{name}_sigma_{tag}"], sc[f"{name}_sharpe_{tag}"] = p["mu"], p["sigma"], p["sharpe"]
+    # OU before the test period (no training needed): decisions from the day before the first full input (no
+    # position there), returns from the third decision day as in rule_returns
     ou_pre_days = np.arange(spec.first_residual + spec.lookback - 1, T0)
     ou_pre = rule_returns(EXP33.ou_weights(x[ou_pre_days]), Q, B, X, ou_pre_days)["paper"][0]
     p = EXP33.perf(ou_pre)
@@ -177,6 +198,7 @@ def main():
     p = EXP33.perf(ex["ou"]["paper"][0])
     sc["ou_n_full_sharpe"], sc["ou_n_full_mu"], sc["ou_n_full_sigma"] = p["sharpe"], p["mu"], p["sigma"]
     sc["eff_n_ou_full"] = ex["ou"]["eff_n"]
+    # Random sub-universes (a seed per size): residuals recomputed on their stocks only, then OU on the test days
     for n in cfg.REPL_SUBSETS:
         cols = np.sort(np.random.default_rng((cfg.REPL_SEED, 1, n)).choice(N, n, replace=False))
         Qn, Bn, en = EXP33.residual_pass(X[:, cols], spec)
@@ -192,6 +214,7 @@ def main():
 
     # ---- 4. correlations of the daily P&L
     corr = {}
+    # The networks enter with the mean of the daily returns of their 3 seeds
     for tm in TIMINGS:
         series = {"cnn": np.mean([nets[("cnn", tm, s)][0] for s in range(cfg.REPL_SEEDS)], axis=0),
                   "fourier": np.mean([nets[("fourier", tm, s)][0] for s in range(cfg.REPL_SEEDS)], axis=0),
@@ -239,6 +262,8 @@ def main():
         sfx = "" if r.exact else "_approx"
         numbers.set(f"repl_cost_{TAGS[r.model]}_{r.timing}_{COST_TAGS[r.cost_bp]}{sfx}", r.sharpe, 2)
     numbers.set("repl_cost_approx_error", approx_err, 3)
+    # Scale items: mu, sigma and volatilities in percent with one decimal, the others with two; digits in the
+    # names spelt in letters
     pct = ("mu", "sigma", "vol")
     for k, v in sc.items():
         if isinstance(v, str):
@@ -252,6 +277,7 @@ def main():
     for k, (sr, mu, sd) in cfg.REPL_PAPER_EW.items():
         numbers.set(f"repl_paper_ew_{k}_sharpe", sr, 2).set(f"repl_paper_ew_{k}_mu", 100 * mu, 1)
         numbers.set(f"repl_paper_ew_{k}_sigma", 100 * sd, 1)
+    # Correlation macros for timing (a) only
     tm = "paper"
     for a, b in combinations(["cnn", "fourier", "ou", *RULES], 2):
         numbers.set(f"repl_corr_{TAGS[a]}_{TAGS[b]}", float(corr[tm].loc[a, b]), 2)

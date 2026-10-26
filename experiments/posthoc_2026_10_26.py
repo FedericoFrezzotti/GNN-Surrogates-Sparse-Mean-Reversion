@@ -28,6 +28,7 @@ from src.reporting import Numbers, p_value
 
 # Import a sibling experiment script by its path (experiments/ is not a package)
 def _load(name):
+    """Import experiments/<name>.py as a module and return it."""
     path = pathlib.Path(__file__).with_name(f"{name}.py")
     spec = importlib.util.spec_from_file_location(name, path)
     mod = importlib.util.module_from_spec(spec)
@@ -48,10 +49,12 @@ SEED_TAGS = (*EXP33.SEED_TAGS, "mean")
 LEVELS = {"net": cfg.COST_RULE_BP, "gross": 0.0}  # bp per side: exp34's preregistered cost, and none
 CLASSICAL = ("C1", "C2", "C3", "C4")
 
+# every line logged, written to results/posthoc_2026-10-26_log.txt at the end of main()
 _LOG = []
 
 
 def log(*a):
+    """Print the arguments as one line and keep it for the log file."""
     s = " ".join(str(x) for x in a)
     print(s, flush=True)
     _LOG.append(s)
@@ -65,16 +68,21 @@ def lw(r_net, r_ou):
 
 # ---------------------------------------------------------------- A1
 def a1():
+    """A1: the CNN+Transformer against the OU rule, exp32's Ledoit-Wolf test on the difference of the annualised Sharpe
+    ratios, per seed and on the mean of the 3 seeds' daily returns. Returns the table (the Holm family of 20 and the
+    reference rows of exp33's timing (a)) and the values of the checks."""
     rows, ref_rows = [], []
     # exp34: the network with costs and OU with its band, as saved by exp34 (the chosen lambda and k)
     d34 = pd.read_parquet(cfg.RESULTS / "exp34_daily.parquet")
     lam = float(np.load(cfg.RESULTS / "exp34_weights.npz")["cnncost_lambda"])
     bands = pd.read_csv(cfg.RESULTS / "exp34_bands.csv")
+    # OU's band k: the highest sharpe_net_two of exp34's bands (ties: the smaller k), as exp34 chose it on 2010-2016
     ou_k = bands[bands.rule == "ou"].sort_values(["sharpe_net_two", "k"], ascending=[False, True]).k.iloc[0]
     log(f"exp34: lambda of the network with costs {lam}, band of OU k = {ou_k:.0f} (both chosen on 2010-2016)")
     for tm in EXP33.TIMINGS:
         ou = d34[(d34.config == "ou") & (d34.timing == tm)].sort_values("date")
         assert len(ou) == 2235 and not ou.turnover.isna().any()
+        # net: gross minus c bp per side times the turnover (exp34's net, no short cost); gross: c = 0
         for lev, c in LEVELS.items():
             r_ou = EXP34.net(ou, c)
             seeds = []
@@ -100,6 +108,7 @@ def a1():
                        sharpe_net=EXP33.perf(r)["sharpe"], sharpe_ou=EXP33.perf(r_ou.ret)["sharpe"],
                        days=len(r), **lw(r, r_ou.ret.to_numpy()))
             (rows if tm == "delay" else ref_rows).append(row)
+    # Holm on the 20 of the family; an outcome only at Holm p <= ALPHA, its side by the sign of the difference
     A = pd.DataFrame(rows)
     A["p_holm"] = EXP38.holm(A.p.to_numpy())
     A["family"] = "A1"
@@ -132,7 +141,10 @@ def a1():
 
 # ---------------------------------------------------------------- A2
 def a2():
+    """A2: exp40's learned pre-selections L1, L2 against each of C1-C4, per K and budget: the per-window regret (mean
+    over the seeds), paired Wilcoxon on the 20 test windows, Holm on the 64. Returns the table and the check."""
     te, ref = EXP40.load("main", "test"), EXP40.load("main", "references")
+    # exp40's regret (f - f*) / (f_med - f*), f* lowered by every run, the fixed-evaluation runs included
     D, _ = EXP40.with_regret(te["D"], ref, (te["E"],) if te["E"] is not None else ())
     W = D.groupby(["method", "K", "budget", "step"]).regret.mean()
     # check: the medians over the windows are exp40's summary
@@ -146,6 +158,7 @@ def a2():
         for b in EXP40.BUDGETS:
             for m in EXP40.LEARNED:
                 for c in CLASSICAL:
+                    # learned minus classical, per window; d < 0: the learned method has the lower regret
                     d = W.loc[(m, K, b)] - W.loc[(c, K, b)]
                     assert len(d) == 20 and not d.isna().any()
                     rows.append(dict(K=K, budget=b, learned=m, classical=c, regret_learned=W.loc[(m, K, b)].median(),
@@ -161,6 +174,8 @@ def a2():
 
 # ---------------------------------------------------------------- report
 def main():
+    """Run A1 and A2, log the tables and the counts of the outcomes, write the two CSVs, the macros (prefix Posthoc)
+    and the log."""
     pd.set_option("display.width", 220)
     log("Post hoc analyses of 2026-10-26: post hoc, not preregistered; does not change any preregistered outcome.")
     A, a1c = a1()
@@ -182,6 +197,7 @@ def main():
     A.to_csv(cfg.RESULTS / f"{TAG}_a1.csv", index=False)
     T.to_csv(cfg.RESULTS / f"{TAG}_a2.csv", index=False)
 
+    # macros: posthoc_aone_<study>_<timing>_<level>_<seed>_* and posthoc_atwo_<K>_<budget>_<learned>_<classical>_*
     n = Numbers()
     lev_tag = {"net": "net", "gross": "gross"}
     study_tag = {"exp34": "cost", "exp33": "repl"}

@@ -56,6 +56,14 @@
 # NEGLIGENCE OR OTHERWISE) ARISING IN ANY WAY OUT OF THE USE OF THIS
 # SOFTWARE, EVEN IF ADVISED OF THE POSSIBILITY OF SUCH DAMAGE.
 # ---------------------------------------------------------------------------------------------------------------
+"""Quadratic-inverse shrinkage (QIS) of the covariance matrix, Ledoit and Wolf (2022, Bernoulli 28(3)).
+
+A numpy port of QIS.py of github.com/pald22/covShrinkage (see the notices above), used by exp41 for its classical
+estimators C2 (QIS of the sample covariance) and C4 (QIS of the correlation of the EWMA-devolatilised returns). The
+eigenvalues of the sample covariance are replaced by a nonlinear, smoothed function of them; the eigenvectors are kept
+and the trace is preserved. exp41's trial checks it against the original function (the gaps are in
+results/exp41_preregistration.md).
+"""
 import math
 import numpy as np
 
@@ -84,6 +92,7 @@ def qis(Y, k=None):
     theta = (Lj * Lj_i / (Lj_i * Lj_i + Lj * Lj * h ** 2)).mean(axis=0)    # smoothed Stein shrinker
     Htheta = (Lj * (Lj * h) / (Lj_i * Lj_i + Lj * Lj * h ** 2)).mean(axis=0)   # its conjugate
     Atheta2 = theta ** 2 + Htheta ** 2                   # its squared amplitude
+    # p <= n: every eigenvalue shrunk by the same formula; p > n: the p - n null eigenvalues share one value delta0
     if p <= n:
         delta = 1 / ((1 - c) ** 2 * invlambda + 2 * c * (1 - c) * invlambda * theta + c ** 2 * invlambda * Atheta2)
     else:

@@ -50,6 +50,7 @@ from src.reporting import Numbers, use_thesis_style, save_figure, p_value, ACCEN
 
 # Import a sibling experiment script as a module, to reuse its functions
 def _load(name):
+    """Import experiments/<name>.py as a module (its main does not run)."""
     path = pathlib.Path(__file__).with_name(f"{name}.py")
     spec = importlib.util.spec_from_file_location(name, path)
     mod = importlib.util.module_from_spec(spec)
@@ -65,15 +66,18 @@ R = cfg.WF_RANDOM
 CRITERIA = ("nu_min", "min_var")
 U_TAGS = {"U1": "uone", "U2": "utwo", "U3": "uthree"}
 C_TAGS = {"nu_min": "numin", "min_var": "minvar", "random": "random"}
+# Classes of a step: where its in-sample window lies against the period of a constraint (window_class)
 CLASSES = ("inside", "outside", "across")
 # The day the SNB dropped the CHF floor: its P&L is reported in (d)
 SNB_EXIT = pd.Timestamp("2015-01-15")
+# Caveat printed with the trading results
 NOTE = ("ECB rates are reference rates fixed once a day, not executable prices: the trading numbers are a "
         "description of the baskets, not a strategy.")
 
 
 # Decision days t of the walk-forward: a full T_IN behind, consecutive T_OUT windows ahead
 def steps(n):
+    """Decision days t (row indices) of a panel of n days: T_IN, T_IN + T_OUT, ..., while T_OUT days follow."""
     return list(range(cfg.T_IN, n - cfg.T_OUT + 1, cfg.T_OUT))
 
 
@@ -81,6 +85,7 @@ def window_class(dates, t, period):
     """In-sample window [t - T_IN, t - 1] against a period [first, last]:
     inside it, outside it (no overlap), across."""
     a, b = dates[t - cfg.T_IN], dates[t - 1]
+    # No first day (DKK): the constraint is in force over the whole sample
     if period[0] is None:
         return "inside"
     lo, hi = pd.Timestamp(period[0]), pd.Timestamp(period[1])
@@ -93,6 +98,7 @@ def window_class(dates, t, period):
 
 def min_variance(G, subsets):
     """Smallest eigenvalue of Gamma_0 on every support and its unit-norm eigenvector."""
+    # (m, K, K) blocks, symmetrised; eigh sorts the eigenvalues in ascending order, so column 0 is the smallest
     Gs = G[subsets[:, :, None], subsets[:, None, :]]
     vals, vecs = np.linalg.eigh((Gs + Gs.transpose(0, 2, 1)) / 2)
     return vals[:, 0], vecs[:, :, 0]
@@ -112,6 +118,7 @@ def trade(S_in, S_out, sup, w):
     r = backtest.run(S_in, S_out, sup, w)
     # Notional of every execution: shares sized at entry, valued at entry and at exit
     P = np.exp(S_out[:, sup])
+    # Signed dollars per leg: the gross capital split in proportion to |w|
     unit = cfg.CAPITAL * w / np.abs(w).sum()
     notional = 0.0
     for tr in r["trades"]:
@@ -143,6 +150,7 @@ def walk_universe(name, X, rng, n_steps=None):
         base = dict(universe=name, step=s, start=str(dates[t].date()), oos_end=str(dates[t + cfg.T_OUT - 1].date()),
                     **{f"class_{c}": window_class(dates, t, cfg.FX_PAIRS[c]) for c in pairs})
         # The basket of each criterion: recovery, persistence and trading out of sample
+        # (nu_min among the finite nu; min_var over every support)
         picks = {"nu_min": (int(valid[np.argmin(nu[valid])]), Wn), "min_var": (int(np.argmin(lam)), Wv)}
         for crit, (i, W) in picks.items():
             sup, w = subsets[i], W[i]
@@ -161,6 +169,7 @@ def walk_universe(name, X, rng, n_steps=None):
             daily.setdefault(crit, []).append(r["daily_net_pnl"])
             # SNB exit in the OOS window, CHF in the basket: that day's P&L, position held
             if dates[t] <= SNB_EXIT <= dates[t + cfg.T_OUT - 1] and "CHF" in names:
+                # k: the day's index in the out-of-sample block; held if a round trip spans it (entry < k <= exit)
                 k = int(np.flatnonzero(dates[t:t + cfg.T_OUT] == SNB_EXIT)[0]) if SNB_EXIT in dates else None
                 rows[-1].update(snb_day_pnl=r["daily_net_pnl"][k] if k is not None else np.nan,
                                 snb_held=int(np.any([tr["entry"] < k <= tr["exit"] for tr in r["trades"]])) if k else 0)
@@ -175,6 +184,7 @@ def walk_universe(name, X, rng, n_steps=None):
 
 def premise(name, X, rng, n_steps=None):
     """exp14's walk (premise only) on the universe and on noise panels of the same size."""
+    # Trial: only the days of the first n_steps steps; no split-half horizons, premise records only
     V = X.values[: (cfg.T_IN + cfg.T_OUT * n_steps) if n_steps else None]
     rows = EXP14.walk(V, cfg.K, (), True, dict(source="real", panel=0, universe=name))
     # Noise panels: driftless random walks with the real series' median daily volatility
@@ -204,9 +214,11 @@ def pair_diagnostics(unis):
         has = (subsets == a).any(axis=1) & (subsets == b).any(axis=1)
         for s, t in enumerate(steps(len(V)), 1):
             S_in, S_out = V[t - cfg.T_IN:t], V[t:t + cfg.T_OUT]
+            # The spread in log prices; sd_bp below = 1e4 x the sd of its daily changes
             sp_in, sp_out = S_in[:, a] - S_in[:, b], S_out[:, a] - S_out[:, b]
             p_in, p_out = phi2_rows(sp_in[None])[0], phi2_rows(sp_out[None])[0]
             nu = support_nu(fit_var1(S_in), covariance(S_in), subsets)[0]
+            # nu_pair: the lowest nu among the supports that hold the pair; its rank = 1 + the supports with a lower nu
             nu_pair = float(np.nanmin(nu[has]))
             rows.append(dict(part="pairs", universe=u, pair=f"{c}-EUR", step=s, start=str(dates[t].date()),
                              step_class=window_class(dates, t, cfg.FX_PAIRS[c]),
@@ -220,6 +232,7 @@ def pair_diagnostics(unis):
 
 # Print part (e), medians by pair and class of step, and store them as macros
 def report_pairs(Pd, numbers):
+    """Print the medians of pair_diagnostics' rows Pd per pair and class of step, and set their macros."""
     print("\n(e) the known pairs alone: the spread log P_a - log P_EUR; phi2 and half-life in sample -> out of sample, "
           "sd of its daily changes in bp; the lowest nu among the supports that hold the pair, its rank among all the "
           "supports of the step and the lowest nu overall; medians over the steps of the class")
@@ -239,6 +252,7 @@ def report_pairs(Pd, numbers):
 
 def figure(W, dates_by_step):
     """Steps where the chosen support holds the pair: one row per pair."""
+    # W: the walk rows; dates_by_step: the sorted decision dates, the extent of a band with no dates
     use_thesis_style()
     rows = [("DKK", "U1", "DKK-EUR (U1)"), ("CHF", "U2", "CHF-EUR (U2)"), ("CZK", "U2", "CZK-EUR (U2)")]
     fig, ax = plt.subplots(figsize=(5.4, 2.4))
@@ -266,6 +280,8 @@ def figure(W, dates_by_step):
 
 # The whole experiment; trial=True times three steps of each universe and writes nothing
 def main(trial=False):
+    """Run the loader's checks, the walks and premise walks of the three universes and parts (a)-(e);
+    print the tables and write results/exp26_fx.csv, the macros and the figure fx_pegs."""
     t0 = time.perf_counter()
     numbers = Numbers()
     # Self-test of the ECB loader, then the data and the currencies left out
@@ -286,6 +302,7 @@ def main(trial=False):
     numbers.set("fx_first_day", str(X.index[0].date())).set("fx_last_day", str(X.index[-1].date()))
     # Seed streams for the walks and for the noise panels, one child per universe
     s_walk, s_noise = np.random.SeedSequence(cfg.FX_SEED).spawn(2)
+    # Universe -> its log prices without the currencies FX_UNIVERSES leaves out
     unis = {u: X[[c for c in X.columns if c not in out]] for u, out in cfg.FX_UNIVERSES.items()}
     n_steps = 3 if trial else None
     t1 = time.perf_counter()
@@ -360,6 +377,7 @@ def main(trial=False):
     X2 = unis["U2"]
     cls = {s: (window_class(X2.index, t, cfg.FX_PAIRS["CHF"]), window_class(X2.index, t, cfg.FX_PAIRS["CZK"]))
            for s, t in enumerate(steps(len(X2)), 1)}
+    # inside a floor: inside either floor's period; outside both; otherwise across
     g2["group"] = ["inside a floor" if "inside" in cls[s] else ("outside both" if cls[s] == ("outside", "outside")
                    else "across") for s in g2.step]
     for k, h in g2.groupby("group", sort=False):
@@ -399,6 +417,7 @@ def main(trial=False):
         T_r = np.array(rnd.rnd_trades.tolist())
         for sel in CRITERIA:
             g = W[(W.universe == u) & (W.selector == sel)]
+            # Totals over the walk: gross in bp of CAPITAL, break-even in bp of the notional traded, net in % of CAPITAL
             gross_bp = 1e4 * g.gross_pnl.sum() / cfg.CAPITAL
             be = 1e4 * g.gross_pnl.sum() / g.notional.sum() if g.notional.sum() > 0 else np.nan
             net = 100 * g.net_pnl.sum() / cfg.CAPITAL

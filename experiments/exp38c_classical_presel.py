@@ -39,6 +39,7 @@ from src.reporting import Numbers, p_value
 
 # Import a sibling experiment script by its path (experiments/ is not a package)
 def _load(name):
+    """Import experiments/<name>.py as a module and return it."""
     path = pathlib.Path(__file__).with_name(f"{name}.py")
     spec = importlib.util.spec_from_file_location(name, path)
     mod = importlib.util.module_from_spec(spec)
@@ -51,10 +52,14 @@ EXP38 = EXP38B.EXP38
 EXP30 = EXP38.EXP30
 
 # ---------------------------------------------------------------- parameters of exp38c
+# exp38's design: K = 10, the objectives local nu and spread (both minimised on the estimation window); exp30's steps,
+# step s with decision day t = T_IN + (s - 1) T_OUT: training 1-20 (validation 17-20), step 21 a buffer, test 22-41
 K, OBJS = EXP38.K_MAIN, EXP38.OBJS
 TRAIN_STEPS, VAL_STEPS, TEST_STEPS = EXP38.TRAIN_STEPS, EXP38.VAL_STEPS, EXP38.TEST_STEPS
+# budgets in exact evaluations of the objective (the unit of cost of exp38), not in seconds
 BUDGETS = EXP38.BUDGETS[:2]                  # 1,000 and 4,000
 KEEPS = EXP38B.KEEPS                         # method 9's grid P x phi, in its order
+# seeds per window: 5 on the test, exp38's 3 on the tuning; the double run repeats the first 5 test steps
 SEEDS, TUNE_SEEDS, REPRO_FIRST = 5, EXP38.SEEDS_TUNE, 5
 RULES = {"presel_corr": 14, "presel_lw": 15, "presel_pair": 16, "presel_random": 17}   # method -> code (exp38: 1-12, exp38b: 13)
 CLASSIC = ("presel_corr", "presel_lw", "presel_pair")                                   # candidates of the best classical
@@ -71,23 +76,27 @@ WORKERS = EXP38.WORKERS
 
 
 def out_dir(tag):
+    """Directory of the CSV outputs: results/ for the tag main, results/exp38c_<tag>/ otherwise (created)."""
     d = cfg.RESULTS if tag == "main" else cfg.RESULTS / f"exp38c_{tag}"
     d.mkdir(parents=True, exist_ok=True)
     return d
 
 
 def cache_dir(tag):
+    """Directory of the cached stage outputs, results/exp38c_cache/<tag>/ (created)."""
     d = cfg.RESULTS / "exp38c_cache" / tag
     d.mkdir(parents=True, exist_ok=True)
     return d
 
 
 def save(tag, name, obj):
+    """Pickle obj to the cache of the tag as <name>.pkl."""
     with open(cache_dir(tag) / f"{name}.pkl", "wb") as fh:
         pickle.dump(obj, fh, protocol=pickle.HIGHEST_PROTOCOL)
 
 
 def load(tag, name):
+    """Read <name>.pkl back from the cache of the tag."""
     with open(cache_dir(tag) / f"{name}.pkl", "rb") as fh:
         return pickle.load(fh)
 
@@ -97,6 +106,7 @@ class _NoModel:
     """exp30's orderings() also ranks by its learned model; only its correlation and classical orderings are used here."""
 
     def predict(self, F):
+        """Zero scores for the rows of F: the learned ordering they give is discarded."""
         return np.zeros(len(F))
 
 
@@ -126,11 +136,13 @@ def pair_score(c, obj, normalise=False):
     nu of the pair (VAR(1) with drift of the two series), gs.evaluate on every pair. Not counted as evaluations."""
     n = c.n
     if obj == "spread":
+        # smallest eigenvalue of the 2 x 2 block [[G_ii, G_ij], [G_ij, G_jj]] of Gamma_0, every pair at once
         a, d = c.Gd[:, None], c.Gd[None, :]
         lam = (a + d) / 2 - np.sqrt(((a - d) / 2) ** 2 + c.G ** 2)
         np.fill_diagonal(lam, np.inf)
         s = lam.min(axis=1)
         return s / c.Gd if normalise else s
+    # nu: every pair i < j evaluated once, the values mirrored, the diagonal left at +inf
     i, j = np.triu_indices(n, 1)
     f = gs.evaluate(c.with_obj("nu"), np.column_stack([i, j]))[0]
     M = np.full((n, n), np.inf)
@@ -139,6 +151,7 @@ def pair_score(c, obj, normalise=False):
 
 
 def recall(order, best, P):
+    """Share of the K assets of the best known support that are among the first P of the ordering."""
     return len(set(np.asarray(best).tolist()) & set(order[:P].tolist())) / K
 
 
@@ -151,6 +164,7 @@ def ranker_key(method, obj, stage, sd_i):
 def scores(steps, nodes, ctxs, t_node, tr, P3, log=print):
     """Every ordering (best first) on the given windows and the seconds of its score per window: L1 and L2 the node
     features plus the model; C1, C2 their feature alone (checked equal to exp30's node_features); C3 the pairs."""
+    # L1: exp38's final LightGBM rankers; L2: exp38b's final GraphSAGE rankers, inputs standardised on steps 1-20
     fm = EXP38.load("main", "final_models")
     rk = {o: lgb.Booster(model_str=fm["rankers"][o]) for o in OBJS}
     st2 = EXP38B.node_stats(nodes, TRAIN_STEPS)
@@ -164,6 +178,7 @@ def scores(steps, nodes, ctxs, t_node, tr, P3, log=print):
     for s in steps:
         key = ("spx", s)
         F, c = nodes[key], ctxs[key]
+        # C1, C2: the orderings by exp30's code; each score recomputed alone to time it, asserted equal to the feature
         oc, ol = exp30_orders(F)
         t0 = time.perf_counter()
         v = corr_score(c.S_in)
@@ -176,6 +191,7 @@ def scores(steps, nodes, ctxs, t_node, tr, P3, log=print):
         order[(("corr",), key)], order[(("lw",), key)] = oc, ol
         for obj in OBJS:
             secs[(key, obj, "presel_corr")], secs[(key, obj, "presel_lw")] = tc, tl
+            # L1 and L2: the seconds include those of the window's node features (t_node), as in exp38
             t0 = time.perf_counter()
             order[(("ranker", obj, "final"), key)] = np.argsort(-rk[obj].predict(F), kind="stable")
             secs[(key, obj, "presel")] = t_node[key] + time.perf_counter() - t0
@@ -183,6 +199,7 @@ def scores(steps, nodes, ctxs, t_node, tr, P3, log=print):
             sc = EXP38B.ranker_scores(sage[obj], nodes, ctxs, key, tr["final"]["k"][obj], st2)
             order[(("rsage", obj, "final"), key)] = np.argsort(-sc, kind="stable")
             secs[(key, obj, "presel_sage")] = t_node[key] + time.perf_counter() - t0
+            # C3: both versions on the spread (raw and normalised; one is chosen in run()), one on nu; ascending
             for normalise in ((False, True) if obj == "spread" else (False,)):
                 t0 = time.perf_counter()
                 v = pair_score(c, obj, normalise)
@@ -192,6 +209,7 @@ def scores(steps, nodes, ctxs, t_node, tr, P3, log=print):
 
 def pair_check(c, rng):
     """C3's closed form against gs.evaluate on random pairs (spread), relative gap."""
+    # each asset i paired with (i + a random shift in 1..n-1) mod n, so never with itself; rows sorted
     sup = np.sort(np.column_stack([np.arange(c.n), (np.arange(c.n) + rng.integers(1, c.n, c.n)) % c.n]), axis=1)
     f = gs.evaluate(c.with_obj("spread"), sup)[0]
     a, d, b = c.Gd[sup[:, 0]], c.Gd[sup[:, 1]], c.G[sup[:, 0], sup[:, 1]]
@@ -203,6 +221,7 @@ def pair_check(c, rng):
 def tasks_for(method, stage, keys, budgets, n_seeds, chi_star, stream, chosen=None):
     """exp38's method 9 with the given ordering: grid P x phi, chi0 of method 3, exp38's seed layout with the
     method's code (L1 and L2: exp38's and exp38b's, so their test runs repeat); chosen: the cfg per (objective, budget)."""
+    # the method's code enters the seed of each run: L1 and L2 keep exp38's and exp38b's codes, hence their seeds
     code = RULES.get(method) or LEARNED[method]
     tasks = []
     for o, obj in enumerate(OBJS):
@@ -216,6 +235,7 @@ def tasks_for(method, stage, keys, budgets, n_seeds, chi_star, stream, chosen=No
                     for sd_i in range(n_seeds):
                         sp = dict(method=method, phi=p, chi0=chi_star[(obj, budget)], keep=P,
                                   ranker=ranker_key(method, obj, stage, sd_i))
+                        # one task per run; exp38's merge_run_tasks joins those of a (window, objective, method, cfg)
                         for key in keys:
                             tasks.append(dict(
                                 id=(stage, key, obj, K, method, c_id, budget, sd_i), kind="runs", key=key, obj=obj, K=K,
@@ -225,11 +245,13 @@ def tasks_for(method, stage, keys, budgets, n_seeds, chi_star, stream, chosen=No
 
 
 def run_frame(tasks, res):
+    """One row per run from the pool's results (exp38's run_rows; the improvement events dropped)."""
     rows, _ = EXP38.run_rows(tasks, res)
     return pd.DataFrame(rows)
 
 
 def write_runs(D, path):
+    """Write the runs to CSV in a fixed order, the window as its step number, without the seconds (their own CSV)."""
     W = D.assign(key=D.key.map(lambda k: k[1])).sort_values(["obj", "method", "cfg", "budget", "key", "seed"], kind="stable")
     W = W[["key", "obj", "K", "method", "cfg", "budget", "seed", "f", "evals", "launched", "start_f", "support"]]
     W.to_csv(path, index=False)
@@ -243,12 +265,17 @@ def same_runs(D, E):
 
 # ---------------------------------------------------------------- the run: scores, tuning, test
 def run(tag, workers, tune_steps, test_steps, tune_seeds, test_seeds, log=print):
+    """The whole run of exp38c, cached under tag: the scores of every pre-selection, C3's version, the tuning of C1-C4
+    on tune_steps, the test runs of C1-C4, L1 and L2 on test_steps (exp30's step numbers), with tune_seeds and
+    test_seeds seeds per window, on `workers` processes. Writes the tuning, test and times CSVs."""
     t_all = time.perf_counter()
     tr, te = EXP38.load("main", "train"), EXP38.load("main", "test")
     P3 = EXP38B.load("main", "part3")
+    # torch only for L2's GraphSAGE ranker: exp38's threads, deterministic algorithms (the double run compares bytes)
     torch = EXP38.gnn_classes()["torch"]
     torch.set_num_threads(EXP38.TORCH_THREADS)
     torch.use_deterministic_algorithms(True)
+    # scores on every window used: training 1-20 (C3's version), tuning and test
     steps = sorted(set(TRAIN_STEPS) | set(tune_steps) | set(test_steps))
     log(f"\n=================== exp38c: scores on steps {steps[0]}-{steps[-1]}; tuning on {list(tune_steps)}, {tune_seeds} "
         f"seeds; test steps {test_steps[0]}-{test_steps[-1]}, {test_seeds} seeds; budgets {BUDGETS}", flush=True)
@@ -273,6 +300,7 @@ def run(tag, workers, tune_steps, test_steps, tune_seeds, test_seeds, log=print)
                 rec.append(row)
     Rec = pd.DataFrame(rec)
     mean_rec = Rec.groupby("obj")[["presel_corr", "presel_lw", "pair_raw", "pair_normalised"]].mean()
+    # the normalised version only if its mean recall is strictly higher (a tie keeps the raw one)
     norm = {"nu": False, "spread": bool(mean_rec.loc["spread", "pair_normalised"] > mean_rec.loc["spread", "pair_raw"])}
     log("  recall of the best known support in the P kept, training windows 1-20, mean over windows and P in "
         f"{EXP38.GRID_KEEP} (C3's version chosen here; nu has one version, its objective is scale-free):\n"
@@ -291,17 +319,21 @@ def run(tag, workers, tune_steps, test_steps, tune_seeds, test_seeds, log=print)
                 order[(("random", stage, sd_i), key)] = rng.permutation(345)
                 for obj in OBJS:
                     secs[(key, obj, "presel_random", sd_i)] = time.perf_counter() - t0
+    # the payload of the pool's workers: the 9 node features of exp38's contexts (columns 9-17) and every ordering
     shared = dict(node={k: v[:, 9:] for k, v in nodes.items()}, models={}, emb={}, sim={}, order=order)
     # Tuning of C1-C4 on the validation windows, as exp38's method 9 (and exp38b's L2): lowest mean regret
     tkeys = [("spx", s) for s in tune_steps]
     tt = [t for m in RULES for t in tasks_for(m, "tune", tkeys, BUDGETS, tune_seeds, tr["chi_star"], EXP38.S_TUNE)]
     Dt = run_frame(tt, EXP38.pool_run(tt, shared, workers, log, "tuning"))
+    # validation best known f*: exp38's, lowered by any tuning run of exp38b (part 3) or exp38c on the window;
+    # normalised regret (f - f*) / (f_med - f*), f_med the median over random supports
     fs, med = EXP38B.references()
     fval = dict(fs)
     for X in (Dt, P3["D_tune"]):
         for (key, obj), g in X.groupby(["key", "obj"]):
             fval[(key, obj)] = min(fval[(key, obj)], g.f.min())
     Dt = EXP38B.with_regret(Dt, fval, med)
+    # per (method, objective, budget) the configuration of lowest mean validation regret; ties: grid order
     chosen, sel = {}, []
     for m in RULES:
         for obj in OBJS:
@@ -313,6 +345,7 @@ def run(tag, workers, tune_steps, test_steps, tune_seeds, test_seeds, log=print)
                 sel.append(T.assign(chosen=T.cfg == T.cfg.iloc[0]))
     Sel = pd.concat(sel, ignore_index=True)
     ch = Sel[Sel.chosen].set_index(["method", "obj", "budget"]).regret
+    # the best classical among C1-C3: lowest validation regret at its chosen configuration; ties: C1, C2, C3
     best_c = {(o, b): sorted((ch[(m, o, b)], i, m) for i, m in enumerate(CLASSIC))[0][2] for o in OBJS for b in BUDGETS}
     # The best search method without pre-selection: exp38's methods 1-8 at their chosen configurations, validation
     V = EXP38.only_chosen(tr["D_tune"], tr["chosen"])
@@ -332,6 +365,7 @@ def run(tag, workers, tune_steps, test_steps, tune_seeds, test_seeds, log=print)
                     {(o, b): tr["chosen"][("presel", o, b)] for o in OBJS for b in BUDGETS})
     xt += tasks_for("presel_sage", "final", xkeys, BUDGETS, test_seeds, tr["chi_star"], EXP38.S_TEST, P3["chosen"])
     Dx = run_frame(xt, EXP38.pool_run(xt, shared, workers, log, "test"))
+    # L1 and L2 must repeat exp38's and exp38b's test runs exactly: same seeds, same orderings (not in the trial)
     checks = {}
     if set(test_steps) <= set(TEST_STEPS):
         E = te["D"]
@@ -359,6 +393,8 @@ def compare_pair(W, a, b, obj, budget):
 
 
 def holm_table(rows):
+    """The comparisons as a table, Holm's adjustment over its rows; a_beats (b_beats): median difference below (above)
+    0 with Holm p <= 0.05."""
     T = pd.DataFrame(rows)
     T["p_holm"] = EXP38.holm(T.p)
     T["a_beats"] = (T.median_diff < 0) & (T.p_holm <= 0.05)
@@ -367,6 +403,8 @@ def holm_table(rows):
 
 
 def report(tag="main", log=print):
+    """Tables of the test regrets, the preregistered rule, the descriptive comparisons, the seconds per run, the
+    spread out of sample and the predictions; one CSV, and the macros for the tag main. Returns the main tables."""
     pd.set_option("display.width", 220)
     fmt = lambda x: f"{x:.4g}"
     tr, te = EXP38.load("main", "train"), EXP38.load("main", "test")
@@ -385,9 +423,11 @@ def report(tag="main", log=print):
     upd = [(k, o) for k in keys for o in OBJS if f38c[(k, o)] < fs[(k, o)]]
     log(f"best known: exp38's, lowered by a run of exp38b or exp38c in {len(upd)} of {len(keys) * len(OBJS)} pairs"
         + (f": {upd}" if upd else ""))
+    # exp38's runs of the methods without pre-selection (and GCN, GAT) at their chosen configurations, same windows
     E = EXP38B.exp38_runs(tr, te, set(keys))
     E = E[E.method.isin(NOPRESEL_ALL) & E.budget.isin(BUDGETS)]
     A = EXP38B.with_regret(pd.concat([Dx, E], ignore_index=True), f38c, med)
+    # per window the mean regret over the seeds (exp38's convention); the tests pair the windows
     W = A.groupby(["method", "obj", "budget", "key"]).regret.mean()
     # The table of the regrets
     rows = []
@@ -430,11 +470,14 @@ def report(tag="main", log=print):
         f"{len(T5)}:")
     log(T5.to_string(index=False, float_format=fmt))
     # Seconds per run, the score included
+    # pre: exp38's per-window preparation of its methods, as measured in exp38's test stage (test windows only)
     pre = {}
     if set(keys) <= set(te["t_node"]):
         pre = {(k, o, m): p for k, o, m, p in zip(*(lambda D: (D.key, D.obj, D.method, D.prep))(EXP38.add_prep(E, te)))}
 
     def prep_of(k, o, m, sd):
+        """Seconds of the score of the assets of a run: C4's per seed, the others' per window, else exp38's
+        preparation, else 0."""
         if m == "presel_random":
             return R["secs"][(k, o, m, sd)]
         return R["secs"].get((k, o, m), pre.get((k, o, m), 0.0))
@@ -566,6 +609,7 @@ if __name__ == "__main__":
     t0 = time.perf_counter()
     if a.trial:
         trial(a.workers)
+    # the tuning always on the validation steps 17-20; --first n keeps the first n test steps (the double run)
     if a.run:
         run(a.tag, a.workers, VAL_STEPS, TEST_STEPS if a.first is None else TEST_STEPS[:a.first], TUNE_SEEDS, SEEDS)
     if a.report:
