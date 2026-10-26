@@ -1,0 +1,11 @@
+exp08's features against a replaced future: 27 features, exact equality
+spx1         t=  375 (2006-06-12): candidates same True, 27 features identical True, labels differ True; one-day leak found True; features.no_leakage True
+spx1         t= 2750 (2015-07-20): candidates same True, 27 features identical True, labels differ True; one-day leak found True; features.no_leakage True
+spx1         t= 5250 (2025-02-17): candidates same True, 27 features identical True, labels differ True; one-day leak found True; features.no_leakage True
+spx4         t=  375 (2006-06-12): candidates same True, 27 features identical True, labels differ True; one-day leak found True; features.no_leakage True
+spx4         t= 2750 (2015-07-20): candidates same True, 27 features identical True, labels differ True; one-day leak found True; features.no_leakage True
+spx4         t= 5250 (2025-02-17): candidates same True, 27 features identical True, labels differ True; one-day leak found True; features.no_leakage True
+SX6E_last    t=  375 (2006-06-12): candidates same True, 27 features identical True, labels differ True; one-day leak found True; features.no_leakage True
+SX6E_last    t= 2750 (2015-07-20): candidates same True, 27 features identical True, labels differ True; one-day leak found True; features.no_leakage True
+SX6E_last    t= 5250 (2025-02-17): candidates same True, 27 features identical True, labels differ True; one-day leak found True; features.no_leakage True
+steps checked 9: candidates the same in 9, features identical in 9, labels different in 9, deliberate leak found in 9 -> passed

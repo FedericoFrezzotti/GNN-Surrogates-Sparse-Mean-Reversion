@@ -174,8 +174,13 @@ def candidate_features(X_past, supports):
 
 # Leakage test: the features at t must not change when everything from day t on is replaced.
 def no_leakage(X, t, supports, rng):
-    """Features at t computed from X and from a copy whose rows t, t+1, ...
-    are replaced by an unrelated path: True if every feature is identical."""
+    """Features at t computed from X[:t] and from X2[:t], X2 a copy of X whose rows t, t+1, ... are replaced by an
+    unrelated path: True if every feature and weight is identical.
+
+    The two inputs are identical by construction (X2 differs from X only from row t on, and both are cut at t), so
+    this checks only that the computation is deterministic: it cannot detect a leak. The non-anticipation check of
+    the features is experiments/check_leakage_exp08.py: exp08's step_frame on the true prices and on prices with the
+    future replaced, with a positive control (a deliberate one-day leak that must be found)."""
     X2 = np.array(X, float)
     # The future (rows t onward) replaced by an unrelated random walk from the last past price.
     X2[t:] = X2[t - 1] + np.cumsum(rng.normal(0, 0.05, X2[t:].shape), axis=0)

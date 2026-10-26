@@ -7016,5 +7016,12 @@
   "PosthocAtwoGreedyClassicalAhead": "0",
   "PosthocAtwoGreedyDiffMin": "-0.026",
   "PosthocAtwoGreedyDiffMax": "-0.005",
-  "PosthocAtwoGreedyPholmMax": "1.000"
+  "PosthocAtwoGreedyPholmMax": "1.000",
+  "LeakcheckSteps": "9",
+  "LeakcheckFeatures": "27",
+  "LeakcheckCandidatesSame": "9",
+  "LeakcheckFeaturesIdentical": "9",
+  "LeakcheckLabelsDiffer": "9",
+  "LeakcheckLeaksFound": "9",
+  "LeakcheckPassed": "yes"
 }
