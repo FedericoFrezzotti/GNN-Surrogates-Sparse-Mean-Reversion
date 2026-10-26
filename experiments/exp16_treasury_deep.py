@@ -32,6 +32,7 @@ from src.reporting import Numbers, use_thesis_style, save_figure, p_value, ACCEN
 
 # Import a sibling experiment script as a module, to reuse its functions
 def _load(name):
+    """Import experiments/<name>.py as a module; its __main__ block does not run."""
     path = pathlib.Path(__file__).with_name(f"{name}.py")
     spec = importlib.util.spec_from_file_location(name, path)
     mod = importlib.util.module_from_spec(spec)
@@ -42,6 +43,7 @@ def _load(name):
 EXP14 = _load("exp14_treasury")             # walk, rho
 EXP09 = _load("exp09_dataset_diagnostics")  # rank_corr, summaries (honest null)
 EXP10 = _load("exp10_baselines")            # PREDICTORS, fit_ridge, fit_lgbm
+# Basket cardinality of exp14's main analysis; every csv goes to results/
 K = 5
 OUT = cfg.RESULTS
 # Median and quartiles ignoring NaN; fmt prints them as "median [q25, q75]"
@@ -57,11 +59,13 @@ def maturity(col):
 
 # Decision dates t: from T_IN forward by T_OUT, while T_OUT days still follow (as exp14)
 def steps(n_days):
+    """Decision days (row indices) for a panel of n_days days."""
     return list(range(cfg.T_IN, n_days - cfg.T_OUT + 1, cfg.T_OUT))
 
 
 def outside_zlb(dates, t):
     """True if the in-sample window [t - T_IN, t) avoids every zero-rate period."""
+    # First and last in-sample day; the window avoids [lo, hi] if it ends before lo or starts after hi
     a, b = dates[t - cfg.T_IN], dates[t - 1]
     return all(b < pd.Timestamp(lo) or a > pd.Timestamp(hi) for lo, hi in cfg.TSY_ZLB)
 
@@ -69,6 +73,8 @@ def outside_zlb(dates, t):
 # ---------------------------------------------------------------- 1
 # Part 1: exp14's premise and split-half stability without short maturities and/or ZLB
 def robustness(Y, numbers):
+    """Part 1 on the yields Y (days, maturities; percent). Writes
+    results/exp16_treasury_deep_robustness.csv and sets the tsyd_variant_* macros on `numbers`."""
     dates = Y.index
     # Steps whose in-sample window avoids every zero-rate period
     keep = {s: outside_zlb(dates, t) for s, t in enumerate(steps(len(Y)), 1)}
@@ -77,6 +83,7 @@ def robustness(Y, numbers):
     # exp14's own real-data rows (all series, all steps) as the reference variant
     ex14 = pd.read_csv(OUT / "exp14_treasury.csv")
     ex14 = ex14[(ex14.source == "real") & (ex14.K == K)].assign(variant="exp14", series=Y.shape[1])
+    # The premise rows carry horizon T_OUT = 125, hence 125 in the filter
     recs = [ex14[ex14.measure.isin(["premise", "phi2", "vr10"]) & ex14.horizon.isin([125, *cfg.TSY2_HORIZONS])]]
     # Rerun exp14's walk on each variant; the ZLB variants keep only the clean steps
     for v, (cols, zlb) in variants.items():
@@ -111,6 +118,8 @@ def robustness(Y, numbers):
 # ---------------------------------------------------------------- 2
 # Part 2: the minimum-nu basket per step: oos half-life, maturities, sign pattern, overlap
 def best_baskets(Y, numbers):
+    """Part 2 on the yields Y (days, maturities; percent). Writes results/exp16_treasury_deep_best.csv,
+    figures/treasury_best_baskets.pdf and the tsyd_half_life, tsyd_alternating, tsyd_common* macros."""
     X, cols = Y.values, np.array(Y.columns)
     subsets = np.array(list(combinations(range(X.shape[1]), K)))
     rows, prev = [], None
@@ -156,11 +165,13 @@ def best_baskets(Y, numbers):
                                    gridspec_kw={"height_ratios": [1, 1.3]})
     x = np.arange(len(df))
     ax1.semilogy(x, df.half_life_oos, color=ACCENT, marker="D", ms=3, lw=0.9)
+    # Reference line: the equity figure of exp04 (16.9 days), typed in by hand
     ax1.axhline(16.9, color=MUTED, lw=0.8, ls="--")
     ax1.text(0.99, 16.9, "equities, best by $\\nu$ (exp04)", transform=ax1.get_yaxis_transform(),
              ha="right", va="bottom", fontsize=7, color=MUTED)
     ax1.set_ylabel("half-life out of\nsample (days)")
     ax1.set_title("Minimum-$\\nu$ Treasury basket at each step")
+    # Weights as (maturities, steps), on a colour scale symmetric around zero
     Wm = df[[f"w_{c}" for c in cols]].to_numpy().T
     lim = np.abs(Wm).max()
     im = ax2.imshow(Wm, aspect="auto", cmap="RdBu_r", vmin=-lim, vmax=lim, interpolation="nearest")
@@ -178,6 +189,9 @@ def best_baskets(Y, numbers):
 # ---------------------------------------------------------------- 3
 # Part 3: features of every support vs oos phi2, then exp10's models on the yields
 def features_and_models(Y, numbers, rng):
+    """Part 3 on the yields Y (days, maturities; percent); rng draws the null and the
+    random model's scores. Writes results/exp16_treasury_deep_univariate.csv and
+    results/exp16_treasury_deep_models.csv, and the tsyd_null*, tsyd_*feature*, tsyd_model_* macros."""
     X = Y.values
     subsets = np.array(list(combinations(range(X.shape[1]), K)))
     # Dataset: features at each step from past data only, label = phi2 over the next T_OUT
@@ -194,9 +208,11 @@ def features_and_models(Y, numbers, rng):
         ok = np.isfinite(y)
         recs += [dict(step=s, feature=k, spearman=EXP14.rho(g[k].to_numpy(), y)) for k in FEATURES]
         # Honest null: per-series noise averaged over each support, DIAG_NULL_REPS draws
+        # (F is (reps, supports): a feature that only knows which assets are in the support)
         F = rng.normal(size=(cfg.DIAG_NULL_REPS, X.shape[1]))[:, subsets].mean(axis=2)
         null.append(EXP09.rank_corr(F[:, ok], y[ok]))
     uni = pd.DataFrame(recs).dropna()
+    # Null per draw: median Spearman over steps and share of steps with its sign; the bars are their 95th pct
     med, share = EXP09.summaries(np.array(null).T)
     q_med, q_share = np.percentile(np.abs(med), 95), np.percentile(share, 95)
     # Per feature: median over steps; passes if beyond both 95th percentiles of the null
@@ -215,6 +231,7 @@ def features_and_models(Y, numbers, rng):
     print(f"  ... nu: {nu_row['median']:+.3f}, same sign {nu_row.same_sign:.2f}")
     top = summ[summ.feature != "nu"].iloc[0]
     # Macros: null bars, nu, the strongest other feature, passing count (no half_life_is)
+    # (the feature name goes into LaTeX text, so its underscores are escaped)
     (numbers.set("tsyd_null_median", q_med, 3).set("tsyd_null_share", 100 * q_share, 0)
      .set("tsyd_nu_univariate", nu_row["median"], 3)
      .set("tsyd_best_feature_name", top.feature.replace("_", r"\_"))
@@ -230,6 +247,7 @@ def features_and_models(Y, numbers, rng):
     per_step = uni[uni.feature.isin(P)].pivot(index="step", columns="feature", values="spearman")
     rows = []
     # Expanding window: train on every step before s (rows sorted by step), test on step s
+    # (the labels of step s - 1 end on the decision day of step s: nothing after it is used)
     for s in range(cfg.BASE_FIRST_TEST_STEP, st.max() + 1):
         n_tr = int(np.searchsorted(st, s))
         ok = np.isfinite(y_all[:n_tr])
@@ -275,6 +293,7 @@ def features_and_models(Y, numbers, rng):
 
 # Run the three parts on the same yields; the macros are written once at the end
 def main():
+    """Load the yields (TSY_START to TSY_END) and run parts 1-3; TSY2_SEED feeds part 3 only."""
     t0 = time.perf_counter()
     Y = load_yields()
     numbers = Numbers()

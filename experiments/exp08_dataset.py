@@ -35,6 +35,7 @@ from src.reporting import Numbers
 
 DAYS_PER_YEAR = 252
 LABELS = ("oos_phi2", "oos_half_life", "oos_sharpe", "oos_net_return")
+# Origins of the candidates not chosen by nu: every support, or the random draw (also when in the top)
 RANDOM_ORIGINS = ("all", "random", "random+top")
 
 
@@ -58,6 +59,7 @@ def universes():
 def candidates(nu_all, rng):
     """Indices into the support list and the origin of each candidate."""
     valid = np.flatnonzero(np.isfinite(nu_all))
+    # Small universes (C(n, K) <= DATASET_MAX_ALL): every valid support, no draw from rng
     if len(nu_all) <= cfg.DATASET_MAX_ALL:
         return valid, np.full(len(valid), "all")
     # Large universes: random supports plus the best by nu, merged without duplicates
@@ -70,6 +72,7 @@ def candidates(nu_all, rng):
 
 def step_frame(X, t, subsets, rng):
     """Candidates, features and labels at the step with decision date t."""
+    # In sample: the T_IN rows before t; out of sample: the T_OUT rows from t
     S_in, S_out = X[t - cfg.T_IN:t], X[t:t + cfg.T_OUT]
     nu_all, _ = support_nu(fit_var1(S_in), covariance(S_in), subsets)
     cand, origin = candidates(nu_all, rng)
@@ -110,6 +113,7 @@ def univariate(path, rng):
 
     # Median and IQR over steps, and the share of steps with the median's sign
     def summary(x):
+        """Median, quartiles, share of steps with the median's sign and number of steps of x."""
         med = x.median()
         return pd.Series({"median": med, "q25": x.quantile(0.25), "q75": x.quantile(0.75),
                           "same_sign": np.mean(np.sign(x) == np.sign(med)), "steps": len(x)})
@@ -117,6 +121,12 @@ def univariate(path, rng):
 
 
 def main():
+    """Build results/exp08_dataset.parquet, step by step, then run the univariate check.
+
+    Needs results/exp04_walkforward.csv (the S&P 500 best baskets must be reproduced). Writes
+    the parquet file (one row per universe, step and candidate: identifiers, features, labels),
+    results/exp08_univariate.csv and the dataset_* macros.
+    """
     t_start = time.perf_counter()
     # Sanity checks: VAR convention and the trading layer's self-test
     assert test_convention(), "VAR convention check failed"
@@ -124,6 +134,7 @@ def main():
     assert all(v for k, v in st.items() if k.endswith("_ok")), st
 
     # Candidates and the leakage test use separate streams; exp04 is read for a check
+    # rng: the random candidates in universe and step order, then the noise column of univariate()
     rng = np.random.default_rng(cfg.DATASET_SEED)
     check_rng = np.random.default_rng([cfg.DATASET_SEED, 1])   # leakage test: its own stream
     wf = pd.read_csv(cfg.RESULTS / "exp04_walkforward.csv")
@@ -146,6 +157,7 @@ def main():
             date = str(px.index[t].date())
             # S&P 500: the best by nu must reproduce exp04's basket, nu and trade labels
             if family == "spx":
+                # exp04's universe number from the name "spx<u>"
                 b = wf_best.loc[(int(name[3:]), s)]
                 best = int(np.nanargmin(nu_all))
                 assert b.oos_start == date, (name, s)

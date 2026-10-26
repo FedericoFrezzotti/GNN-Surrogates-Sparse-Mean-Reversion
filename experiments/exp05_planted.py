@@ -38,6 +38,14 @@ def threshold(half_lives, share, level=0.5):
 
 
 def main():
+    """Plant, estimate, enumerate and rank, for every half-life (days) and replica.
+
+    Each replica: planted_universe over T_IN + T_OUT days, VAR(1) and Gamma_0 on the first T_IN, every
+    K-subset scored by nu. Writes results/exp05_planted.csv (one row per replica: planted rank,
+    overlap with the best, cosines with the true weights, nu, out-of-sample phi^2), the planted_*
+    macros and figures/planted_recovery.pdf. Fails if recovery at the shortest half-life is below
+    MIN_RECOVERY_FASTEST.
+    """
     t_start = time.perf_counter()
     # Sanity checks: VAR convention and the simulator's self-test
     assert test_convention(), "VAR convention check failed"
@@ -48,6 +56,8 @@ def main():
         print(f"  {k:20s} {v}")
 
     # Own seed stream; `position` maps a sorted support to its index in the enumeration
+    # The replicas draw from it in loop order (half-life, then replica): exp25 and exp27 replay the
+    # same loop to get the same universes
     rng = np.random.default_rng(cfg.PLANTED_SEED)
     subsets = all_subsets()
     position = {tuple(s): i for i, s in enumerate(subsets)}
@@ -74,6 +84,8 @@ def main():
             w_best[subsets[b]] = W[b]
             M = predictability_matrix(A, G)
             # Planted rank, overlap with the best, cosines with true w, nu vs true phi^2
+            # phi = 2^(-1/h), so the true phi^2 is 2^(-2/h); weights have unit norm, so a cosine of 1 is
+            # the true basket up to sign; nu_at_true_w is the Rayleigh quotient of A G A' at the true w
             rows.append(dict(
                 half_life=h, rep=rep + 1,
                 planted=" ".join(map(str, S)), best=" ".join(map(str, subsets[b])),
@@ -87,6 +99,7 @@ def main():
                 oos_phi2_best=phi2(basket_series(S_out, subsets[b], W[b])),
                 oos_phi2_planted=phi2(basket_series(S_out, subsets[p], W[p])),
             ))
+        # Progress line over the R replicas of this half-life
         done = pd.DataFrame(rows[-R:])
         print(f"  half-life {h:>4g}  found {done.found.sum():2d}/{R}  "
               f"median rank {done.planted_rank.median():g}  "

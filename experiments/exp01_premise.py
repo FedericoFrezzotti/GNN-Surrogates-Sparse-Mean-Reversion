@@ -25,7 +25,17 @@ N_TOP = 100
 
 
 def main():
+    """Score every K-subset in sample and measure it out of sample, on N_WINDOWS random windows.
+
+    Per window: N_ASSETS assets and T_IN + T_OUT contiguous trading days of log prices (draw_window);
+    VAR(1) and Gamma_0 on the T_IN in-sample days; nu and minimum-nu weights of all C(N_ASSETS, K)
+    supports; phi^2 of every basket over the T_OUT out-of-sample days with the weights frozen.
+    Writes results/exp01_premise.csv (one row per window), the premise_* macros and
+    figures/premise_scatter.pdf.
+    """
     assert test_convention(), "VAR convention check failed"
+    # One stream (cfg.SEED): each window, then its random baskets, in this order. exp03 repeats the
+    # same calls in the same order to get the same windows and baskets.
     rng = np.random.default_rng(cfg.SEED)
     prices = load_prices()
     subsets = all_subsets()
@@ -41,6 +51,7 @@ def main():
         # Out-of-sample: phi^2 of each basket, weights frozen at their in-sample values
         f2 = np.array([phi2(basket_series(S_out, subsets[i], W[i]))
                        for i in range(len(subsets))])
+        # Valid supports: finite nu and phi^2. Invalid ones sort last, so top = the N_TOP lowest valid nu
         ok = np.isfinite(nu) & np.isfinite(f2)
         order = np.argsort(np.where(ok, nu, np.inf))
         top = order[:N_TOP]
@@ -49,6 +60,9 @@ def main():
             cond_all = condition_numbers(G, subsets)
 
         # Spearman, and phi^2 percentiles of the top-100 vs 100 random baskets
+        # (percentile_of: share of the valid baskets below the group's median phi^2, lower = better).
+        # The random baskets are drawn here from rng; cond_ratio indexes cond_all, the first window's
+        # condition numbers, with this window's supports.
         rows.append(dict(
             window=w + 1, start=str(start.date()),
             spearman=spearmanr(nu[ok], f2[ok]).statistic,

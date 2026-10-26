@@ -27,6 +27,7 @@ from src.graph import edges, node_features, eg_critical, upper
 from src.simulate import random_walks
 from src.reporting import Numbers, use_thesis_style, save_figure, ACCENT, CLOUD, INK, MUTED
 
+# Share of the N(N-1)/2 edges taken as the strongest; the edge types and node features of src/graph.py compared
 TOP_SHARE = 0.10
 EDGE_TYPES = ("corr", "pcorr", "coint")
 SIGNED = ("corr", "pcorr")                 # ranked by |weight|; coint by weight
@@ -43,12 +44,14 @@ def window(S, crit):
 
 # Jaccard index of two collections, taken as sets
 def jaccard(a, b):
+    """|a & b| / |a | b| of the two collections as sets, in [0, 1]."""
     a, b = set(a), set(b)
     return len(a & b) / len(a | b)
 
 
 # Indices of the strongest TOP_SHARE of edges (by |weight| for the signed edge types)
 def top_edges(w, signed):
+    """Positions in w (upper-triangle weights) of the round(TOP_SHARE * len(w)) largest, by |w| if signed."""
     k = int(round(TOP_SHARE * len(w)))
     return np.argsort(-(np.abs(w) if signed else w))[:k]
 
@@ -80,11 +83,18 @@ def compare(g0, g1):
 
 # "median [q1, q3]" text for the console table, NaN ignored
 def iqr_text(x):
+    """Median and quartiles of x as "q2 [q1, q3]", three decimals."""
     q1, q2, q3 = np.nanpercentile(x, [25, 50, 75])
     return f"{q2:.3f} [{q1:.3f}, {q3:.3f}]"
 
 
 def main():
+    """Compare the graphs and the baskets of consecutive exp04 steps, real data vs random walks.
+
+    Needs results/exp04_walkforward.csv. Writes results/exp06_graph_stability.csv (one row per pair
+    of consecutive steps and source, "real" or "noise"), the graph_* macros and
+    figures/graph_stability.pdf.
+    """
     t_start = time.perf_counter()
     prices = load_prices()
     wf = pd.read_csv(cfg.RESULTS / "exp04_walkforward.csv")
@@ -103,6 +113,7 @@ def main():
 
     for u, cols in enumerate(universes, 1):
         X = prices[cols].values
+        # Asset strings of exp04's baskets: one row per step, one column per basket ("best", "random_j")
         baskets = wf[wf.universe == u].pivot(index="step", columns="basket", values="assets")
         # One graph per step on the in-sample days, after checking the nu of exp04's best
         graphs = []
@@ -127,6 +138,7 @@ def main():
                              jaccard_basket_best=jaccard(sets0["best"], sets1["best"]),
                              jaccard_basket_random=np.mean(jr)))
             # Noise reference: random walks, two windows shifted by T_OUT like two steps
+            # (T_IN - T_OUT days in common); a fresh panel for every pair of consecutive steps
             Z = random_walks(cfg.T_IN + cfg.T_OUT, cfg.N_ASSETS, noise_rng)
             n0 = window(Z[:cfg.T_IN], crit)
             n1 = window(Z[cfg.T_OUT:cfg.T_OUT + cfg.T_IN], crit)
@@ -177,6 +189,7 @@ def main():
 
     # Paired boxplots per group: first series in accent, the reference in cloud
     def paired(ax, groups, labels):
+        """Two boxes per group (pairs of series, NaN dropped), whiskers at the 5th-95th percentiles."""
         pos = np.arange(len(groups))
         for k, color in enumerate((ACCENT, CLOUD)):
             data = [np.asarray(g[k], float) for g in groups]

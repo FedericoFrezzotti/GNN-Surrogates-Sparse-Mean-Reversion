@@ -28,8 +28,10 @@ from src.diagnostics import sign_test
 from src.reporting import Numbers, use_thesis_style, save_figure, p_value, ACCENT, CLOUD, INK, MUTED
 
 PREDICTORS = [f for f in FEATURES if f != "half_life_is"]
+# objective -> (label column, sign): sign * label is "higher = better"
 OBJECTIVES = {"phi": ("oos_phi2", -1.0), "sharpe": ("oos_sharpe", 1.0)}
 MODELS = ("random", "nu", "single", "ridge", "lgbm")
+# spx and sector from exp08's dataset, the random-walk family from exp09's
 SOURCES = {"spx": cfg.RESULTS / "exp08_dataset.parquet",
            "sector": cfg.RESULTS / "exp08_dataset.parquet",
            "noise": cfg.RESULTS / "exp09_noise_dataset.parquet"}
@@ -75,6 +77,11 @@ def quintiles(y, sizes):
 
 # Ridge (alpha 1) on standardised features, NaN set to the mean; returns a scorer
 def fit_ridge(X, y):
+    """Fit ridge on (n, p) features X and the oriented label y (n,); returns Z -> predicted scores.
+
+    Means and stds come from the training rows; a constant or all-NaN column gets std 1 (mean 0 if
+    all NaN), and missing values become 0 after standardisation, i.e. the training mean.
+    """
     mu, sd = np.nanmean(X, axis=0), np.nanstd(X, axis=0)
     sd = np.where(np.isfinite(sd) & (sd > 0), sd, 1.0)
     mu = np.where(np.isfinite(mu), mu, 0.0)
@@ -84,6 +91,10 @@ def fit_ridge(X, y):
 
 # LightGBM lambdarank on the label's quintiles within each query; fixed params, no tuning
 def fit_lgbm(X, y, keys):
+    """Train LGBM_PARAMS for LGBM_ROUNDS rounds; queries are the runs of equal keys ("step|universe").
+
+    X (n, p), y (n,) oriented label, rows of a query contiguous; returns the booster.
+    """
     sizes = blocks(keys)
     ds = lgb.Dataset(X, label=quintiles(y, sizes), group=sizes, feature_name=PREDICTORS)
     return lgb.train(cfg.LGBM_PARAMS, ds, num_boost_round=cfg.LGBM_ROUNDS)
@@ -100,6 +111,8 @@ def query_metrics(score, g, label, sign):
                random_median_phi2=np.nanmedian(phi2[g.drawn]),
                random_median_sharpe=np.nanmedian(sh[g.drawn]))
     # Ranking metrics on the drawn candidates: Spearman, Kendall, ndscore, precision@K
+    # (ndscore: Kendall's tau times one minus its p-value, floored at 0; p_at_k: share of the K best
+    # by score that are also among the K best by the oriented label)
     d = g.drawn.to_numpy()
     y, s = sign * g[label].to_numpy()[d], score[d]          # s: -inf where no score
     ok = np.isfinite(y)
@@ -116,6 +129,12 @@ def query_metrics(score, g, label, sign):
 # Growing window on one family: per test step s, fit on all earlier steps and score s;
 # returns (per-query metrics, LightGBM gains per step)
 def run_family(family, rng, log=print):
+    """Every model and objective on the test steps BASE_FIRST_TEST_STEP, ..., last step of `family`.
+
+    rng draws the random model's scores; log prints one line per test step. Returns a frame with
+    one row per objective, model and test query (query_metrics), and one with the LightGBM gain of
+    every predictor per objective and test step.
+    """
     df = load(family)
     steps, keys = df.step.to_numpy(), (df.step.astype(str) + "|" + df.universe).to_numpy()
     X = df[PREDICTORS].to_numpy()
@@ -127,6 +146,7 @@ def run_family(family, rng, log=print):
         te = np.flatnonzero(steps == s)
         test = df.iloc[te]
         for obj, (label, sign) in OBJECTIVES.items():
+            # Training rows: the prefix of steps <= s - 1 with a finite label (rows sorted by step, see load)
             y = sign * df[label].to_numpy()[:n_tr]
             ok = np.isfinite(y)
             # Single feature: largest mean |Spearman| over past queries, with its sign
@@ -154,15 +174,24 @@ def run_family(family, rng, log=print):
 
 # "median [q1, q3]" text for the console tables
 def iqr(x):
+    """Median and quartiles of x as "q2 [q1, q3]", signed, three decimals."""
     q1, q2, q3 = np.nanpercentile(x, [25, 50, 75])
     return f"{q2:+.3f} [{q1:+.3f}, {q3:+.3f}]"
 
 
 def main():
+    """The baselines on the spx, sector and noise families, then tables, macros and the figure.
+
+    Needs results/exp08_dataset.parquet and results/exp09_noise_dataset.parquet. Writes
+    results/exp10_baselines.csv (one row per family, objective, model and test query),
+    results/exp10_importance.csv (mean LightGBM gain per feature and its share), the base_* macros
+    and figures/baselines_spearman.pdf.
+    """
     t_start = time.perf_counter()
     # Seeded stream for the random model's scores
     rng = np.random.default_rng([cfg.DIAG_SEED, 10])
     res, imps = [], []
+    # One rng for all families, used in this order: spx, sector, noise
     for family in ("spx", "sector", "noise"):
         t_f = time.perf_counter()
         r, i = run_family(family, rng, log=lambda m: print(m, flush=True))

@@ -66,6 +66,7 @@ from src.reporting import Numbers, p_value
 
 # Load a sibling experiment script by file path, to reuse its functions and constants
 def _load(name):
+    """Import experiments/<name>.py as a module; its __main__ block does not run."""
     path = pathlib.Path(__file__).with_name(f"{name}.py")
     spec = importlib.util.spec_from_file_location(name, path)
     mod = importlib.util.module_from_spec(spec)
@@ -80,6 +81,7 @@ EXP16 = _load("exp16_treasury_deep")         # steps
 EXP17 = _load("exp17_sim_surrogate")         # PRED, fit_lgbm_truth, query_metrics, regenerate, DATA
 PRED = EXP17.PRED
 PREV = EXP17.PREV_WINDOW                     # 375 days
+# A simulator query is one (level, split, universe, step); real-data test queries start at TEST
 SIM_KEYS = ["level", "split", "universe", "step"]
 TEST = cfg.BASE_FIRST_TEST_STEP
 # Real datasets of B.3, and the tags that build the LaTeX macro names
@@ -93,6 +95,7 @@ SFX = {"transfer_restricted": "_restricted"}     # macro suffix of the restricte
 
 def paired_p(a, b):
     """Wilcoxon on the differences of two series indexed by query."""
+    # Aligned on the index; p = 1 when every difference is zero (no test possible)
     d = (a - b).dropna()
     return wilcoxon(d).pvalue if (d != 0).any() else 1.0
 
@@ -109,6 +112,7 @@ def permanent_test_universes():
     for u in range(1, cfg.SIMSUR_TEST + 1):
         hl = float(np.exp(rng.uniform(*np.log(cfg.SIMSUR_HALF_LIFE))))
         X, _, S_day, W_day = planted_regimes(cfg.N_ASSETS, cfg.K, length, hl, None, rng)
+        # One regime: the support and weights of day 0 hold on every day
         out.append((u, hl, X, S_day[0], W_day[0]))
     return out
 
@@ -116,12 +120,15 @@ def permanent_test_universes():
 # Part A: planted pairs vs the other pairs in every estimation window (corr, pcorr,
 # Engle-Granger), with the theoretical correlation; prints, stores macros, returns rows
 def part_a(numbers):
+    """Part A; sets the transfer_pairs_* macros on `numbers` and returns one row per
+    (universe, step) window."""
     unis = permanent_test_universes()
     ref = EXP17.regenerate("test")
     planted = pq.read_table(EXP17.DATA, columns=["universe", "step", "assets"],
                             filters=[("level", "=", "none"), ("split", "=", "test"),
                                      ("is_planted", "=", True)]).to_pandas().set_index(["universe", "step"]).assets
     n, crit = cfg.N_ASSETS, eg_critical(cfg.T_IN)
+    # Unordered pairs (i < j) for corr and pcorr; ordered pairs (off-diagonal) for the EG t-stats
     iu, ju = np.triu_indices(n, k=1)
     off = ~np.eye(n, dtype=bool)
     recs, dz = [], []
@@ -133,6 +140,7 @@ def part_a(numbers):
         inS = np.isin(np.arange(n), S)
         pl, pl_dir = inS[iu] & inS[ju], np.outer(inS, inS) & off
         wi, wj = w[iu][pl], w[ju][pl]
+        # The planted correlation has the sign of w_i w_j: times sgn, it should be positive
         sgn = np.sign(wi * wj)
         # Correlation of each planted pair implied by Cov(ds) = SIM_VOL^2 (I + kappa ww')
         theory = np.abs(wi * wj) * kappa / np.sqrt((1 + wi ** 2 * kappa) * (1 + wj ** 2 * kappa))
@@ -162,6 +170,7 @@ def part_a(numbers):
     A, dz = pd.DataFrame(recs), pd.DataFrame(dz)
     # Average per universe first, so the standard errors are across universes
     per_u = A.groupby("universe").mean(numeric_only=True)
+    # Standard error of the mean of column k across the universe means
     se = lambda k: per_u[k].std(ddof=1) / np.sqrt(len(per_u))
     print(f"exp17 test universes, permanent level: {len(per_u)} universes x {cfg.SIMSUR_STEPS} steps = "
           f"{len(A)} windows of {cfg.T_IN} days; {int(pl.sum())} planted pairs and {int((~pl).sum())} others "
@@ -201,6 +210,7 @@ def within_query(df, keys, how):
     z-score (0 when the std is 0). NaN stays NaN. (rows, 26) float32."""
     V = df[PRED].astype(np.float32)
     g = V.groupby([df[k] for k in keys], sort=False)
+    # rank and count skip NaN, so n is the number of finite values of the feature in the query
     if how == "rank":
         r, cnt = g.rank(method="average"), g.transform("count")
         out = ((r - 1) / (cnt - 1).where(cnt > 1)).mask(r.notna() & (cnt == 1), 0.5)
@@ -212,7 +222,11 @@ def within_query(df, keys, how):
 
 def fit_truth(X, planted, keys, check):
     """exp17's rule: lambdarank on is_planted, binary if the scores are
-    constant inside more than half of the check queries."""
+    constant inside more than half of the check queries.
+
+    check is a list of feature blocks, one per test query. Returns (model,
+    objective, share of the check queries where lambdarank is constant).
+    """
     model = EXP17.fit_lgbm_truth(X, planted, keys, "lambdarank")
     flat = float(np.mean([np.ptp(model.predict(x)) == 0 for x in check]))
     if flat > 0.5:
@@ -223,6 +237,7 @@ def fit_truth(X, planted, keys, check):
 # ---------------------------------------------------------------- part B.1: the simulator
 # exp17's simulator rows at TRANSFER_LEVELS (both splits), sorted by query
 def sim_frame():
+    """exp17's dataset rows at TRANSFER_LEVELS, sorted by SIM_KEYS (rows of a query contiguous)."""
     levels = [EXP17.level_name(L) for L in cfg.TRANSFER_LEVELS]
     cols = list(dict.fromkeys(["level", "split", "universe", "step", "assets", "origin", "is_planted",
                                "planted_rank_all", "nu", "oos_phi2", *PRED]))       # nu is also a predictor
@@ -234,6 +249,7 @@ def test_groups(D, lvl):
     """exp17's test queries at one level (steps >= 2): ((universe, step), rows)."""
     lv = (D.level == lvl).to_numpy()
     te = np.flatnonzero(lv & (D.split == "test").to_numpy() & (D.step >= 2).to_numpy())
+    # Row positions in D of each query (step 1 has no prev_ features and no nu375)
     return [(k, te[i]) for k, i in D.iloc[te].groupby(["universe", "step"], sort=True).indices.items()]
 
 
@@ -245,7 +261,11 @@ def sim_metrics(D, groups, score):
 
 def sim_level(D, X, lvl):
     """exp17's split at one level: train on every step of the training
-    universes, metrics on the test queries from step 2."""
+    universes, metrics on the test queries from step 2.
+
+    X holds the features of every row of D (raw or transformed inside the query).
+    Returns (metrics indexed by (universe, step), objective, flat share, model).
+    """
     lv = (D.level == lvl).to_numpy()
     tr = np.flatnonzero(lv & (D.split == "train").to_numpy())
     groups = test_groups(D, lvl)
@@ -258,7 +278,13 @@ def sim_level(D, X, lvl):
 # B.1 on exp17's split: rank (and if needed z-score) features against nu, nu375 and
 # lgbm_truth; returns the rows, the chosen features and objective, the raw-feature models
 def sim_check(D, numbers):
+    """B.1 on the rows D of sim_frame(); sets the transfer_sim_* macros.
+
+    Returns (metric rows, feature transform used for the transfer, its objective,
+    the transformed features of D, the raw-feature lgbm_truth model per level).
+    """
     ex17 = pd.read_csv(cfg.RESULTS / "exp17_sim_surrogate.csv", dtype={"level": str})
+    # exp17's per-query rows of model m at level lvl, indexed by (universe, step)
     ref = lambda lvl, m: ex17[(ex17.level == lvl) & (ex17.model == m)].set_index(["universe", "step"])
     Xraw = D[PRED].to_numpy(np.float32)
     rows, objectives, worse, flat, raw_models = [], {}, {}, {}, {}
@@ -314,6 +340,7 @@ def sim_check(D, numbers):
         z_ok = not any(v for (h, _), v in worse.items() if h == "zscore")
         use = "zscore" if z_ok else "rank"
         print(f"  rank features much worse at some level; z-score {'passes: used for the transfer' if z_ok else 'does not pass either: ranks kept'}")
+    # lambdarank for the transfer only if it was kept at every level with the chosen features
     objective = "lambdarank" if all(objectives[k] == "lambdarank" for k in objectives if k[0] == use) else "binary"
     return pd.concat(rows, ignore_index=True), use, objective, feats[use], raw_models
 
@@ -325,6 +352,7 @@ def sim_restricted(D, X_full, raw_models, numbers):
     exp17's lgbm_truth (refitted, identical) ranked on the same candidates,
     and on exp17's full test queries against exp17's rows."""
     ex17 = pd.read_csv(cfg.RESULTS / "exp17_sim_surrogate.csv", dtype={"level": str})
+    # exp17's per-query rows of model m at level lvl, indexed by (universe, step)
     ref = lambda lvl, m: ex17[(ex17.level == lvl) & (ex17.model == m)].set_index(["universe", "step"])
     # Keep the random draws and the planted support; attach nu375 for the test queries
     keep = (D.origin.isin(EXP17.DRAWN) | D.is_planted).to_numpy()
@@ -350,6 +378,7 @@ def sim_restricted(D, X_full, raw_models, numbers):
         assert Dr.nu375.iloc[np.concatenate([i for _, i in groups])].notna().all(), "nu375 missing"
         # The restricted model also scored on exp17's full test queries
         full = sim_metrics(D, test_groups(D, lvl), lambda i: model.predict(X_full[i]))
+        # Cases: (queries, model name, macro tag, per-query metrics, references to test against)
         cases = [("restricted", "lgbm rank", "rank", res, refs)]
         cases += [("restricted", m, MODEL_TAGS.get(m, "lgbmtruth"), refs[m], refs) for m in refs]
         cases += [("exp17 full", "lgbm rank", "rankall", full,
@@ -357,6 +386,7 @@ def sim_restricted(D, X_full, raw_models, numbers):
         # Each case against its own references (no p-value against itself); print and store
         for q, name, mtag, r, base in cases:
             p = {m: paired_p(r["rank"], b["rank"]) if name != m else np.nan for m, b in base.items()}
+            # A p-value for the table, a dash where there is none
             pf = lambda x: "        -" if np.isnan(x) else f"{x:9.4f}"
             print(f"  {lvl:<6}{q:<11}{name:<16}{100 * r.top1.mean():6.0f}%{100 * r.top10.mean():7.0f}%"
                   f"{r['rank'].median():12.0f}{r.first_phi2.median():11.3f}{pf(p['nu'])}  {pf(p['nu375'])}"
@@ -383,6 +413,7 @@ def deciles(X, score, extra=None):
     [0, 1]); extra: other columns averaged the same way."""
     v = X[:, PRED.index("nu")]
     ok = np.isfinite(v)
+    # Decile 0-9 of the nu rank in [0, 1]; a rank of exactly 1 goes into the last decile
     b = np.minimum((v[ok] * 10).astype(int), 9)
     out = pd.DataFrame({"decile": b, "mean_score": score[ok], **{k: c[ok] for k, c in (extra or {}).items()}})
     return out.groupby("decile").mean().reindex(range(10))
@@ -390,6 +421,8 @@ def deciles(X, score, extra=None):
 
 # Print one row of decile mean scores and store each decile as a macro
 def print_deciles(name, tab, numbers, key, sfx):
+    """Print tab.mean_score (one value per decile) after the label name; macros
+    transfer_decile_<key>_<decile>_score<sfx>."""
     print(f"  {name:<44}" + " ".join(f"{x:+6.2f}" for x in tab.mean_score))
     for d, x in zip(DECILE_TAGS, tab.mean_score):
         numbers.set(f"transfer_decile_{key}_{d}_score{sfx}", x, 2)
@@ -405,6 +438,7 @@ def treasury_frame():
     for s, t in enumerate(EXP16.steps(len(X)), 1):
         # Features on the data up to t; label: phi2 over the next T_OUT days
         f, W = candidate_features(X[:t], subsets)
+        # nu on the PREV days before t; NaN while fewer than PREV days precede t
         nu375 = (support_nu(fit_var1(X[t - PREV:t]), covariance(X[t - PREV:t]), subsets)[0]
                  if t >= PREV else np.full(len(subsets), np.nan))
         frames.append(pd.DataFrame({"family": "tsy", "universe": "tsy", "step": s, **f, "nu375": nu375,
@@ -422,6 +456,7 @@ def equity_frame():
     D = D.sort_values(["family", "step", "universe"], kind="stable").reset_index(drop=True)
     nu64 = D.nu.to_numpy(np.float64)
     D[PRED] = D[PRED].astype(np.float32)                 # as exp10.load: its nu score is float32
+    # exp10's convention: the ranking metrics use the candidates not drawn as "top" only
     D["drawn"] = D.origin != "top"
     prices = {name: px for _, name, px in EXP08.universes()}
     nu375, dev = np.full(len(D), np.nan), 0.0
@@ -458,7 +493,13 @@ def equity_metrics(sc, g):
 def evaluate_real(dataset, D, X, transfers, rng, metric):
     """Per query (one per step and universe): the transfer models, nu, nu375,
     random scores. Also, per transfer model, the Spearman of its score with
-    -nu and whether it is constant inside the query."""
+    -nu and whether it is constant inside the query.
+
+    D holds the rows of one dataset, X their features transformed inside the
+    query, transfers the fitted models by name, rng the stream of the random
+    scores, metric tsy_metrics or equity_metrics. Returns (metric rows, Spearman
+    with -nu per query, share of constant queries), the last two per model.
+    """
     scores = {"transfer": transfers["transfer"].predict(X), "nu": -D.nu.to_numpy(np.float64),
               "nu375": -D.nu375.to_numpy(np.float64)}
     later = {m: f.predict(X) for m, f in transfers.items() if m != "transfer"}   # after random: same draws
@@ -482,7 +523,10 @@ def evaluate_real(dataset, D, X, transfers, rng, metric):
 
 def best_rows(dataset, numbers):
     """The best learned model of exp16 (Treasury) or exp10 (equities, phi2
-    objective), by median Spearman over its test queries, from its CSV."""
+    objective), by median Spearman over its test queries, from its CSV.
+
+    Returns (its per-query rows as model "best", the nu rows of the same CSV for the check).
+    """
     if dataset == "tsy":
         ex = pd.read_csv(cfg.RESULTS / "exp16_treasury_deep_models.csv").assign(universe="tsy")
         src = "exp16"
@@ -519,6 +563,7 @@ def summarise(res, dataset, sample, numbers):
             p["vs_best_p"] = paired_p(g.spearman, by["best"].spearman)
         out[m] = p
         name = m if m != "best" else f"best: {g.best_source.iloc[0]}"
+        # A p-value for the table, a dash where there is none
         fmt = lambda x: "      -" if np.isnan(x) else f"{x:7.4f}"
         print(f"  {name:<22}{len(sp):>8}{sp.median():+10.3f}{100 * np.mean(sp > 0):5.0f}%{g.first_phi2.median():11.3f}"
               f"  {fmt(p['vs_nu_p'])}    {fmt(p['vs_nu375_p'])}       {fmt(p['first_vs_nu_p'])}"
@@ -538,6 +583,7 @@ def summarise(res, dataset, sample, numbers):
 
 # Part A, B.1-B.2 on the simulator (both variants), B.3 on the real data; CSV and macros
 def main():
+    """Parts A and B; writes results/exp19_transfer.csv and the transfer_* macros."""
     t0 = time.perf_counter()
     numbers = Numbers()
     print("=================== A. pairs of planted assets in the simulator", flush=True)
@@ -553,6 +599,7 @@ def main():
 
     # B.2: the transfer model, fitted on every universe and both splits of TRANSFER_LEVELS
     t2 = time.perf_counter()
+    # Query ids 0, 1, ... in row order (D is sorted by query, so each query is one block)
     keys = D.groupby(SIM_KEYS, sort=False).ngroup().to_numpy()
     transfer = EXP17.fit_lgbm_truth(Xs, D.is_planted.to_numpy(), keys, objective)
     # Share of the total gain per feature; the top 5 as macros
@@ -584,6 +631,7 @@ def main():
     dec_rows = []
     for name, DD, XX, model, sfx in (("full", D, Xs, transfer, ""), ("restricted", Dr, Xr, transfer_r, "_restricted")):
         tab = deciles(XX, model.predict(XX))
+        # nu rank of the planted supports, binned like deciles()
         v = XX[DD.is_planted.to_numpy(), PRED.index("nu")]
         share = np.bincount(np.minimum((v[np.isfinite(v)] * 10).astype(int), 9), minlength=10) / np.isfinite(v).sum()
         print_deciles(f"simulator, {name} variant, score", tab, numbers, "sim", sfx)
@@ -597,6 +645,7 @@ def main():
 
     t3 = time.perf_counter()
     print("\n=================== B.3 real data", flush=True)
+    # One stream for the random scores, drawn query by query over the datasets in DATASETS order
     rng = np.random.default_rng(cfg.TRANSFER_SEED)
     tsy, n_tsy = treasury_frame()
     print(f"  Treasury: {tsy.step.nunique()} steps x {n_tsy} supports ({time.perf_counter() - t3:.0f} s)", flush=True)
@@ -656,6 +705,7 @@ def main():
     res["paired_on"] = "spearman"
     # One CSV: simulator, real-data and restricted rows, plus the decile tables
     dec = pd.concat(dec_rows, ignore_index=True).assign(sample="deciles")
+    # Deciles numbered 1-10 in the CSV
     dec["decile"] += 1
     out = pd.concat([sim_rows, res, rows_r, dec], ignore_index=True)
     lead = ["dataset", "sample", "model", "universe", "step", "spearman", "first_phi2", "rank", "top1", "top10",

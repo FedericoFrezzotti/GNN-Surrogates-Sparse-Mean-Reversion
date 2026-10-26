@@ -35,6 +35,7 @@ from src.reporting import Numbers, use_thesis_style, save_figure, p_value, ACCEN
 
 # Import a sibling experiment script as a module, to reuse its functions
 def _load(name):
+    """Import experiments/<name>.py as a module; its __main__ block does not run."""
     path = pathlib.Path(__file__).with_name(f"{name}.py")
     spec = importlib.util.spec_from_file_location(name, path)
     mod = importlib.util.module_from_spec(spec)
@@ -42,6 +43,7 @@ def _load(name):
     return mod
 
 
+# Families in table order; FAM_TAGS and T_TAGS build the LaTeX macro names (letters only)
 FAMILIES = ("spx30", "sector", "spx10")
 FAM_TAGS = {"spx30": "spxthirty", "sector": "sector", "spx10": "spxten"}
 T_TAGS = {250: "oneyear", 500: "twoyears", 1000: "fouryears"}
@@ -51,6 +53,7 @@ SHARED_FROM = max(cfg.LONG_T_INS)
 
 # exp08's S&P 500 and sector universes, plus LONG_UNIVERSES of LONG_N_SMALL assets
 def universes(rng):
+    """List of (family, name, log-price DataFrame); the spx10 assets are drawn with rng."""
     base = _load("exp08_dataset").universes()
     out = [("spx30", name, px) for fam, name, px in base if fam == "spx"]
     out += [("sector", name, px) for fam, name, px in base if fam == "sector"]
@@ -61,10 +64,16 @@ def universes(rng):
 
 
 def walk(family, name, px, T, rng):
-    """Every step of one universe at one estimation window."""
+    """Every step of one universe at one estimation window.
+
+    px holds the (days, assets) log prices, T is the estimation window in days,
+    rng draws the random candidates. Returns one dict per step (see the module
+    docstring for the metrics).
+    """
     X = px.values
     subsets = np.array(list(combinations(range(X.shape[1]), cfg.K)))
     rows, prev = [], None
+    # Decision days from t = T forward by T_OUT; in sample the T days before t, out of sample the T_OUT after
     for s, t in enumerate(range(T, len(X) - cfg.T_OUT + 1, cfg.T_OUT), 1):
         S_in = X[t - T:t]
         nu, W = support_nu(fit_var1(S_in), covariance(S_in), subsets)
@@ -78,6 +87,7 @@ def walk(family, name, px, T, rng):
         else:
             ref = cand = valid
         # Out-of-sample phi2 of the candidates; pick out the random reference and the best
+        # (cand is sorted by np.union1d, and the best by nu is always in it)
         f2 = phi2_rows(basket(X[t:t + cfg.T_OUT], subsets[cand], W[cand]))
         f2_ref = f2[np.searchsorted(cand, ref)]
         f2_best = f2[np.searchsorted(cand, best)]
@@ -97,7 +107,9 @@ def walk(family, name, px, T, rng):
 
 # One family and T_IN: sign test on the Spearman, quartiles of the per-step metrics
 def summary(g):
+    """Dict of summaries of the per-step rows g; each q(...) entry is (median, 25th, 75th percentile)."""
     share, p = sign_test(g.spearman)
+    # Median and quartiles of column c, ignoring NaN (common_prev is NaN at the first step)
     q = lambda c: np.nanpercentile(g[c], [50, 25, 75])
     return dict(steps=len(g), spearman=q("spearman"), positive=share, sign_p=p,
                 pct_best=q("pct_best"), phi2_best=q("phi2_best"),
@@ -106,6 +118,8 @@ def summary(g):
 
 
 def main():
+    """Walk every universe at every T_IN; write results/exp15_long_windows.csv, the long_*
+    macros and figures/long_windows.pdf."""
     t_start = time.perf_counter()
     # Separate streams for the new universes and for the candidate draws
     rng_u, rng_c = (np.random.default_rng(s) for s in np.random.SeedSequence(cfg.LONG_SEED).spawn(2))
@@ -121,6 +135,7 @@ def main():
 
     # Tables and macros on all steps, then only on the steps shared by every T_IN
     numbers = Numbers()
+    # (median, q25, q75) as "median [q25, q75]"
     fmt = lambda a: f"{a[0]:+.3f} [{a[1]:+.3f}, {a[2]:+.3f}]"
     summ = {}
     for subset, label in (("all", "all steps"), ("shared", f"shared steps (t >= {SHARED_FROM})")):

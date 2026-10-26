@@ -34,6 +34,7 @@ from src.reporting import Numbers, use_thesis_style, save_figure, ACCENT, INK, M
 
 # Import a sibling experiment script as a module, to reuse its functions
 def _load(name):
+    """The module experiments/<name>.py, executed without running its main()."""
     path = pathlib.Path(__file__).with_name(f"{name}.py")
     spec = importlib.util.spec_from_file_location(name, path)
     mod = importlib.util.module_from_spec(spec)
@@ -56,6 +57,7 @@ def vr_parts(Xb, sup, W):
     """On a block of log prices: VR(REL_VR_LAG) of every basket, the VR its
     assets would give if independent, and the cross-asset part."""
     vr_b = variance_ratio(basket(Xb, sup, W), cfg.REL_VR_LAG)
+    # Per asset (rows of Xb.T): VR and the variance of daily log returns; weights w_i^2 sigma_i^2, (m, K)
     vr_a = variance_ratio(Xb.T, cfg.REL_VR_LAG)
     s2 = np.diff(Xb, axis=0).var(axis=0, ddof=1)
     wt = W ** 2 * s2[sup]
@@ -65,12 +67,14 @@ def vr_parts(Xb, sup, W):
 
 # Spearman on the pairs where both values are finite; NaN with fewer than 10 pairs
 def rho(a, b):
+    """Spearman of a and b on their jointly finite entries; NaN with fewer than 10."""
     ok = np.isfinite(a) & np.isfinite(b)
     return spearmanr(a[ok], b[ok]).statistic if ok.sum() >= 10 else np.nan
 
 
 # "median [q25, q75]" of x as a string, for the printed tables
 def iqr(x):
+    """Median and quartiles of x as "q2 [q1, q3]", signed, three decimals."""
     q1, q2, q3 = np.nanpercentile(x, [25, 50, 75])
     return f"{q2:+.3f} [{q1:+.3f}, {q3:+.3f}]"
 
@@ -82,7 +86,15 @@ def null_bar(null, keys):
 
 
 def main():
+    """Parts 1-3 of the module docstring on exp08's universes, horizons HORIZONS (days).
+
+    Needs results/exp11_target_reliability.csv (the candidates are checked against it). Writes
+    results/exp12_vr_decomposition.csv (one row per query and horizon: split-half Spearman of each VR
+    part, Spearman of each in-sample predictor with the out-of-sample VR), the vr_* macros and
+    figures/vr_decomposition.pdf.
+    """
     t_start = time.perf_counter()
+    # Two streams: exp11's candidates (same seed, same order of draws) and the null, its own
     rng = np.random.default_rng(cfg.REL_SEED)                 # exp11's candidate stream
     null_rng = np.random.default_rng([cfg.REL_SEED, 12])
     # exp11's VR(10) half medians, to check that the candidates are the same
@@ -108,6 +120,7 @@ def main():
             feats = {"vr_is": vr_is, "cross_is": cross_is, "implied_is": imp_is,
                      "nu": f["nu"], "vr20": f["vr20"], "coint_max": f["coint_max"]}
             # Honest null: one noise value per asset, averaged over each support's assets
+            # (F: (DIAG_NULL_REPS, candidates); one draw per step, shared by the horizons)
             F = null_rng.normal(size=(cfg.DIAG_NULL_REPS, X.shape[1]))[:, sup].mean(axis=2)
             for H in HORIZONS:
                 if t + H > len(X):

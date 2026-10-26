@@ -51,6 +51,7 @@ from src.reporting import Numbers, use_thesis_style, save_figure, p_value, ACCEN
 
 # Load a sibling experiment script by file path, to reuse its functions and constants
 def _load(name):
+    """Import experiments/<name>.py as a module; its __main__ block does not run."""
     path = pathlib.Path(__file__).with_name(f"{name}.py")
     spec = importlib.util.spec_from_file_location(name, path)
     mod = importlib.util.module_from_spec(spec)
@@ -61,10 +62,12 @@ def _load(name):
 EXP17 = _load("exp17_sim_surrogate")         # regenerate, query_metrics, DATA, level tags
 FEATS = EXP17.PRED                           # the candidate features LightGBM uses in exp17
 P = cfg.GNN_PARAMS
+# Architectures; spec names are "<arch>_<graph|feat>_<truth|realized>"
 ARCHS = ("gcn", "sage", "gat")
 # Nine specs: each architecture x (graph only, truth), (+feat, truth), (+feat, realized)
 SPECS = [(f"{a}_{f}_{t}", a, f == "feat", t) for a in ARCHS
          for f, t in (("graph", "truth"), ("feat", "truth"), ("feat", "realized"))]
+# exp17's models shown next to the GNNs, and the three references of the Wilcoxon tests (p-value columns)
 REFS = ("nu", "nu375", "ridge_truth", "lgbm_truth")
 COMPARE = (("nu", "vs_nu_p"), ("nu375", "vs_nu375_p"), ("lgbm_truth", "vs_lgbm_truth_p"))
 PERM_OK = 0.15                               # permutation: median rank within 50% +- this of the candidates
@@ -73,7 +76,12 @@ COINT_CENTER = -eg_critical(cfg.T_IN)        # |EG 5% critical value|
 
 # ---------------------------------------------------------------- data
 def raw_queries(lvl, unis):
-    """Per query: graph of the in-sample window, candidates, targets, metric rows."""
+    """Per query: graph of the in-sample window, candidates, targets, metric rows.
+
+    lvl is an exp17 level name, unis maps (split, universe) to the regenerated (T, N)
+    log prices. Returns (list of query dicts, largest float32 gap of the recomputed
+    nu to exp17's, number of NaN edge values, number of queries with any).
+    """
     cols = list(dict.fromkeys(["split", "universe", "step", "assets", "origin", "is_planted",
                                "planted_rank_all", "nu", "oos_phi2", *FEATS]))   # nu is also a feature
     D = pq.read_table(EXP17.DATA, columns=cols, filters=[("level", "=", lvl)]).to_pandas()
@@ -107,8 +115,13 @@ def raw_queries(lvl, unis):
 
 
 def standardise(queries):
-    """Statistics from the training universes only; tensors for torch."""
+    """Statistics from the training universes only; tensors for torch.
+
+    Adds to every query dict, in place: t_nodes (N, 3), t_gcn and t_sage (3, N, N),
+    t_edge (N, N, 3), t_cand (M, K), t_feat (M, features), t_label (M,). Returns the list.
+    """
     tr = [q for q in queries if q["split"] == "train"]
+    # Edge statistics on the off-diagonal entries only (the diagonal is not an edge)
     off = ~np.eye(cfg.N_ASSETS, dtype=bool)
     nodes = np.concatenate([q["nodes"] for q in tr])
     n_mu, n_sd = nodes.mean(0), nodes.std(0)
@@ -125,6 +138,7 @@ def standardise(queries):
                       1 / (1 + np.exp(-(c[..., 2] - COINT_CENTER) / cfg.GNN_COINT_SCALE))])
         W[:, eye.astype(bool)] = 0.0
         Wl = W + eye                                         # GCN: self loops, symmetric normalisation
+        # d = D^(-1/2) per relation, D the row sums of W + I: the GCN operator is D^(-1/2) (W + I) D^(-1/2)
         d = 1 / np.sqrt(Wl.sum(-1))
         rs = W.sum(-1, keepdims=True)                        # SAGE: weighted mean of the neighbours
         # GAT edge features: the signed values standardised with the training statistics
@@ -142,6 +156,9 @@ def standardise(queries):
 
 # Batch of queries as padded tensors; mask marks real candidates (perm: random target)
 def collate(qs, perm=False):
+    """Dict of tensors for the B queries qs, candidates padded to the largest count M:
+    nodes (B, N, 3), gcn and sage (B, 3, N, N), edge (B, N, N, 3), cand (B, M, K),
+    feat (B, M, features), mask and label (B, M), planted (B,) index of the positive."""
     B, M = len(qs), max(len(q["cand"]) for q in qs)
     b = dict(nodes=torch.stack([q["t_nodes"] for q in qs]), gcn=torch.stack([q["t_gcn"] for q in qs]),
              sage=torch.stack([q["t_sage"] for q in qs]), edge=torch.stack([q["t_edge"] for q in qs]),
@@ -159,6 +176,8 @@ def collate(qs, perm=False):
 class Relational(nn.Module):
     """GCN or GraphSAGE (mean): one propagation per edge channel, then a mix."""
     def __init__(self, kind, d_in, d_out, n_rel=3):
+        """kind 'gcn' or 'sage' (the key of the propagation matrices in the batch); d_in, d_out
+        the embedding sizes; n_rel edge channels, each with its own linear map."""
         super().__init__()
         self.kind = kind
         self.rel = nn.ModuleList([nn.Linear(d_in, d_out, bias=False) for _ in range(n_rel)])
@@ -167,6 +186,7 @@ class Relational(nn.Module):
 
     # Propagate H along each relation, concatenate (SAGE: plus the node's own term), mix
     def forward(self, H, b):
+        """H (B, N, d_in) node embeddings, b a collate() batch; returns (B, N, d_out)."""
         A = b[self.kind]                                     # (B, R, N, N)
         parts = [A[:, r] @ lin(H) for r, lin in enumerate(self.rel)]
         if self.own is not None:
@@ -177,6 +197,7 @@ class Relational(nn.Module):
 class EdgeGAT(nn.Module):
     """Dense multi-head attention over all pairs, edge features in the score."""
     def __init__(self, d_in, d_out, heads, edge_dim=3):
+        """d_out split over `heads` heads of d_out // heads each; edge_dim signed edge features."""
         super().__init__()
         self.h, self.dh = heads, d_out // heads
         self.W = nn.Linear(d_in, d_out, bias=False)
@@ -186,6 +207,7 @@ class EdgeGAT(nn.Module):
 
     # Attention logit per pair and head: source term + target term + projected edge features
     def forward(self, H, b):
+        """H (B, N, d_in) node embeddings, b a collate() batch; returns (B, N, d_out), heads concatenated."""
         B, N, _ = H.shape
         Wh = self.W(H).view(B, N, self.h, self.dh)
         e = ((Wh * self.a_src).sum(-1)[:, :, None, :] + (Wh * self.a_dst).sum(-1)[:, None, :, :]
@@ -196,7 +218,9 @@ class EdgeGAT(nn.Module):
 
 # Full model: node layers (GCN, SAGE or GAT), then an MLP head scoring each candidate
 class GNN(nn.Module):
+    """P['layers'] node layers of size P['hidden'] and a 2-layer MLP head on the pooled candidate."""
     def __init__(self, arch, use_feat):
+        """arch 'gcn', 'sage' or 'gat'; use_feat adds the candidate features to the head's input."""
         super().__init__()
         h, self.arch, self.use_feat = P["hidden"], arch, use_feat
         dims = [3] + [h] * P["layers"]
@@ -208,6 +232,7 @@ class GNN(nn.Module):
 
     # Embed the nodes, pool each candidate's K embeddings by sum and max, score: (B, M)
     def forward(self, b):
+        """Scores (B, M) of the candidates of a collate() batch (padding included: mask them)."""
         H = b["nodes"]
         for layer in self.layers:
             H = self.drop(F.elu(layer(H, b)) if self.arch == "gat" else F.relu(layer(H, b)))
@@ -221,6 +246,8 @@ class GNN(nn.Module):
 
 # Truth: cross-entropy of the planted one over the query's candidates; realized: masked MSE
 def loss_fn(out, b, target):
+    """Mean loss of the scores out (B, M) on batch b; target 'truth' or 'realized'."""
+    # Padding gets -inf before the softmax, so it takes no probability
     if target == "truth":
         logp = torch.log_softmax(out.masked_fill(~b["mask"], float("-inf")), dim=1)
         return -logp.gather(1, b["planted"][:, None]).mean()
@@ -231,6 +258,12 @@ def loss_fn(out, b, target):
 # Train one model (Adam, shuffled batches), early stopping on the validation loss;
 # returns the model at its best epoch and a training log
 def fit(arch, use_feat, target, train_q, val_q, seed, epochs, perm=False):
+    """Fit one GNN on the queries train_q, early-stopped on val_q, for at most `epochs` epochs.
+
+    perm=True trains on the random "planted" of the permutation test. Returns the
+    model (eval mode, best state) and a dict best_epoch, train_loss, val_loss, stop_epoch.
+    """
+    # One seed for the initialisation and dropout (torch) and for the batch order (numpy)
     torch.manual_seed(seed)
     rng = np.random.default_rng(seed)
     model = GNN(arch, use_feat)
@@ -267,12 +300,14 @@ def fit(arch, use_feat, target, train_q, val_q, seed, epochs, perm=False):
 
 # Scores of each test query's candidates, one query per batch
 def scores(model, test_q):
+    """List of (M_q,) numpy arrays, the model's scores of each query's candidates."""
     with torch.no_grad():
         return [model(collate([q]))[0, :len(q["cand"])].numpy() for q in test_q]
 
 
 # exp17's per-query metrics (planted rank, top 1 / 10, phi2 of the first) for one model
 def metrics(lvl, name, test_q, sc):
+    """One dict per test query: level, model name, universe, step and exp17.query_metrics."""
     return [dict(level=lvl, model=name, universe=q["universe"], step=q["step"],
                  **EXP17.query_metrics(s, q["g"])) for q, s in zip(test_q, sc)]
 
@@ -281,6 +316,11 @@ def metrics(lvl, name, test_q, sc):
 # Queries of one level: regenerate exp17's universes, build the graphs, split into
 # fitting, validation and test queries; also the NaN-edge counts
 def level_queries(lvl, trial):
+    """(fitting, validation, test queries, (NaN edges, queries with NaN, queries)) of level lvl.
+
+    Stops the run if the regenerated universes do not give back exp17's nu in float32.
+    """
+    # --trial: 3 training universes (2 to fit, 1 to validate) and 1 test universe
     n_tr = 3 if trial else cfg.SIMSUR_TRAIN
     n_te = 1 if trial else cfg.SIMSUR_TEST
     unis = {}
@@ -301,7 +341,11 @@ def level_queries(lvl, trial):
 
 
 def lambdarank_grades():
-    """exp17: relevance grades lambdarank built from the continuous labels."""
+    """exp17: relevance grades lambdarank built from the continuous labels.
+
+    Returns, per label column, (column, grades seen, median / min / max number of
+    candidates in the top grade per training query, number of queries).
+    """
     lab = pd.read_parquet(EXP17.LABELS_LONG)
     D = pq.read_table(EXP17.DATA, columns=["level", "split", "universe", "step", "assets", "oos_phi2"],
                       filters=[("split", "=", "train")]).to_pandas()
@@ -323,6 +367,7 @@ def lambdarank_grades():
 
 # Permutation test, then every spec at every level; CSVs, tables, macros and the figure
 def main(trial=False):
+    """Run the permutation test, then every spec at every level; trial=True stops before writing."""
     t0 = time.perf_counter()
     torch.set_num_threads(8)
     # Seeds of the fits (the evaluated score is their mean); trial: one seed, 5 epochs
@@ -335,6 +380,7 @@ def main(trial=False):
     none_data = level_queries("none", trial)
     fit_q, val_q, test_q, nan_info = none_data
     # Fake target for every training / validation query: a random candidate
+    # (own stream, [GNN_SEED, 99], apart from the training seeds)
     prng = np.random.default_rng([cfg.GNN_SEED, 99])
     for q in fit_q + val_q:
         q["perm"] = int(prng.integers(len(q["cand"])))
@@ -352,6 +398,7 @@ def main(trial=False):
           f"{pm['rank'].median():.0f} of {pm.candidates.median():.0f} candidates, top 1 {100 * pm.top1.mean():.0f}%, "
           f"top 10 {100 * pm.top10.mean():.0f}%; stop epochs {[l['stop_epoch'] for l in perm_logs]}; "
           f"{(time.perf_counter() - t_p) / 60:.1f} min")
+    # Median rank as a share of the candidates must lie in 0.5 +- PERM_OK
     if abs(pm["rank"].median() / pm.candidates.median() - 0.5) > PERM_OK:
         raise SystemExit("permutation test failed: the planted support is found without information. Stopping.")
 
@@ -359,6 +406,7 @@ def main(trial=False):
     res, logs, nan_tot = [pm], [dict(level="none", model="gcn_feat_truth_permuted", seed=s, **l)
                                  for s, l in zip(seeds, perm_logs)], {}
     for lvl in levels:
+        # The permanent level's queries are reused (the permutation test only added the "perm" key)
         fit_q, val_q, test_q, nan_info = none_data if lvl == "none" else level_queries(lvl, trial)
         nan_tot[lvl] = nan_info
         print(f"\nlevel {lvl}: {len(fit_q)} training, {len(val_q)} validation, {len(test_q)} test queries; "
@@ -419,6 +467,7 @@ def main(trial=False):
                   f"{r['vs_nu_p']:8.4f}{r['vs_nu375_p']:9.4f}{r['vs_lgbm_truth_p']:10.4f}")
             if m in REFS:
                 continue
+            # Macro names take letters only: the underscores of the spec name are dropped
             key = f"gnn_{EXP17.LEVEL_TAGS[lvl]}_{m.replace('_', '')}"
             (numbers.set(f"{key}_topone", 100 * r["top1"], 0).set(f"{key}_topten", 100 * r["top10"], 0)
              .set(f"{key}_rank", r["rank"], 0).set(f"{key}_first_phi", r["first"], 3)
@@ -454,6 +503,7 @@ def figure(allr, levels):
     names = [n for n, *_ in SPECS]
     colors = {"truth_graph": CLOUD, "truth_feat": ACCENT, "realized": MUTED}
     for ax, lvl in zip(axes, levels):
+        # Median planted rank of model m at this level
         med = lambda m: allr[(allr.level == lvl) & (allr.model == m)]["rank"].median()
         for i, n in enumerate(names):
             kind = "realized" if n.endswith("realized") else ("truth_feat" if "_feat_" in n else "truth_graph")

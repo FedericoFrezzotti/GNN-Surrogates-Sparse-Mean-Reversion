@@ -48,6 +48,12 @@ def trade(prefix, S_warm, S_trade, idx, w):
 
 
 def main():
+    """The walk-forward of the module docstring on WF_UNIVERSES universes.
+
+    Writes results/exp04_walkforward.csv (one row per universe, step and traded basket: in- and
+    out-of-sample net return, annualised Sharpe, trades, stop share, phi^2, half-life in days), the
+    wf_* macros, figures/walkforward_is_vs_oos.pdf and figures/walkforward_equity.pdf.
+    """
     t_start = time.perf_counter()
     # Sanity checks: VAR convention and the trading layer's self-test
     assert test_convention(), "VAR convention check failed"
@@ -55,6 +61,9 @@ def main():
     assert all(v for k, v in st.items() if k.endswith("_ok")), st
 
     # Fixed random universes (own seed); out-of-sample blocks of T_OUT days tile the panel
+    # One stream (WF_SEED): the universes first, then the random supports step by step; alt_labels and
+    # later experiments rebuild the universes from the first WF_UNIVERSES draws.
+    # Decision days t = T_IN, T_IN + T_OUT, ...: the last step ends on or before the last day of the panel
     prices = load_prices()
     subsets = all_subsets()
     rng = np.random.default_rng(cfg.WF_SEED)
@@ -69,6 +78,7 @@ def main():
     rows = []
 
     # Walk forward: at each step fit on the T_IN days before t, trade the next T_OUT days
+    # Non-anticipation: nu, the weights and the choice use rows t - T_IN, ..., t - 1 only
     for u, cols in enumerate(universes):
         X = prices[cols].values
         prev = None
@@ -80,9 +90,11 @@ def main():
             valid = np.isfinite(nu)
             best = int(np.argmin(np.where(valid, nu, np.inf)))
             picks = [best] + list(rng.choice(np.flatnonzero(valid), R, replace=False))
+            # Where this step's T_OUT days sit in the chained daily P&L of the whole period
             days = slice(s * cfg.T_OUT, (s + 1) * cfg.T_OUT)
 
             # Same frozen rule twice: in sample (first L days warm up z) and out of sample
+            # (the last L in-sample days warm up z, so trading starts on day t itself)
             for j, (name, i) in enumerate(zip(labels, picks)):
                 idx, w = subsets[i], W[i]
                 m_is, _ = trade("is", S_in[:L], S_in[L:], idx, w)
@@ -98,6 +110,7 @@ def main():
                                  assets=" ".join(map(str, idx)), nu=nu[i],
                                  common_prev=common, **m_is, **m_oos))
             prev = subsets[best]
+            # Progress line on this step's best basket (the first of its R + 1 rows)
             b = rows[-(R + 1)]
             print(f"  universe {u+1}/{U}  step {s+1:2d}/{n_steps}  {b['oos_start']}  "
                   f"Sharpe best in={b['is_sharpe']:+.2f} out={b['oos_sharpe']:+.2f}",
@@ -123,6 +136,8 @@ def main():
           f"best Sharpe NaN in {best.oos_sharpe.isna().sum()})")
 
     # Whole period per universe: Sharpe of the chained daily P&L, best vs the random slots
+    # pct: share of the random slots with a Sharpe below the best's (NaN dropped); annual returns in %
+    # of CAPITAL, from the mean daily net P&L in dollars
     sh_best = np.array([sharpe(oos_best[u]) for u in range(U)])
     sh_rand = np.array([[sharpe(oos_rand[u, j]) for j in range(R)] for u in range(U)])
     pct = np.array([percentile_of(sh_best[u:u + 1], sh_rand[u]) for u in range(U)])
@@ -299,6 +314,7 @@ def alt_labels():
     for ds, g in df.groupby("dataset", sort=False):
         best = g[g.basket == "best"].set_index(["universe", "step"])
         rnd = g[g.basket != "best"].groupby(["universe", "step"]).median(numeric_only=True)
+        # sign -1: lower is better; +1: higher is better. Wilcoxon needs a nonzero difference, else p = 1
         for col, label, sign, tag in (("r2_oos", "R^2 out of sample", -1, "rtwo"),
                                       ("phi2_re", "phi2, weights re-estimated", -1, "phi"),
                                       ("half_life_re", "half-life, re-estimated", -1, "hl"),

@@ -26,11 +26,21 @@ from src.backtest import run, self_test, round_trip_cost
 from src.reporting import Numbers, use_thesis_style, save_figure, p_value, ACCENT, CLOUD, INK, MUTED
 
 N_TOP = 100
+# Fields of backtest.run's result kept for each traded basket (dollars, except net_return and counts)
 KEEP = ["net_return", "gross_pnl", "costs", "n_trades", "n_stops",
         "days_in_market", "max_drawdown"]
 
 
 def main(exec_delay=None):
+    """Trade exp01's top-100 and random-100 baskets of every window out of sample.
+
+    exec_delay: closes between signal and execution; None or cfg.EXEC_DELAY is the main run, any other
+    value the robustness run (own csv, no macros, no figure). Each basket is traded over the T_OUT
+    out-of-sample days with backtest.run (gross notional CAPITAL dollars, net of costs); net_return is
+    net P&L / CAPITAL. Writes results/exp03_trading.csv (one row per traded basket) and, in the main
+    run, the trade_* macros and figures/trading_net_returns.pdf. Needs results/exp01_premise.csv.
+    """
+    # A robustness run only when the delay differs from the config; otherwise run() keeps its defaults
     robust = exec_delay is not None and exec_delay != cfg.EXEC_DELAY
     override = {"exec_delay": exec_delay} if robust else {}
     # Check the VAR convention and the trading layer's self-test before trading anything
@@ -74,6 +84,7 @@ def main(exec_delay=None):
                 r = run(S_in, S_out, subsets[i], W[i], **override)
                 rows.append(dict(window=w + 1, group=group, nu_rank=rank[i],
                                  **{k: r[k] for k in KEEP}))
+        # Progress line: medians over this window's 2 x N_TOP baskets
         done = pd.DataFrame(rows[-2 * N_TOP:])
         print(f"  window {w+1}/{cfg.N_WINDOWS}  {start.date()}  valid={ok.sum()}  "
               f"net top={100 * done[done.group == 'top'].net_return.median():+.2f}%  "
@@ -116,6 +127,7 @@ def main(exec_delay=None):
         return
 
     # LaTeX macros: returns, tests, trade counts and the parameters of the trading rule
+    # (returns in % of CAPITAL; the round-trip cost of a K-leg basket in bp of CAPITAL)
     ntr = across["n_trades"]["top"]
     (Numbers()
      .set("trade_net_top", 100 * across["net_return"]["top"], 2)

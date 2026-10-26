@@ -30,6 +30,7 @@ from src.reporting import use_thesis_style, save_figure, ACCENT, INK, MUTED
 
 # Import a sibling experiment script as a module, to reuse its functions
 def _load(name):
+    """Import experiments/<name>.py as a module; its __main__ block does not run."""
     path = pathlib.Path(__file__).with_name(f"{name}.py")
     spec = importlib.util.spec_from_file_location(name, path)
     mod = importlib.util.module_from_spec(spec)
@@ -44,6 +45,7 @@ def q3(x):
 
 # Spearman on the pairs where both values are finite; NaN with fewer than 10 pairs
 def rho(a, b):
+    """Spearman correlation of two (n,) arrays on the pairs where both are finite."""
     ok = np.isfinite(a) & np.isfinite(b)
     return spearmanr(a[ok], b[ok]).statistic if ok.sum() >= 10 else np.nan
 
@@ -51,9 +53,15 @@ def rho(a, b):
 # ---------------------------------------------------------------- E
 def part_e(rng):
     """AR(1) with half-lives log-uniform in a band; phi2 and VR(10) on two
-    halves; Spearman between halves and with the true phi2."""
+    halves; Spearman between halves and with the true phi2.
+
+    Same horizons H (days) and VR lag as exp11, so the calibration reads directly
+    against exp11's split-half numbers. One row per (horizon, band) in
+    results/exp13_reliability_calibration.csv.
+    """
     n, vol, rows = cfg.ROBUST_SERIES, cfg.SIM_VOL, []
     for H in cfg.REL_HORIZONS:
+        # Each series of H days is split into two halves of H // 2 days
         h = H // 2
         for lo, hi in cfg.ROBUST_BANDS:
             r = {k: [] for k in ("phi2", "vr10", "phi2_truth", "vr10_truth")}
@@ -95,7 +103,12 @@ def part_e(rng):
 
 # ---------------------------------------------------------------- B
 def part_b():
-    """Split-half Spearman of phi2 and VR(10) on the 500 best supports by nu."""
+    """Split-half Spearman of phi2 and VR(10) on the 500 best supports by nu.
+
+    Same universes and steps as exp08: decision days t = T_IN, T_IN + T_OUT, ...,
+    nu and weights on the T_IN days before t, the two halves after t. One row per
+    (universe, step, horizon) in results/exp13_top_reliability.csv.
+    """
     exp08 = _load("exp08_dataset")
     # Cross-check: at spx1 step 1 the top-500 must equal exp08's stored 'top' candidates
     check = ("spx1", 1)
@@ -106,6 +119,7 @@ def part_b():
     for family, name, px in exp08.universes():
         X = px.values
         subsets = np.array(list(combinations(range(X.shape[1]), cfg.K)))
+        # exp08's decision days: steps of T_OUT days, each with T_IN days before it and T_OUT after
         starts = list(range(cfg.T_IN, len(X) - cfg.T_OUT + 1, cfg.T_OUT))
         for s, t in enumerate(starts, 1):
             # nu on every support; keep the DATASET_TOP smallest among the valid ones
@@ -119,6 +133,7 @@ def part_b():
             sup, w = subsets[top], W[top]
             # Split-half Spearman of phi2 and VR(10) on the two halves of [t, t + H)
             for H in cfg.ROBUST_TOP_HORIZONS:
+                # A horizon that runs past the end of the panel is skipped at this step
                 if t + H > len(X):
                     continue
                 h = H // 2
@@ -144,7 +159,13 @@ def part_b():
 
 # ---------------------------------------------------------------- A
 def part_a(rng):
-    """Recovery of the planted support over N x T_IN x half-life."""
+    """Recovery of the planted support over N x T_IN x half-life.
+
+    For every cell, ROBUST_GRID_REPS planted universes (src.simulate.planted_universe),
+    every K-support enumerated and ranked by in-sample nu on the first T_in days.
+    exp05's cell (N_ASSETS, T_IN) is skipped and read from its csv. Writes
+    results/exp13_planted_grid.csv and figures/planted_grid.pdf.
+    """
     exp05 = _load("exp05_planted")
     hl, rows = cfg.ROBUST_GRID_HALF_LIVES, []
     for N in cfg.ROBUST_GRID_N:
@@ -159,11 +180,13 @@ def part_a(rng):
                 for rep in range(cfg.ROBUST_GRID_REPS):
                     # Rank of the planted support by in-sample nu (NaN nu ranks last)
                     X, S, w = planted_universe(N, cfg.K, T + cfg.T_OUT, h, rng)
+                    # Only the first T days enter nu; the T_OUT days after are drawn but not used here
                     S_in = X[:T]
                     nu, _ = support_nu(fit_var1(S_in), covariance(S_in), subsets)
                     score = np.where(np.isfinite(nu), nu, np.inf)
                     order = np.argsort(score)
                     p = position[tuple(S.tolist())]
+                    # phi = 2^(-1 / half-life), so phi^2 = 2^(-2 / half-life)
                     phi2_true = 2.0 ** (-2.0 / h)
                     # Excess of nu over the true phi2, next to (1 - phi2) N / (T_in - 1)
                     rows.append(dict(N=N, T_in=T, half_life=h, rep=rep + 1,
@@ -224,13 +247,19 @@ def part_a(rng):
 
 # ---------------------------------------------------------------- D
 def part_d():
-    """exp03 with execution delay 0, against the default (delay 1)."""
+    """exp03 with execution delay 0, against the default (delay 1).
+
+    Returns are per basket over its out-of-sample window, P&L / CAPITAL; the
+    table reports medians across windows in %.
+    Writes results/exp13_delay0.csv, one column per delay.
+    """
     # Rerun exp03 with delay 0; it writes exp03_trading_delay0.csv next to the default csv
     subprocess.run([sys.executable, str(ROOT / "experiments" / "exp03_trading.py"), "--exec-delay", "0"],
                    cwd=ROOT, check=True, stdout=subprocess.DEVNULL)
     rows = []
     for delay, name in ((0, "exp03_trading_delay0.csv"), (cfg.EXEC_DELAY, "exp03_trading.csv")):
         df = pd.read_csv(cfg.RESULTS / name)
+        # Gross P&L in dollars turned into a return on CAPITAL, like net_return
         df["gross_return"] = df.gross_pnl / cfg.CAPITAL
         # Per window: median return of the top and random groups; top minus random in %
         pw = df.groupby(["window", "group"])[["net_return", "gross_return"]].median().unstack("group")
@@ -253,6 +282,7 @@ def part_d():
 
 # Run the selected parts in order; a failing part is reported and the next one still runs
 def main(parts="EBAD"):
+    """Run the parts whose letters are in `parts` (E, B, A, D), timing each in minutes."""
     t0 = time.perf_counter()
     # Separate streams for E and A: running one part alone gives the same draws
     rng_e, rng_a = (np.random.default_rng(s) for s in np.random.SeedSequence(cfg.ROBUST_SEED).spawn(2))
@@ -273,6 +303,7 @@ def main(parts="EBAD"):
     print(f"\ntotal time: {(time.perf_counter() - t0) / 60:.1f} min")
 
 
+# Command line: --parts picks the parts, all four by default
 if __name__ == "__main__":
     ap = argparse.ArgumentParser()
     ap.add_argument("--parts", default="EBAD", help="which parts to run, e.g. A or EB")

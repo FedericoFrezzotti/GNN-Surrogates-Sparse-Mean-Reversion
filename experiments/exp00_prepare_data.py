@@ -22,6 +22,8 @@ if __name__ == "__main__":
           f"{px.index[0].date()} to {px.index[-1].date()}")
 
     # LaTeX macros that describe the data set in the manuscript
+    # (totals from the raw sheet; the complete count and the dates from the cleaned panel, which has
+    # the same rows: load_prices drops columns only)
     from src.reporting import Numbers
     (Numbers()
      .set("data_series_total", raw.shape[1], 0)

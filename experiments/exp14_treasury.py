@@ -38,6 +38,7 @@ from src.reporting import Numbers, use_thesis_style, save_figure, p_value, ACCEN
 
 # Import a sibling experiment script as a module, to reuse its functions
 def _load(name):
+    """Import experiments/<name>.py as a module; its __main__ block does not run."""
     path = pathlib.Path(__file__).with_name(f"{name}.py")
     spec = importlib.util.spec_from_file_location(name, path)
     mod = importlib.util.module_from_spec(spec)
@@ -46,12 +47,15 @@ def _load(name):
 
 
 EXP11 = _load("exp11_target_reliability")       # crossing_rate, full_length, tags
+# exp11's measures without the Sharpe ratio; K_TAGS names the cardinality in the macros
 MEASURES = ("phi2", "vr10", "crossings", "df_t", "vol")
 K_TAGS = {5: "five", 3: "three"}
 
 
 # exp11's split-half measures (no Sharpe: no trading layer) for every basket row of B
 def measures(B):
+    """Dict measure -> (m,) values for the m basket paths B (m, T): phi2, VR(10),
+    zero crossings per day, DF t, daily std of the changes (percentage points)."""
     return {"phi2": phi2_rows(B), "vr10": variance_ratio(B, cfg.REL_VR_LAG),
             "crossings": EXP11.crossing_rate(B), "df_t": df_tstat(B),
             "vol": np.diff(B, axis=1).std(axis=1, ddof=1)}
@@ -59,15 +63,23 @@ def measures(B):
 
 # Spearman on the pairs where both values are finite; NaN with fewer than 10 pairs
 def rho(a, b):
+    """Spearman correlation of two (n,) arrays on the pairs where both are finite."""
     ok = np.isfinite(a) & np.isfinite(b)
     return spearmanr(a[ok], b[ok]).statistic if ok.sum() >= 10 else np.nan
 
 
 def walk(X, K, horizons, premise, tag):
     """Every step of one panel: premise records (optional) and split-half
-    reliability records."""
+    reliability records.
+
+    X is (T, N) yield levels (or a noise panel), K the cardinality, horizons the
+    split-half horizons in days, premise whether to add the exp01 record, tag
+    the columns that identify the panel. Returns a list of dicts, one per (step,
+    horizon, measure); the premise rows have measure "premise".
+    """
     subsets = np.array(list(combinations(range(X.shape[1]), K)))
     rows = []
+    # exp04's steps: decision day t, T_IN days before it in sample, forward by T_OUT
     for s, t in enumerate(range(cfg.T_IN, len(X) - cfg.T_OUT + 1, cfg.T_OUT), 1):
         # nu and weights of every support on the in-sample levels; valid nu only
         S_in = X[t - cfg.T_IN:t]
@@ -78,11 +90,13 @@ def walk(X, K, horizons, premise, tag):
         if premise:
             f2 = phi2_rows(basket(X[t:t + cfg.T_OUT], sup, W))
             best = int(np.argmin(nu))
+            # pct_best: percentile of the minimum-nu basket's phi2 among all supports (low = good)
             rows.append(dict(**tag, K=K, step=s, horizon=cfg.T_OUT, measure="premise",
                              value=rho(nu, f2), pct_best=percentile_of(f2[best:best + 1], f2),
                              n=len(sup)))
         # Split-half Spearman of every measure on the two halves of [t, t + H)
         for H in horizons:
+            # Only steps with t + H inside the data, as in exp11
             if t + H > len(X):
                 continue
             h = H // 2
@@ -94,10 +108,13 @@ def walk(X, K, horizons, premise, tag):
 
 # Median, 25th and 75th percentiles, ignoring NaN
 def q(x):
+    """Median and 25th-75th percentiles, ignoring NaN."""
     return np.nanpercentile(x, [50, 25, 75])
 
 
 def main():
+    """Run (a)-(d) on the yields and on the noise panels; write results/exp14_treasury.csv,
+    the tsy_* macros of manuscript/numbers.tex and figures/treasury_reliability.pdf."""
     t_start = time.perf_counter()
     # Yield levels; the noise panels use the median daily std of the yield changes
     Y = load_yields()
@@ -110,6 +127,7 @@ def main():
     for K, horizons, premise in ((5, cfg.REL_HORIZONS, True), (cfg.TSY_SMALL_K, cfg.TSY_SMALL_K_HORIZONS, False)):
         rows += walk(X, K, horizons, premise, dict(source="real", panel=0))
     # Reference: independent random walks, same length, width, vol and median level
+    # (one stream, TSY_SEED, for the panels in order; no drift)
     rng = np.random.default_rng(cfg.TSY_SEED)
     for p in range(1, cfg.TSY_NOISE_PANELS + 1):
         Z = random_walks(len(X), X.shape[1], rng, vol=vol, drift=0.0, level=float(np.median(X)))
@@ -147,6 +165,7 @@ def main():
     for m in MEASURES:
         for H in cfg.REL_HORIZONS:
             r = summ.loc[("real", 5, m, H)]
+            # Spearman-Brown to the full length H, and the ceiling sqrt(r_full) as in exp11
             full = EXP11.full_length(r["median"])
             ceil = np.sqrt(full) if full > 0 else 0.0
             nz = summ.loc[("noise", 5, m, H)]["median"]
@@ -180,6 +199,7 @@ def main():
                     x = eq_q[(eq_q.family == fam) & (eq_q.measure == m) & (eq_q.horizon == H)].r_within
                 vals.append(q(x))
             v = np.array(vals)
+            # The four groups side by side around each measure; bars from the 25th to the 75th percentile
             xs = np.arange(len(MEASURES)) + (k - 1.5) * 0.18
             ax.errorbar(xs, v[:, 0], yerr=[v[:, 0] - v[:, 1], v[:, 2] - v[:, 0]], fmt=mk, color=color,
                         ms=3.5, lw=0.8, capsize=0, label=label)

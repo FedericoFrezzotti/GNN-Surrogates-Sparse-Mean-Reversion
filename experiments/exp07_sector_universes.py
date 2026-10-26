@@ -37,17 +37,20 @@ LABELS = {"utilities": "Utilities", "banks": "Banks", "technology": "Technology"
 
 # True if all weights are (numerically) equal: no ranking to compare, as in exp06
 def flat(w):
+    """True if the range of w is within 1e-12 of max(1, max |w|)."""
     return np.ptp(w) <= 1e-12 * max(1.0, np.abs(w).max())
 
 
 # Jaccard index of two collections, taken as sets
 def jaccard(a, b):
+    """|a & b| / |a | b| of the two collections as sets, in [0, 1]."""
     a, b = set(a), set(b)
     return len(a & b) / len(a | b)
 
 
 # Indices of the strongest TOP_SHARE of edges (by |weight| for corr)
 def top_edges(w, signed):
+    """Positions in w (upper-triangle weights) of the round(TOP_SHARE * len(w)) largest, by |w| if signed."""
     k = int(round(TOP_SHARE * len(w)))
     return np.argsort(-(np.abs(w) if signed else w))[:k]
 
@@ -59,9 +62,11 @@ def walk(X, crit):
     triangle order) the number of windows in which it is cointegrated."""
     starts = range(cfg.T_IN, len(X) - cfg.T_OUT + 1, cfg.T_OUT)
     wins = []
+    # One graph per step on the T_IN days before t
     for t in starts:
         E = edges(X[t - cfg.T_IN:t])
         wins.append({k: upper(E[k]) for k in EDGE_TYPES})
+    # Cointegrated at 5%: coint weight = -t, so t < crit <=> weight > -crit
     coint = np.array([w["coint"] > -crit for w in wins])      # (windows, pairs)
     share = coint.mean(axis=1)
     # Consecutive windows: Spearman and top-edge Jaccard per edge type, as in exp06
@@ -81,11 +86,19 @@ def walk(X, crit):
 
 # "median [q1, q3]" of a share, in percent, for the console table
 def q(x):
+    """Median and quartiles of a share x times 100, as "q2 [q1, q3]", one decimal."""
     q1, q2, q3 = np.nanpercentile(x, [25, 50, 75])
     return f"{100 * q2:.1f} [{100 * q1:.1f}, {100 * q3:.1f}]"
 
 
 def main():
+    """Cointegration share and graph stability per sector sheet, real data vs random walks.
+
+    Needs results/exp06_graph_stability.csv for the S&P 500 comparison. Writes
+    results/exp07_sector_universes.csv (one row per pair of consecutive steps, source and panel),
+    results/exp07_top_pairs.csv (every pair of every sheet with the % of windows in which it is
+    cointegrated), the sector_* macros and figures/sector_coint.pdf.
+    """
     t_start = time.perf_counter()
     # EG 5% critical value at T_IN; one seed stream for every noise panel
     crit = eg_critical(cfg.T_IN)
@@ -99,10 +112,12 @@ def main():
         starts = list(range(cfg.T_IN, len(X) - cfg.T_OUT + 1, cfg.T_OUT))
         tag = dict(sheet=sheet, n_assets=n)
 
+        # Row "step" s compares windows s and s + 1; oos_start is the decision day of window s
         real, share, counts = walk(X, crit)
         rows += [dict(source="real", panel=0, **tag, oos_start=str(px.index[starts[r["step"] - 1]].date()),
                       **r) for r in real]
         # Reference: random-walk panels with the same days and series, same steps
+        # noise_max: % of windows in which the panel's most-cointegrated pair is cointegrated
         noise_share, noise_max = [], []
         for panel in range(1, cfg.SECTOR_NOISE_PANELS + 1):
             noise, sh, cnt = walk(random_walks(len(X), n, rng), crit)
@@ -129,6 +144,8 @@ def main():
     pd.DataFrame(pair_rows).to_csv(cfg.RESULTS / "exp07_top_pairs.csv", index=False)
 
     # S&P 500 random universes, as exp06 computed them (every window once)
+    # Real: the first window of every pair, plus the second window of each universe's last pair.
+    # Noise: exp06 draws a fresh panel per pair, so both windows of every pair count
     e6 = pd.read_csv(cfg.RESULTS / "exp06_graph_stability.csv")
     r6, n6 = e6[e6.source == "real"], e6[e6.source == "noise"]
     last = r6[r6.step == r6.step.max()]
@@ -139,6 +156,7 @@ def main():
 
     # Real and noise stability rows of a group (the S&P 500 ones come from exp06)
     def measures(g):
+        """(real rows, noise rows) of the stability measures of group g."""
         if g["key"] == "spx":
             return r6, n6
         sub = df[df.sheet == {v: k for k, v in cfg.SECTOR_SHEETS.items()}[g["key"]]]
@@ -184,6 +202,7 @@ def main():
 
     # Paired boxplots at each group's position: real in accent, noise in cloud
     def paired(ax, pairs):
+        """Two boxes per group (real, noise; NaN dropped), whiskers at the 5th-95th percentiles."""
         for k, color in enumerate((ACCENT, CLOUD)):
             data = [np.asarray(p[k], float) for p in pairs]
             bp = ax.boxplot([x[np.isfinite(x)] for x in data], positions=pos + (k - 0.5) * 0.36,
@@ -206,6 +225,7 @@ def main():
     ticks = {"spx": "S&P 500,\nrandom 30", "eurostoxx": "Euro Stoxx\n50 ({n})"}
     ax2.set_xticks(pos, [ticks.get(g["key"], g["label"] + "\n({n})").format(n=g["n"])
                          for g in groups], fontsize=7)
+    # Dotted line between the Euro Stoxx sheets and the S&P 500 group, the last one
     for ax in (ax1, ax2):
         ax.axvline(len(groups) - 1.5, color=MUTED, lw=0.6, ls=":")
     fig.legend([Patch(facecolor=ACCENT, edgecolor=MUTED), Patch(facecolor=CLOUD, edgecolor=MUTED)],

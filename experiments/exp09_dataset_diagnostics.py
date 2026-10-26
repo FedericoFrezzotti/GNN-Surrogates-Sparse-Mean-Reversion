@@ -49,12 +49,14 @@ def _exp08():
 EXP08 = _exp08()
 LABELS = ("oos_phi2", "oos_sharpe")
 TAG = {"oos_phi2": "phi", "oos_sharpe": "sharpe"}
+# Split of the T_OUT out-of-sample days: half 1 = the first HALF days, half 2 = the rest
 HALF = cfg.T_OUT // 2
 DATA = cfg.RESULTS / "exp08_dataset.parquet"
 
 
 # exp08 rows of one family without the "top" candidates: (frame, supports array)
 def read_rows(family):
+    """exp08's rows of `family` ("spx" or "sector") without the "top" candidates, and their (m, K) supports."""
     cols = ["universe", "step", "decision_date", "assets", "origin", "nu", *LABELS]
     df = pq.read_table(DATA, columns=cols, filters=[("family", "=", family)]).to_pandas()
     df = df[df.origin != "top"].reset_index(drop=True)
@@ -97,6 +99,7 @@ def reliability(df, sup, unis, rng):
     recs = []
     for (u, s), idx in df.groupby(["universe", "step"], sort=True).indices.items():
         px = unis[u]
+        # Decision day of step s, as in exp04 and exp08: t = T_IN + (s - 1) T_OUT
         X, t = px.values, cfg.T_IN + (s - 1) * cfg.T_OUT
         assert str(px.index[t].date()) == df.decision_date.iloc[idx[0]], (u, s)
         # Random subsample of the step's candidates; nu recomputed, checked against exp08
@@ -105,6 +108,7 @@ def reliability(df, sup, unis, rng):
         nu, W = support_nu(fit_var1(S_in), covariance(S_in), sup[pick])
         assert np.allclose(nu, df.nu.to_numpy()[pick], rtol=1e-10), (u, s)
         # phi2 and Sharpe per half, in-sample weights; half 2's z warms up on half 1
+        # (run() takes the last Z_LOOKBACK rows of its first argument as warm-up)
         p1, p2 = phi2_rows(basket(O[:HALF], sup[pick], W)), phi2_rows(basket(O[HALF:], sup[pick], W))
         sh = np.array([(EXP08.sharpe(run(S_in, O[:HALF], c, w)["daily_net_pnl"]),
                         EXP08.sharpe(run(O[:HALF], O[HALF:], c, w)["daily_net_pnl"]))
@@ -147,6 +151,13 @@ def noise_family(path, dates, rng_walks, rng_cands):
 
 
 def main():
+    """Parts (a), (b) and (c) of the module docstring, for the spx and sector families of exp08.
+
+    Needs results/exp08_dataset.parquet and results/exp08_univariate.csv. Writes
+    results/exp09_univariate_null.csv (exp08's univariate table with the null's 95th percentiles and
+    a pass flag), results/exp09_reliability.csv (one row per family, universe and step),
+    results/exp09_noise_dataset.parquet and the diag_* macros.
+    """
     t_start = time.perf_counter()
     # Four independent streams: null draws, reliability sample, walks, noise candidates
     seeds = np.random.SeedSequence(cfg.DIAG_SEED).spawn(4)
@@ -212,6 +223,7 @@ def main():
 
     # (c) Noise family: exp08's dataset on random walks with the data's dates
     t_n = time.perf_counter()
+    # The dates of exp08's first universe, spx1: the whole S&P 500 panel
     dates = next(iter(unis.values())).index
     rows = noise_family(cfg.RESULTS / "exp09_noise_dataset.parquet", dates, rng_walks, rng_cands)
     print(f"\nnoise family: {rows} rows, {time.perf_counter() - t_n:.0f} s")

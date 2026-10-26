@@ -44,6 +44,7 @@ from src.reporting import Numbers, p_value
 
 # Import a sibling experiment script as a module, to reuse its functions
 def _load(name):
+    """Import experiments/<name>.py as a module; its __main__ block does not run."""
     path = pathlib.Path(__file__).with_name(f"{name}.py")
     spec = importlib.util.spec_from_file_location(name, path)
     mod = importlib.util.module_from_spec(spec)
@@ -55,6 +56,7 @@ EXP01 = _load("exp01_premise")              # N_TOP: the draw replayed after eve
 EXP06 = _load("exp06_graph_stability")      # window: share of cointegrated pairs
 EXP08 = _load("exp08_dataset")              # universes (exp11's check)
 EXP11 = _load("exp11_target_reliability")   # full_length
+# K in the macro names (letters only); the reliability horizon is the whole out-of-sample window
 K_TAGS = {3: "three", 4: "four", 5: "five", 6: "six"}
 H = cfg.T_OUT
 HALF = H // 2                               # exp11: halves [t, t + H/2) and [t + H/2, t + H)
@@ -63,6 +65,7 @@ HALF = H // 2                               # exp11: halves [t, t + H/2) and [t 
 # ---------------------------------------------------------------- measures
 def enumerate_nu(S_in, subsets):
     """nu and weights of every support, in blocks of CARD_BLOCK."""
+    # One VAR(1) and Gamma_0 on the whole window; the blocks only bound the memory of support_nu
     A, G = fit_var1(S_in), covariance(S_in)
     nu, W = np.empty(len(subsets)), np.empty(subsets.shape)
     for a in range(0, len(subsets), cfg.CARD_BLOCK):
@@ -72,6 +75,7 @@ def enumerate_nu(S_in, subsets):
 
 # phi2 on block O of every support with its weights, in blocks of CARD_BLOCK
 def phi2_all(O, subsets, W):
+    """(m,) phi2 over the (T, N) block O of the m supports (m, K) with weights W (m, K)."""
     out = np.empty(len(subsets))
     for a in range(0, len(subsets), cfg.CARD_BLOCK):
         b = a + cfg.CARD_BLOCK
@@ -80,7 +84,10 @@ def phi2_all(O, subsets, W):
 
 
 def premise(S_in, S_out, subsets):
-    """exp01: Spearman(in-sample nu, out-of-sample phi2) over every support."""
+    """exp01: Spearman(in-sample nu, out-of-sample phi2) over every support.
+
+    Returns (Spearman, nu, weights, mask of the supports with finite nu and phi2).
+    """
     nu, W = enumerate_nu(S_in, subsets)
     f2 = phi2_all(S_out, subsets, W)
     ok = np.isfinite(nu) & np.isfinite(f2)
@@ -88,7 +95,11 @@ def premise(S_in, S_out, subsets):
 
 
 def split_half(O1, O2, sup, W):
-    """exp11's within-query reliability of phi2: Spearman between the halves."""
+    """exp11's within-query reliability of phi2: Spearman between the halves.
+
+    O1, O2 are the two half blocks of log prices, sup (m, K) the supports, W (m, K)
+    their in-sample weights; NaN with fewer than 10 finite pairs.
+    """
     a, b = phi2_rows(basket(O1, sup, W)), phi2_rows(basket(O2, sup, W))
     ok = np.isfinite(a) & np.isfinite(b)
     return spearmanr(a[ok], b[ok]).statistic if ok.sum() >= 10 else np.nan
@@ -96,6 +107,8 @@ def split_half(O1, O2, sup, W):
 
 # exp11's split-half phi2 reliability at H = T_OUT on REL_N random supports (valid nu)
 def reliability(S_out, subsets, nu, W, rng):
+    """Split-half Spearman of phi2 on S_out (the T_OUT days after t) for REL_N supports drawn with rng."""
+    # The draw is over every support; the ones with non-finite nu are then dropped
     pick = rng.choice(len(subsets), min(cfg.REL_N, len(subsets)), replace=False)
     ok = np.isfinite(nu[pick])
     return split_half(S_out[:HALF], S_out[HALF:H], subsets[pick][ok], W[pick][ok])
@@ -103,6 +116,7 @@ def reliability(S_out, subsets, nu, W, rng):
 
 # Spearman-Brown full length of r and the ceiling sqrt(r_full) (0 if r_full <= 0)
 def ceiling(r):
+    """(2 r / (1 + r), its square root or 0) for a split-half reliability r."""
     full = EXP11.full_length(r)
     return full, (np.sqrt(full) if full > 0 else 0.0)
 
@@ -115,7 +129,12 @@ def structure(S_in, crit):
 
 def correlated_universe(px, start, rng):
     """A seed asset at random plus the N_ASSETS - 1 most correlated with it
-    over the returns of the estimation window [start, start + T_IN)."""
+    over the returns of the estimation window [start, start + T_IN).
+
+    px is the whole log-price panel, start the row of the window's first day.
+    Returns (column indices, seed first, then by decreasing correlation; the seed).
+    """
+    # In-sample days only: the universe uses no data after t - 1
     R = returns(px.values[start:start + cfg.T_IN])
     seed = int(rng.integers(px.shape[1]))
     # Correlation of every asset with the seed; the seed itself is excluded
@@ -128,7 +147,11 @@ def correlated_universe(px, start, rng):
 # ---------------------------------------------------------------- checks
 def exp11_check():
     """split_half on exp11's universes, steps and random supports (its seed):
-    must give back exp11's phi2 at H = T_OUT, query by query."""
+    must give back exp11's phi2 at H = T_OUT, query by query.
+
+    Returns (largest |r - exp11's r_within|, number of queries).
+    """
+    # exp11's stream, replayed in its order (universes, then steps)
     rng = np.random.default_rng(cfg.REL_SEED)
     ref = pd.read_csv(cfg.RESULTS / "exp11_target_reliability.csv")
     ref = ref[(ref.measure == "phi2") & (ref.horizon == H)].set_index(["universe", "step"]).r_within
@@ -151,6 +174,11 @@ def exp11_check():
 # Every exp01 window: premise and reliability per K on real and noise panels, then the
 # correlated universe on the same dates. Returns (records, max gap to exp01, times)
 def run(n_windows, k6_windows, log=print):
+    """Parts (a) and (b) on the first n_windows exp01 windows, K = 6 only on the first k6_windows.
+
+    Returns (one record per window, part, source and K; largest |Spearman - exp01| at
+    K = cfg.K; seconds spent per K and on the correlated universes).
+    """
     prices = load_prices()
     subsets = {K: np.array(list(combinations(range(cfg.N_ASSETS), K))) for K in cfg.CARD_KS}
     rng01 = np.random.default_rng(cfg.SEED)                      # exp01's generator, replayed
@@ -166,9 +194,11 @@ def run(n_windows, k6_windows, log=print):
     for w in range(n_windows):
         t_w = time.perf_counter()
         S_in, S_out, cols, start_date = draw_window(prices, rng01)
+        # Row of the first in-sample day: T_IN days in sample, then T_OUT out of sample
         start = int(prices.index.get_loc(start_date))
         assert str(start_date.date()) == ex01.start.iloc[w], (w, "exp01 window dates")
         # Null: a panel of independent random walks with the window's shape
+        # (config's SIM_VOL, SIM_DRIFT and starting level)
         Z = random_walks(cfg.T_IN + cfg.T_OUT, cfg.N_ASSETS, noise_rng)
         panels = {"real": (S_in, S_out), "noise": (Z[:cfg.T_IN], Z[cfg.T_IN:])}
         base = dict(window=w + 1, start=str(start_date.date()))
@@ -192,6 +222,7 @@ def run(n_windows, k6_windows, log=print):
         # (b) Correlated universe on the same dates: a seed asset plus its most correlated
         t_c = time.perf_counter()
         cc, seed = correlated_universe(prices, start, seed_rng)
+        # Same dates as exp01's window: T_IN days in sample, the T_OUT after out of sample
         X = prices.values[start:start + cfg.T_IN + cfg.T_OUT][:, cc]
         C_in, C_out = X[:cfg.T_IN], X[cfg.T_IN:]
         sp, nu, W, ok = premise(C_in, C_out, subsets[cfg.K])
@@ -206,6 +237,7 @@ def run(n_windows, k6_windows, log=print):
 
 # A group of windows: premise median, quartiles, sign test; reliability, full, ceiling
 def summary(g):
+    """Dict of the summaries of the window records g (one K and source, or one part (b) group)."""
     share, p = sign_test(g.spearman)
     r = g.r_within.median()
     full, ceil = ceiling(r)
@@ -216,6 +248,8 @@ def summary(g):
 
 
 def main(trial=False, short_k6=False):
+    """Checks, then parts (a) and (b); writes results/exp20_robustness.csv and the card_* and
+    clust_* macros. trial=True only times CARD_TRIAL_WINDOWS windows."""
     t0 = time.perf_counter()
     # --trial: time a few windows, extrapolate to N_WINDOWS, write nothing
     if trial:
@@ -234,6 +268,7 @@ def main(trial=False, short_k6=False):
     print(f"exp11 check: split_half on exp11's {n11} queries, phi2 at H = {H}: max |dr| = {dev11:.1e} "
           f"({time.perf_counter() - t_chk:.0f} s)", flush=True)
     assert dev11 < 1e-12, "the reliability function does not give back exp11"
+    # Windows on which K = 6 runs: all of them, or the first CARD_K6_WINDOWS with --short-k6
     k6 = cfg.CARD_K6_WINDOWS if short_k6 else cfg.N_WINDOWS
     df, dev01, times = run(cfg.N_WINDOWS, k6, log=print)
     print(f"exp01 check: K = {cfg.K}, max |Spearman - exp01| over {cfg.N_WINDOWS} windows = {dev01:.1e}; "
@@ -256,6 +291,7 @@ def main(trial=False, short_k6=False):
         print(f"  {K:>2} {src:<7}{s['windows']:>8}{s['supports']:>10,}  {s['premise']:+.3f} [{s['q25']:+.3f}, "
               f"{s['q75']:+.3f}]{100 * s['positive']:5.0f}%{s['sign_p']:8.4f}{s['within']:+8.3f}{s['full']:+8.3f}"
               f"{s['ceiling']:8.3f}")
+        # Macros: card_<K>_* for the real windows, card_<K>_noise_* for the noise panels
         key = f"card_{K_TAGS[K]}" + ("" if src == "real" else "_noise")
         (numbers.set(f"{key}_premise", s["premise"], 3).set(f"{key}_premise_positive", 100 * s["positive"], 0)
          .set(f"{key}_premise_sign_p", p_value(s["sign_p"])).set(f"{key}_within", s["within"], 3)
@@ -309,6 +345,7 @@ def main(trial=False, short_k6=False):
     print(f"total time: {(time.perf_counter() - t0) / 60:.1f} min")
 
 
+# Command line: --trial and --short-k6, see the module docstring
 if __name__ == "__main__":
     ap = argparse.ArgumentParser()
     ap.add_argument("--trial", action="store_true", help="time a few windows, write nothing")

@@ -20,6 +20,12 @@ N_REPS = 5
 
 
 def main():
+    """Exhaustive nu search on N_REPS panels of independent random walks (T_IN days x N_ASSETS series).
+
+    Writes results/exp02_pure_noise.csv (best and median nu, half-life of the best, per rep) and the
+    noise_* macros, with sqrt(2 ln C(N_ASSETS, K)) as the selection-bias yardstick.
+    """
+    # A generator of its own on cfg.SEED: the N_REPS noise panels are the same on every run
     rng = np.random.default_rng(cfg.SEED)
     subsets = all_subsets()
     rows = []

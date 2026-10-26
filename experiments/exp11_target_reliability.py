@@ -70,10 +70,16 @@ def half_measures(S_warm, O, sup, W):
 
 # Spearman-Brown: reliability r of one half projected to the doubled (full) length
 def full_length(r):
+    """Spearman-Brown prophecy for a doubled length: 2 r / (1 + r)."""
     return 2 * r / (1 + r)
 
 
 def main():
+    """Split-half reliability of every measure, per query (universe, step) and horizon H in days.
+
+    Writes results/exp11_target_reliability.csv (one row per query, horizon and measure: candidates
+    used, within-query Spearman, half medians), the rel_* macros and figures/target_reliability.pdf.
+    """
     t_start = time.perf_counter()
     # One candidate stream across all universes, in order (exp12 and exp20 replay it)
     rng = np.random.default_rng(cfg.REL_SEED)
@@ -86,6 +92,7 @@ def main():
         starts = list(range(cfg.T_IN, len(X) - cfg.T_OUT + 1, cfg.T_OUT))
         for s, t in enumerate(starts, 1):
             # REL_N random supports, in-sample nu weights; drop invalid nu
+            # (drawn at every step, whichever horizons fit, so the stream does not depend on H)
             pick = rng.choice(len(subsets), min(cfg.REL_N, len(subsets)), replace=False)
             S_in = X[t - cfg.T_IN:t]
             nu, W = support_nu(fit_var1(S_in), covariance(S_in), subsets[pick])
@@ -95,6 +102,7 @@ def main():
                 if t + H > len(X):
                     continue
                 # Halves of [t, t + H); the rule warms up on the days just before each
+                # (half 1: the first H // 2 days, half 2: the rest; weights stay the in-sample ones)
                 h = H // 2
                 O1, O2 = X[t:t + h], X[t + h:t + H]
                 m1, m2 = half_measures(S_in, O1, sup, W), half_measures(O1, O2, sup, W)
