@@ -17,9 +17,14 @@ FUT_NG_XLS  = DATA / "NG_PRI_FUT_S1_D.xls"    # EIA, NYMEX natural gas futures, 
 FX_ZIP      = DATA / "eurofxref-hist.zip"     # ECB euro reference rates, all fixed at the same time each day
 
 # ---------------------------------------------------------------- reproducibility
+# The master seed. Every experiment with random draws takes its own stream SEED + k (the *_SEED names below), so
+# adding an experiment never changes the draws of an earlier one.
 SEED = 73
 
 # ---------------------------------------------------------------- universe & windows
+# A window is T_IN trading days in sample followed by T_OUT out of sample. exp01 draws N_WINDOWS of them at random
+# (data_io.draw_window). The walk-forward (exp04 onwards) puts step s at the decision day t_s = T_IN + (s - 1) T_OUT:
+# estimation on the T_IN days before t_s, evaluation on the T_OUT days from t_s; no day from t_s on enters a decision.
 UNIVERSE   = "SPX_last"   # sheet of the professor's file
 N_ASSETS   = 30           # assets drawn per window
 K          = 5            # basket cardinality
@@ -40,6 +45,9 @@ NU_NUMERATOR = "full"   # "full" = (A G A')[S,S] as in the literature; "block" =
 NU_FLOOR = 0.0
 
 # ---------------------------------------------------------------- trading layer (M1: z-score rule)
+# The frozen rule of src/backtest.py: z on the Z_LOOKBACK days before t (day t left out), signal at the close of t,
+# execution at the close EXEC_DELAY days later; each execution pays COST_BPS on the notional of every leg plus
+# COST_FIXED_LEG per leg.
 Z_LOOKBACK     = 20        # days in the rolling mean and std of the basket value (Bollinger)
 Z_ENTRY        = 2.0       # open a position when Z_ENTRY < |z| <= Z_STOP
 Z_EXIT         = 0.0       # close when z comes back to Z_EXIT (0 = the rolling mean)
@@ -279,6 +287,8 @@ AMORT_A_N           = 60           # test A: assets per universe (every support 
 AMORT_A_WINDOWS     = 10           # test A: windows drawn among the test steps
 AMORT_RANDOM_SEEDS  = 10           # random pre-selections per window
 AMORT_OOS_RANDOM    = 100          # random supports of the out-of-sample reference
+# Test B's normalised regret (f - f*) / (f_med - f*): f* the best known (every method and the long SA), f_med the
+# median of AMORT_B_RANDOM random supports (results/exp30_preregistration.md)
 AMORT_B_RANDOM      = 10_000       # test B: random supports for the median of the regret
 AMORT_SA_SECONDS    = (9, 60)      # SA budgets, turned into moves by --trial (AMORT_SA_MOVES)
 AMORT_SA_LONG_RESTARTS = 3         # test B's best known: restarts with the moves of 60 s each
@@ -290,6 +300,8 @@ AMORT_TIE           = 1e-12        # same objective value within this: a tie, ha
 AMORT_CHECK_N       = 200          # random supports for the direct-computation check
 
 # ---------------------------------------------------------------- residual statistical arbitrage, pilot (exp32)
+# The US holidays of the file (every price unchanged) are dropped, so t + 1 is the next trading day. Weights decided
+# with the information at the close of t are traded at the close of t + 1 and earn the returns of t + 2.
 RESID_SEED          = SEED + 29    # own stream: LightGBM, the random walks and simulated panels of the checks
 RESID_WINDOW        = 250          # days of returns for the PCA and the factor regression
 RESID_FACTORS       = 5            # principal components (eigenportfolios as in Avellaneda-Lee)
@@ -336,6 +348,8 @@ REPL_DROPOUT     = 0.25            # DRP, also in the Fourier FFN
 REPL_FFN_HIDDEN  = (16, 8, 4)      # Fourier+FFN hidden layers (paper App. C.A)
 REPL_WORKERS     = 3               # worker processes for the network jobs
 REPL_THREADS     = 5               # torch threads per process, fixed so that two runs give identical numbers
+# Timing (a), the paper's: weights decided at t - 1 applied to the return of t. Timing (b): the same weights applied
+# to the return of t + 1, one more day of delay.
 REPL_R1_MARGIN   = 0.5             # R1: Sharpe(CNN+Trans) - Sharpe(OU) >= 0.5, timing (a)
 REPL_R2_MIN      = 1.0             # R2: R1 and Sharpe(CNN+Trans) >= 1.0 with timing (b)
 REPL_PAPER       = {               # Table I, PCA K = 5, 2002-2016, no costs: (SR, mu, sigma)
@@ -363,6 +377,8 @@ COST_SEQUENTIAL  = True            # amendment 2: exact sequential training; Fal
 COST_MAX_HOURS   = 11              # amendment 2: above this estimate, the paper's approximation instead
 
 # ---------------------------------------------------------------- pairs trading with a learned filter (exp35)
+# Timings here: a position signalled at the close of t is held from the close of t + 1 in (b), from the close of t
+# in (a). A day on which every price present is unchanged (a holiday) is dropped.
 PAIRSML_SEED       = SEED + 31     # own stream: random pairs, LightGBM, synthetic panels of the checks
 PAIRSML_FORM_MONTHS  = 12          # formation: the 12 calendar months before the first trading month (Gatev et al., sec. 2)
 PAIRSML_TRADE_MONTHS = 6           # trading: that month and the next 5; a new cohort every month
@@ -397,4 +413,5 @@ PAIRSEU_VOL_DAYS  = 252            # variant 9: enter if the 20-day volatility i
 PAIRSEU_Z         = 1.959963984540054   # two-sided 95% interval of D
 
 # formatting
+# False: decimal point and a protected thousands comma {,} in numbers.tex (src/reporting.py); True: decimal comma
 DECIMAL_COMMA = False      

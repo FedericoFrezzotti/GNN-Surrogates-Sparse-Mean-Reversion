@@ -103,6 +103,7 @@ def planted_regimes(n, k, t, half_life, regime_len, rng):
     else:
         first = int(rng.integers(1, regime_len + 1))
         bounds = [0] + list(range(first, t, regime_len)) + [t]
+    # phi^half_life = 1/2: the AR(1) coefficient implied by the half-life in days.
     phi = 2.0 ** (-1.0 / half_life)
     R = len(bounds) - 1
     supports, weights = np.empty((R, k), int), np.zeros((R, n))
@@ -126,6 +127,7 @@ def self_test(seed=None, t=200_000, half_lives=(1, 5, 20), tol=0.01):
     """On long series: the lag-1 autocorrelation of w's_S is phi within `tol`
     for each half-life, and the increments of the assets outside S have std
     SIM_VOL (within 1%). Returns the numbers and a pass flag per check."""
+    # One stream for all the checks, drawn in a fixed order: the same seed gives the same numbers.
     rng = np.random.default_rng(cfg.SEED if seed is None else seed)
     out, vol_err = {}, 0.0
     for h in half_lives:

@@ -27,6 +27,7 @@ BP = 100.0                                         # basis points per percentage
 
 # Same override mechanism as backtest._params.
 def _params(overrides):
+    """Dict of the _PARAMS by lower-case name: the config value unless overridden; TypeError on an unknown name."""
     names = {n.lower() for n in _PARAMS}
     unknown = set(overrides) - names
     if unknown:
@@ -93,6 +94,7 @@ def run(Y_in, Y_out, idx, weights, **overrides):
         if prev != 0:
             tr = trades[-1]
             tr.update(exit=t, stop=bool(stop_exec[t]), gross=tr["side"] * dv01 * (b[t] - b[tr["entry"]]))
+            # A round trip pays two executions, the opening and the closing.
             tr["net"] = tr["gross"] - 2 * per_exec
         if held[t] != 0:
             trades.append(dict(entry=t, side=int(held[t])))
@@ -118,6 +120,7 @@ def backtest_positions(Y_in, Y_out, idx, weights, **overrides):
     with np.errstate(all="ignore"):
         r = backtest.run(Y_in, Y_out, idx, weights, use_log_prices=False, **overrides)
     held, stops = np.zeros(len(Y_out), int), []
+    # A trade holds its side from the entry close up to, not including, the exit close.
     for tr in r["trades"]:
         held[tr["entry"]:tr["exit"]] = tr["side"]
         stops.append(tr["stop"])

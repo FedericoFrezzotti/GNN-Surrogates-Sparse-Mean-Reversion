@@ -12,6 +12,7 @@ def xlsx_to_pickle(xlsx_path=None, out_path=None):
     xlsx_path = xlsx_path or cfg.PRICES_XLSX
     out_path = out_path or cfg.PRICES_PKL
     sheets = pd.read_excel(xlsx_path, sheet_name=None, header=3)
+    # First column renamed 'date' and used as the index; any non-numeric cell becomes NaN.
     out = {}
     for name, df in sheets.items():
         df = df.rename(columns={df.columns[0]: "date"})
@@ -52,6 +53,7 @@ def draw_window(prices, rng, n_assets=None, t_in=None, t_out=None):
     t_out = t_out or cfg.T_OUT
     # The draw order (assets, then start) is what lets later experiments replay exp01's windows.
     cols = rng.choice(prices.columns, n_assets, replace=False)
+    # First row uniform over the starts that leave t_in + t_out rows in the panel (upper end exclusive).
     start = int(rng.integers(0, len(prices) - t_in - t_out))
     block = prices[cols].iloc[start:start + t_in + t_out].values
     return block[:t_in], block[t_in:], list(cols), prices.index[start]
@@ -135,6 +137,7 @@ def load_ecb_fx(path=None, start=None, end=None, details=False):
             excluded[c] = "; ".join(why)
         else:
             kept.append(c)
+    # Days: only those on which every kept currency has a rate.
     rates = df[kept].dropna(how="any")
     # Dollar numeraire: log P_X = log EURUSD - log EURX (dollars per unit of X).
     eurusd = np.log(rates["USD"])
@@ -198,6 +201,7 @@ def _read_eia(path, sheet, keys):
     data = raw.iloc[3:]
     dates = data.iloc[:, 0]
     types = sorted({type(v).__name__ for v in dates})
+    # Columns found by their source key in row 2, not by position.
     out = data.iloc[:, [head.index(k) for k in keys]].apply(pd.to_numeric, errors="coerce")
     out.index = pd.DatetimeIndex(pd.to_datetime(dates))
     return out, types
@@ -221,6 +225,7 @@ def calendar_rolls(days, rule):
     # The last month is skipped: possibly incomplete, so its last trading day is unknown.
     for per in months.unique()[:-1]:
         m = days[months == per]
+        # cl: before[-k] is the k-th data day before the 25th; ng: m[-3], 3 data days before the next month.
         if rule == "cl":
             d25 = pd.Timestamp(per.year, per.month, 25)
             before = m[m < d25]

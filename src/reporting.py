@@ -24,6 +24,7 @@ MUTED = "#6c717a"
 
 # One matplotlib style for every figure of the thesis (call it before plotting).
 def use_thesis_style():
+    """Set the global matplotlib rcParams of the thesis: figure size, serif font, light grid, muted axes."""
     plt.rcParams.update({
         "figure.figsize": (5.4, 3.4),     # fits \textwidth at 11pt, a4, 2.3cm margins
         "figure.dpi": 150,
@@ -53,6 +54,7 @@ def use_thesis_style():
 
 # figures/<name>.pdf (and .png on request); the figure is closed to free memory.
 def save_figure(fig, name, also_png=False):
+    """Save `fig` as figures/<name>.pdf (and figures/<name>.png if also_png), close it, return the pdf path."""
     cfg.FIGURES.mkdir(parents=True, exist_ok=True)
     path = cfg.FIGURES / f"{name}.pdf"
     fig.savefig(path)
@@ -64,12 +66,14 @@ def save_figure(fig, name, also_png=False):
 
 # Macro name from a snake_case key: split on non-alphanumerics, capitalise, join.
 def _camel(name):
+    """CamelCase macro suffix of a key, e.g. "premise_spearman" -> "PremiseSpearman"."""
     return "".join(w.capitalize() for w in re.split(r"[^0-9a-zA-Z]+", name) if w)
 
 
 # A TeX control word is ASCII letters only: \numFinalVarExp01 would end at "Exp" and print "01..." as text
 # (before \begin{document}, where numbers.tex is read). Refuse such a name instead of writing it.
 def _letters_only(names):
+    """ValueError listing every name in `names` that is not made of ASCII letters only; None otherwise."""
     bad = [k for k in names if not re.fullmatch(r"[A-Za-z]+", k)]
     if bad:
         raise ValueError(f"macro names must be ASCII letters only (TeX cuts them at the first other character): {bad}")
@@ -78,6 +82,7 @@ def _letters_only(names):
 # Text as is; integers (and integral floats >= 1000) with a thousands separator; other numbers
 # with `decimals` digits; decimal comma if cfg.DECIMAL_COMMA.
 def _fmt(value, decimals):
+    """The string the manuscript prints for `value` (str, int or float), by the rules in the comment above."""
     if isinstance(value, str):
         return value
     if isinstance(value, int) or (isinstance(value, float) and value.is_integer()
@@ -94,6 +99,8 @@ class Numbers:
 
     # The existing store is loaded, so a run adds or updates its own macros only.
     def __init__(self, store=None, tex=None):
+        """tex: the generated file (default cfg.NUMBERS_TEX); store: the json store of the formatted values
+        (default the same path with suffix .json, i.e. manuscript/numbers.json)."""
         self.tex = tex or cfg.NUMBERS_TEX
         self.store = store or self.tex.with_suffix(".json")
         self.values = {}
@@ -102,6 +109,8 @@ class Numbers:
 
     # Formatted now, as the manuscript will print it; returns self so that calls can be chained.
     def set(self, name, value, decimals=3):
+        """Store `value`, formatted by _fmt with `decimals` digits, under the macro num + _camel(name)
+        (snake_case name -> e.g. numPremiseSpearman in numbers.tex). Nothing is written until write()."""
         key = _camel(name)
         _letters_only([key])
         self.values[key] = _fmt(value, decimals)
@@ -109,10 +118,12 @@ class Numbers:
 
     # The stored string of a value, by its snake_case name (None if absent).
     def get(self, name):
+        """The formatted string stored for `name`, or None."""
         return self.values.get(_camel(name))
 
     # Removes macros from the store (e.g. a renamed one); absent names are ignored.
     def drop(self, *names):
+        """Remove the macros of the given snake_case names from the store; returns self. Takes effect at write()."""
         for name in names:
             self.values.pop(_camel(name), None)
         return self
@@ -120,6 +131,7 @@ class Numbers:
     # Rewrites the json store and the whole numbers.tex (macros sorted), other experiments' values included.
     # Every name in the store is checked first, so a bad one never reaches numbers.tex.
     def write(self):
+        """Write the json store and numbers.tex (one newcommand per value); returns the path of numbers.tex."""
         _letters_only(self.values)
         self.tex.parent.mkdir(parents=True, exist_ok=True)
         self.store.write_text(json.dumps(self.values, indent=2, ensure_ascii=False))

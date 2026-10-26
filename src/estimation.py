@@ -27,6 +27,7 @@ def fit_var1(S, include_constant=None):
         B = np.linalg.lstsq(X, Y, rcond=None)[0]
         # Y = X B, so B is (1 + N, N): row 0 is c', the rest is A' (hence the transpose).
         return B[1:].T
+    # No intercept: Y = X A', so the solution is A' itself.
     return np.linalg.lstsq(X, Y, rcond=None)[0].T
 
 
@@ -50,6 +51,7 @@ def test_convention(seed=0, n=4, t=200_000, tol=0.02):
     rng = np.random.default_rng(seed)
     A = rng.normal(0, 0.4, (n, n))
     A /= abs(np.linalg.eigvals(A)).max() * 1.2
+    # Zero-mean VAR(1) with unit-variance shocks, started from 0; the first 1000 days are dropped as burn-in.
     s = np.zeros((t, n))
     for i in range(t - 1):
         s[i + 1] = A @ s[i] + rng.normal(0, 1, n)

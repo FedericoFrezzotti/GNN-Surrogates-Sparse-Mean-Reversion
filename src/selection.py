@@ -8,6 +8,7 @@ from src.estimation import predictability_matrix
 
 # cfg.NU_NUMERATOR checked at each call: a typo must not fall back silently to one mode.
 def _numerator_mode():
+    """The numerator mode cfg.NU_NUMERATOR, "full" or "block"; ValueError for anything else."""
     mode = cfg.NU_NUMERATOR
     if mode not in ("full", "block"):
         raise ValueError(f"NU_NUMERATOR must be 'full' or 'block', got {mode!r}")
@@ -71,6 +72,7 @@ def nu_weights_floored(A, G, idx, floor, n_bisect=30, M=None):
     while eigh(M - hi * Gs, subset_by_index=[0, 0])[1][:, 0] @ Gs @ \
           eigh(M - hi * Gs, subset_by_index=[0, 0])[1][:, 0] < floor:
         hi *= 2
+        # Safety stop on the doubling: the bisection below then runs on [0, hi] as it is.
         if hi > 1e12:
             break
     for _ in range(n_bisect):

@@ -31,6 +31,7 @@ def basket_series(prices_block, idx, weights):
 
 # Condition number of Gamma_0 on each subset: large = nearly collinear assets.
 def condition_numbers(G, subsets):
+    """2-norm condition number of the block G[S, S] for each support S in `subsets` (index lists): (len(subsets),)."""
     return np.array([np.linalg.cond(G[np.ix_(i, i)]) for i in subsets])
 
 
@@ -38,6 +39,7 @@ def condition_numbers(G, subsets):
 def percentile_of(values, reference):
     """Where `values` sit in the distribution of `reference`, in percent.
     Lower is better when the quantity is phi^2."""
+    # NaN in the reference (e.g. a degenerate basket) is dropped, so it counts neither above nor below.
     reference = reference[np.isfinite(reference)]
     return 100.0 * np.mean(reference < np.median(values))
 
@@ -57,4 +59,5 @@ def sign_test(x):
     x = np.asarray(x, float)
     x = x[np.isfinite(x) & (x != 0)]
     k = int((x > 0).sum())
+    # Under the null each nonzero value is positive with probability 1/2: k ~ Binomial(len(x), 1/2).
     return k / len(x), float(binomtest(k, len(x), 0.5).pvalue)

@@ -86,6 +86,7 @@ def zscore(values, lookback=None):
 
 # Overrides merged with the config defaults; an unknown name raises instead of being ignored.
 def _params(overrides):
+    """Dict of the _PARAMS by lower-case name: the config value unless overridden; TypeError on an unknown name."""
     names = {n.lower() for n in _PARAMS}
     unknown = set(overrides) - names
     if unknown:
@@ -258,6 +259,7 @@ def self_test(seed=73, n_sims=2000, k=5, vol=0.015, phi=0.8):
                    position, while the same series with no cap (z_stop = inf)
                    does: the test would catch an entry rule without the cap
     """
+    # One stream for every check: the noise windows first, then the signal windows.
     rng = np.random.default_rng(seed)
     L, T = cfg.Z_LOOKBACK, cfg.T_OUT
     idx = list(range(k))
@@ -268,6 +270,7 @@ def self_test(seed=73, n_sims=2000, k=5, vol=0.015, phi=0.8):
     # noise: random weights on independent walks; signal: the last asset solved so that w's_t
     # is exactly the AR(1) u_t plus a constant.
     def simulate(kind):
+        """One window of L + T days: log prices (L + T, k) and unit-norm weights (k,), kind "noise" or "signal"."""
         S = base + np.cumsum(rng.normal(0, vol, (L + T, k)), axis=0)
         if kind == "noise":
             w = rng.normal(size=k)

@@ -36,6 +36,7 @@ FEATURES = (
 
 # The K x K blocks M[S, S] of an N x N matrix for all m supports at once: (m, K, K).
 def _blocks(M, supports):
+    """Blocks M[S, S] of an (N, N) matrix for every row S of `supports` (m, K): an (m, K, K) array."""
     S = np.asarray(supports)
     return M[S[:, :, None], S[:, None, :]]
 
@@ -180,5 +181,6 @@ def no_leakage(X, t, supports, rng):
     X2[t:] = X2[t - 1] + np.cumsum(rng.normal(0, 0.05, X2[t:].shape), axis=0)
     f1, W1 = candidate_features(np.asarray(X)[:t], supports)
     f2, W2 = candidate_features(X2[:t], supports)
+    # Exact equality (NaN equal to NaN) on every feature and on the weights, not a tolerance.
     same = all(np.array_equal(f1[k], f2[k], equal_nan=True) for k in FEATURES)
     return bool(same and np.array_equal(W1, W2, equal_nan=True))

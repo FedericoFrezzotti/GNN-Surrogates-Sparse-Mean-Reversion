@@ -11,6 +11,7 @@ import numpy as np
 from sklearn.covariance import LedoitWolf
 from statsmodels.tsa.adfvalues import mackinnoncrit
 
+# Trading days per year: annualises the daily volatility of the node features.
 DAYS_PER_YEAR = 252
 
 
@@ -83,6 +84,7 @@ def eg_tstats(S):
 def eg_critical(t_obs, size=0.05):
     """Engle-Granger critical value for two variables with a constant, from
     statsmodels (MacKinnon 2010), for a window of t_obs days as coint uses it."""
+    # Two variables (the pair), constant in the cointegrating regression, finite-sample correction at nobs.
     crit = mackinnoncrit(N=2, regression="c", nobs=t_obs - 1)
     return float(crit[{0.01: 0, 0.05: 1, 0.10: 2}[size]])
 
