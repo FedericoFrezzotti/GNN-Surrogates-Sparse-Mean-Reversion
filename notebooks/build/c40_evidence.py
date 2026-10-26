@@ -57,13 +57,13 @@ paper's cost of the short side the seeds' mean net Sharpe falls to [[CostCnnwith
   in [[SearchcheckSpreadSageLower]] of [[csv:exp38b_robustness|part=part1_same_config,obj=spread|#count]] configurations, but no
   single configuration is significant after Holm ([[SearchcheckSpreadSageSig]] of them), and as a predictor of the gain of new moves
   LightGBM is the better model (Spearman [[SearchcheckOfflineSpreadNewLgbm]] against [[SearchcheckOfflineSpreadNewSage]]); on
-  $\nu$ the difference is not significant (p = [[SearchStwoNuP]]).
+  $\\nu$ the difference is not significant (p = [[SearchStwoNuP]]).
 - **(b) Efficiency.** At the same budget of exact evaluations a learned filter reaches the best known spread with fewer
   evaluations than the classical search: GraphSAGE needs [[SearchSpreadSageHitEvals]], against
   [[SearchSpreadWarmHitEvals@thousands]] for the best classical method on the test windows, and it gets there before the classical
   competitor chosen on validation in [[SearchSoneSpreadSageFaster]] windows against [[SearchSoneSpreadSageSlower]] (Holm p =
   [[SearchSoneSpreadSageP]]); S1 fails only on the threshold of half the evaluations (ratio [[SearchSoneSpreadSageRatio]] to that
-  competitor's [[SearchSpreadAnalyticHitEvals]], censored). On $\nu$ no method reaches the best known in most runs. In seconds the
+  competitor's [[SearchSpreadAnalyticHitEvals]], censored). On $\\nu$ no method reaches the best known in most runs. In seconds the
   learned filter is slower (on the spread [[SearchSthreeSpreadSageSeconds]] s to the best known against
   [[SearchSthreeSpreadSageClassical]] s for the analytical filter), because one exact evaluation costs microseconds (exp38).
 - **(c) The pre-selection.** The learned pre-selection beats the classical search methods on the spread (against greedy + SA
@@ -76,7 +76,7 @@ paper's cost of the short side the seeds' mean net Sharpe falls to [[CostCnnwith
   universe beats it at the same time (at [[mod:exp40_sparse_gmv.B_RULE]] s regret [[SparsegmvTenOneLgbmRegret]] against
   [[SparsegmvTenOneSagreedyRegret]] for SA from the greedy; median of the window-by-window differences
   +[[SparsegmvCellTenOneLgbmDiff]], Holm p = [[SparsegmvCellTenOneLgbmP]], exp40). With an expensive objective the best filter is
-  the plain $\nu$ ([[RobustPzeroSmallHits]] windows hit against [[RobustLoneSmallHits]] and [[RobustLtwoSmallHits]] for the learned
+  the plain $\\nu$ ([[RobustPzeroSmallHits]] windows hit against [[RobustLoneSmallHits]] and [[RobustLtwoSmallHits]] for the learned
   scores, exp39), and imitating the search passes none of exp30's stopping rules.
 
 **4. Learning risk instead of mean reversion (exp41).** The run stops in validation: the simplified network of Bongiorno,
