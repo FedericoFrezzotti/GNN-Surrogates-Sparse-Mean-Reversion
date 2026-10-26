@@ -55,14 +55,14 @@ def main():
         ok = np.isfinite(nu) & np.isfinite(f2)
         order = np.argsort(np.where(ok, nu, np.inf))
         top = order[:N_TOP]
-        # Condition numbers of the Gamma0 blocks: computed once, on the first window only
-        if cond_all is None:
-            cond_all = condition_numbers(G, subsets)
+        # Condition numbers of this window's Gamma0 blocks, one per support (corrected on 2026-10-26: they were
+        # computed on the first window only and reused, i.e. on other assets, for every later window)
+        cond_all = condition_numbers(G, subsets)
 
         # Spearman, and phi^2 percentiles of the top-100 vs 100 random baskets
         # (percentile_of: share of the valid baskets below the group's median phi^2, lower = better).
-        # The random baskets are drawn here from rng; cond_ratio indexes cond_all, the first window's
-        # condition numbers, with this window's supports.
+        # The random baskets are drawn here from rng; cond_ratio = median condition number of the top-100 over
+        # that of every valid support, both on this window's Gamma0.
         rows.append(dict(
             window=w + 1, start=str(start.date()),
             spearman=spearmanr(nu[ok], f2[ok]).statistic,
@@ -90,11 +90,17 @@ def main():
     gap = df.pct_random - df.pct_top            # > 0: the top-100 sit below random (better)
     below_share, below_sign_p = sign_test(gap)
     gap_wilcoxon_p = wilcoxon(gap).pvalue
+    # Are the top-100 worse conditioned than the median candidate? Tests on the log of the ratio (0 = as conditioned)
+    c1, c3 = np.percentile(df.cond_ratio, [25, 75])
+    cond_above_share, cond_sign_p = sign_test(np.log(df.cond_ratio))
+    cond_wilcoxon_p = wilcoxon(np.log(df.cond_ratio)).pvalue
     print(f"\nSpearman across windows: median {med.spearman:+.3f} [{q1:+.3f}, {q3:+.3f}]; "
           f"positive in {100 * pos_share:.0f}% of windows, sign test p = {pos_p:.4f}")
     print(f"top-100 percentile below random in {100 * below_share:.0f}% of windows "
           f"(sign test p = {below_sign_p:.4f}); Wilcoxon on random - top, "
           f"median {gap.median():+.1f} points: p = {gap_wilcoxon_p:.4f}")
+    print(f"condition number of the top-100 / median candidate: median {med.cond_ratio:.3f} [{c1:.3f}, {c3:.3f}], above 1 in "
+          f"{100 * cond_above_share:.0f}% of windows (sign test p = {cond_sign_p:.3g}; Wilcoxon on the log p = {cond_wilcoxon_p:.3g})")
 
     # LaTeX macros for the manuscript (medians across windows, tests, design parameters)
     (Numbers()
@@ -108,6 +114,11 @@ def main():
      .set("premise_pct_top", med.pct_top, 0)
      .set("premise_pct_random", med.pct_random, 0)
      .set("premise_cond_ratio", med.cond_ratio, 1)
+     .set("premise_cond_ratio_low_quartile", c1, 1)
+     .set("premise_cond_ratio_high_quartile", c3, 1)
+     .set("premise_cond_ratio_above_one", 100 * cond_above_share, 0)
+     .set("premise_cond_ratio_sign_p", p_value(cond_sign_p))
+     .set("premise_cond_ratio_wilcoxon_p", p_value(cond_wilcoxon_p))
      .set("premise_windows", cfg.N_WINDOWS, 0)
      .set("premise_subsets", len(subsets), 0)
      .set("premise_best_by_chance", expected_best_by_chance(len(subsets)), 1)

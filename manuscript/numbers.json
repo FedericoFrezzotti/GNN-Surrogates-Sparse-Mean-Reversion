@@ -7,7 +7,7 @@
   "PremiseSpearman": "0.031",
   "PremisePctTop": "45",
   "PremisePctRandom": "51",
-  "PremiseCondRatio": "0.9",
+  "PremiseCondRatio": "1.9",
   "PremiseWindows": "40",
   "PremiseSubsets": "142{,}506",
   "PremiseBestByChance": "4.9",
@@ -7023,5 +7023,10 @@
   "LeakcheckFeaturesIdentical": "9",
   "LeakcheckLabelsDiffer": "9",
   "LeakcheckLeaksFound": "9",
-  "LeakcheckPassed": "yes"
+  "LeakcheckPassed": "yes",
+  "PremiseCondRatioLowQuartile": "1.5",
+  "PremiseCondRatioHighQuartile": "2.7",
+  "PremiseCondRatioAboveOne": "95",
+  "PremiseCondRatioSignP": "\\ensuremath{<}0.001",
+  "PremiseCondRatioWilcoxonP": "\\ensuremath{<}0.001"
 }
