@@ -159,7 +159,9 @@ print(f"Python {platform.python_version()} ({platform.system()} {platform.releas
 print("  ".join(f"{p} {ver(p)}" for p in pkgs))
 print(f"commit {git('rev-parse', '--short', 'HEAD')} ({git('log', '-1', '--format=%cd', '--date=iso')}): {git('log', '-1', '--format=%s')}")
 # the tree the notebook was built from: clean if nothing but the notebook's own outputs differs from the commit above
-dirty = [l for l in git("status", "--porcelain").splitlines() if not l[3:].strip('"').startswith("notebooks/thesis_notebook.")]
-print(f"working tree clean: {'yes' if not dirty else 'no'}" + ("" if not dirty else f" ({len(dirty)} paths: {', '.join(l[3:] for l in dirty[:5])})"))
+# (git() strips the output, so the path is taken after the status code, not at a fixed column)
+paths = [l.split(maxsplit=1)[1].strip('"') for l in git("status", "--porcelain").splitlines() if l.strip()]
+dirty = [q for q in paths if not q.startswith("notebooks/thesis_notebook.")]
+print(f"working tree clean: {'yes' if not dirty else 'no'}" + ("" if not dirty else f" ({len(dirty)} paths: {', '.join(dirty[:5])})"))
 print(f"run time of the whole notebook: {(time.perf_counter() - T0) / 60:.1f} minutes")
 ''')
