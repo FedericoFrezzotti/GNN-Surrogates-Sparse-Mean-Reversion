@@ -69,7 +69,7 @@ md("""
 Every number written in the text of this notebook was inserted from `manuscript/numbers.json` (a macro), from `config.py` (a
 parameter), from a constant of a script or from a value of a results CSV, when the notebook was built (`notebooks/build/`). A few
 are printed with a layout that does not change the value (a thousands separator, a share as a percentage, the first element of a
-tuple); the name then ends with it, e.g. `@thousands`. The cell below lists them all, as printed, and compares each with its source
+tuple, a rounding); the name then ends with it, e.g. `@thousands`. The cell below lists them all, as printed, and compares each with its source
 now, with the same layout. A random sample of the macros is shown; any mismatch is listed in full.
 """)
 code('''
@@ -80,7 +80,7 @@ import ast
 
 
 def layout(val, mods):
-    """The same layouts as notebooks/build/build.py: first element of a tuple, thousands separator, percentage."""
+    """The same layouts as notebooks/build/build.py: first element of a tuple, thousands separator, percentage, rounding."""
     for m in mods:
         if m == "first":
             val = str(ast.literal_eval(val)[0])
@@ -88,6 +88,8 @@ def layout(val, mods):
             val = f"{int(float(val.replace(',', ''))):,}"
         elif m == "pct":
             val = f"{100 * float(val):g}"
+        elif m in ("r1", "r2", "r3"):
+            val = f"{float(val):.{m[1]}f}"
     return val
 
 
@@ -136,7 +138,8 @@ md("""
 """)
 code('''
 rows = []
-for f in [*sorted((ROOT / "experiments").glob("exp*.py")), *sorted((ROOT / "experiments").glob("posthoc_*.py"))]:
+for f in [*sorted((ROOT / "experiments").glob("exp*.py")), *sorted((ROOT / "experiments").glob("posthoc_*.py")),
+          *sorted((ROOT / "experiments").glob("check_*.py"))]:
     exp = f.stem.split("_")[0]
     src = f.read_text(encoding="utf-8")
     # exp41_qis.py is a library of exp41: its results are listed under exp41_covnet.py

@@ -230,7 +230,7 @@ classical pre-selection (the best companion, [[SearchpreselRuleSpreadOneClassica
 ([[SearchpreselRuleNuFourDiff]], p = [[SearchpreselRuleNuFourP]]). The advantage over the search methods comes from pre-selecting,
 not from learning: the correlation rule alone, which costs [[SearchpreselSecondsSpreadOneCorr]] s a run, has a regret of
 [[SearchpreselSpreadOneCorrRegret]] on the spread at the smallest budget against [[SearchpreselSpreadOneLearnedlgbmRegret]] for L1
-(difference [[SearchpreselSingleSpreadOneCorrDiff]], p = [[SearchpreselSingleSpreadOneCorrP]]), and it beats every search method
+(median of the window-by-window differences [[SearchpreselSingleSpreadOneCorrDiff]], p = [[SearchpreselSingleSpreadOneCorrP]]), and it beats every search method
 without pre-selection, each with Holm p <= 0.05 (against the LightGBM filter, the best on validation,
 [[SearchpreselCorrvsSpreadOneLgbmDiff]], p [[SearchpreselCorrvsSpreadOneLgbmP]]; against the GraphSAGE filter, the best on the test
 windows, [[SearchpreselCorrvsSpreadOneSageDiff]], p [[SearchpreselCorrvsSpreadOneSageP]]). What does not work as a pre-selection is a poor ordering: Ledoit-Wolf
@@ -365,7 +365,8 @@ md("""
 **Comment.** The rule is not met (rule: [[SparsegmvRule]]). The best classical chosen on validation at
 [[mod:exp40_sparse_gmv.B_RULE]] s is SA from the greedy on the whole universe ([[SparsegmvBestClassicalTenOne]]), with regret
 [[SparsegmvTenOneSagreedyRegret]] against [[SparsegmvTenOneLgbmRegret]] for L1 and [[SparsegmvTenOneSageRegret]] for L2: the
-classical method is better (L1 minus it [[SparsegmvCellTenOneLgbmDiff]], Holm p = [[SparsegmvCellTenOneLgbmP]]; L2
+classical method is better (median of the window-by-window differences, L1 minus it [[SparsegmvCellTenOneLgbmDiff]], Holm p =
+[[SparsegmvCellTenOneLgbmP]]; L2
 [[SparsegmvCellTenOneSageDiff]], p = [[SparsegmvCellTenOneSageP]]), and the gap stays at the largest budget (L1
 [[SparsegmvCellTenThreeLgbmDiff]], p = [[SparsegmvCellTenThreeLgbmP]]). At the smallest budgets the learned pre-selections are level with the classical ones, and they beat the weak orderings by
 far: truncation stays at [[SparsegmvTenOneTruncRegret]], the low-volatility pre-selection at [[SparsegmvTenOneLowvolRegret]], the

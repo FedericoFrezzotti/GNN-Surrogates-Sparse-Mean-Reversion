@@ -29,7 +29,8 @@ and committed alone before any computation on the real data.
 code('''
 # Dependencies between scripts, read from the code: experiments/expNN.py loading another script with _load("...")
 rows = []
-for f in [*sorted((ROOT / "experiments").glob("exp*.py")), *sorted((ROOT / "experiments").glob("posthoc_*.py"))]:
+for f in [*sorted((ROOT / "experiments").glob("exp*.py")), *sorted((ROOT / "experiments").glob("posthoc_*.py")),
+          *sorted((ROOT / "experiments").glob("check_*.py"))]:
     src = f.read_text(encoding="utf-8")
     deps = sorted(set(re.findall(r'_load\\("(exp[0-9a-z_]+)"\\)', src)))
     rows.append({"script": f.name, "lines": len(src.splitlines()),

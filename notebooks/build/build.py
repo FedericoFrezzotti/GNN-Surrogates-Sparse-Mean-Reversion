@@ -63,7 +63,8 @@ def csv_value(spec):
 
 def layout(val, mods):
     """The layout of a cited value in the text, never its content: "first" (first element of a tuple), "thousands"
-    (a thousands separator), "pct" (a share as a percentage). The notebook's appendix C applies the same."""
+    (a thousands separator), "pct" (a share as a percentage), "r1"-"r3" (rounded to 1-3 decimals). The notebook's
+    appendix C applies the same."""
     import ast
     for m in mods:
         if m == "first":
@@ -72,6 +73,8 @@ def layout(val, mods):
             val = f"{int(float(val.replace(',', ''))):,}"
         elif m == "pct":
             val = f"{100 * float(val):g}"
+        elif m in ("r1", "r2", "r3"):
+            val = f"{float(val):.{m[1]}f}"
         else:
             raise ValueError(f"unknown layout {m}")
     return val

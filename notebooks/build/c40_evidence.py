@@ -29,22 +29,27 @@ and the selected basket does not earn more than a random one after costs and one
 
 **2. Learned against the classical reference model in statistical arbitrage (exp33-exp34 and A1).** With the literature's
 execution (weights decided at $t-1$ for the return of $t$, no costs, [[ReplStart]] to [[ReplEnd]]) the CNN+Transformer beats the OU
-model and the best simple rule: gross Sharpe [[ReplCnnPaperSharpe]] against [[ReplOuPaperSharpe]] for OU (Ledoit-Wolf difference
-[[PosthocAoneReplPaperGrossMeanDiff]], p [[PosthocAoneReplPaperGrossMeanP]]) and [[ReplRevtwentyPaperSharpe]] for the 20-day
-reversal ([[ReplLwRulePaperMeanDiff]], p [[ReplLwRulePaperMeanP]]). With one more day of delay its Sharpe falls to
-[[ReplCnnDelaySharpe]]; the advantage over the 20-day reversal is not significant ([[ReplLwRuleDelayMeanDiff]], p =
-[[ReplLwRuleDelayMeanP]]), and neither is the advantage over OU after Holm ([[PosthocAoneReplDelayGrossMeanDiff]], Holm p =
+model and the best simple rule. The mean of the three seeds' gross Sharpe ratios is [[ReplCnnPaperSharpe]] against
+[[ReplOuPaperSharpe]] for OU ([[ReplROneDiff]], exp33's preregistered R1); the seed-averaged portfolio, [[PosthocAoneReplPaperGrossMeanSharpe]],
+is ahead of OU by [[PosthocAoneReplPaperGrossMeanDiff]] (Ledoit-Wolf p [[PosthocAoneReplPaperGrossMeanP]]) and of the 20-day
+reversal, [[ReplRevtwentyPaperSharpe]], by [[ReplLwRulePaperMeanDiff]] (p [[ReplLwRulePaperMeanP]]). With one more day of delay the
+seeds' mean Sharpe falls to [[ReplCnnDelaySharpe]], and the seed-averaged portfolio, [[PosthocAoneReplDelayGrossMeanSharpe]], is no
+longer significantly ahead: of the 20-day reversal, [[ReplRevtwentyDelaySharpe]], by [[ReplLwRuleDelayMeanDiff]] (p =
+[[ReplLwRuleDelayMeanP]]), of OU, [[PosthocAoneReplDelayGrossMeanOu]], by [[PosthocAoneReplDelayGrossMeanDiff]] (Holm p =
 [[PosthocAoneReplDelayGrossMeanPholm]], post hoc A1). On [[CostTestStart]] to [[CostTestEnd]], trained with costs in the objective,
-the network stays positive net of [[cfg:COST_RULE_BP]] bp per side ([[CostCnnwithPaperTwo]]) and is ahead of OU, which loses money
+the network stays positive net of [[cfg:COST_RULE_BP]] bp per side (the seeds' mean Sharpe, the statistic of exp34's rule,
+[[CostCnnwithPaperTwo]]). Its seed-averaged portfolio, [[PosthocAoneCostPaperNetMeanSharpe]] net, is ahead of OU, which loses money
 there ([[PosthocAoneCostPaperNetMeanOu]]), by [[PosthocAoneCostPaperNetMeanDiff]], not significantly after Holm (p =
-[[PosthocAoneCostPaperNetMeanPholm]], A1). It cannot be told apart from the 20-day reversal (difference [[CostLwMeanDiff]], p =
-[[CostLwMeanP]]), and with the paper's cost of the short side its net falls to [[CostCnnwithPaperTwoshort]].
+[[PosthocAoneCostPaperNetMeanPholm]], A1), and it cannot be told apart from the 20-day reversal, [[CostRevtwentyPaperTwo]]
+(difference [[CostLwMeanDiff]], p = [[CostLwMeanP]]); with the paper's cost of the short side the seeds' mean net Sharpe falls to
+[[CostCnnwithPaperTwoshort]].
 
 **3. Surrogate-guided search (exp30, exp38-exp40 and A2).** At the same budget of exact evaluations a learned filter reaches the
 best known spread with fewer evaluations than the classical search: GraphSAGE needs [[SearchSpreadSageHitEvals]], against
 [[SearchSpreadWarmHitEvals@thousands]] for the best classical method on the test windows, and it gets there before the classical
 competitor chosen on validation in [[SearchSoneSpreadSageFaster]] windows against [[SearchSoneSpreadSageSlower]] (Holm p =
-[[SearchSoneSpreadSageP]]); S1 fails only on the threshold of half the evaluations (ratio [[SearchSoneSpreadSageRatio]]). The
+[[SearchSoneSpreadSageP]]); S1 fails only on the threshold of half the evaluations (ratio [[SearchSoneSpreadSageRatio]] to that competitor's
+[[SearchSpreadAnalyticHitEvals]], censored). The
 preregistered S2 holds: on the spread, at [[mod:exp38_guided_search.BUDGETS@first@thousands]] evaluations, the GraphSAGE filter has
 a lower regret than the LightGBM filter (median difference [[SearchStwoSpreadDiff]], lower in
 [[csv:exp38_guided_search|part=s2,obj=spread|sage_better]] windows against [[csv:exp38_guided_search|part=s2,obj=spread|lgbm_better]],
@@ -59,15 +64,18 @@ filter), because one exact evaluation costs microseconds (exp38). The learned pr
 minimum-variance portfolio, the greedy in [[PosthocAtwoGreedyLearnedAhead]] of its
 [[csv:posthoc_2026-10-26_a2|classical=C4|#count]] comparisons, while it is never better than the
 classical Ledoit-Wolf pre-selection ([[PosthocAtwoLwLearnedAhead]] comparisons ahead, A2). The rule "the most correlated assets"
-ties with it (learned minus correlation [[SearchpreselSingleSpreadOneCorrDiff]], p = [[SearchpreselSingleSpreadOneCorrP]],
-exp38c), and simulated annealing on the whole universe beats it at the same time (learned minus SA from the greedy at
-[[mod:exp40_sparse_gmv.B_RULE]] s: +[[SparsegmvCellTenOneLgbmDiff]] in regret, Holm p = [[SparsegmvCellTenOneLgbmP]], exp40). With an expensive objective the best filter is the
+ties with it (regret [[SearchpreselSpreadOneLearnedlgbmRegret]] against [[SearchpreselSpreadOneCorrRegret]]; median of the window-by-window
+differences [[SearchpreselSingleSpreadOneCorrDiff]], p = [[SearchpreselSingleSpreadOneCorrP]],
+exp38c), and simulated annealing on the whole universe beats it at the same time (at [[mod:exp40_sparse_gmv.B_RULE]] s regret
+[[SparsegmvTenOneLgbmRegret]] against [[SparsegmvTenOneSagreedyRegret]] for SA from the greedy; median of the window-by-window
+differences +[[SparsegmvCellTenOneLgbmDiff]], Holm p = [[SparsegmvCellTenOneLgbmP]], exp40). With an expensive objective the best
+filter is the
 plain $\\nu$ ([[RobustPzeroSmallHits]] windows hit against [[RobustLoneSmallHits]] and [[RobustLtwoSmallHits]] for the learned
 scores, exp39), and imitating the search passes none of exp30's stopping rules.
 
 **4. Learning risk instead of mean reversion (exp41).** The run stops in validation: the simplified network of Bongiorno,
-Manolakis and Mantegna has a long-only minimum-variance volatility of [[CovnetValLongonlyNetVol]]% against
-[[CovnetValLongonlyLwVol]]% for Ledoit-Wolf (a relative gain of [[CovnetStopGain]]%, where at least
+Manolakis and Mantegna has a long-only minimum-variance volatility of [[csv:exp41_val|est=L,cfg=steps4000,portfolio=P1|vol@pct@r3]]% against
+[[csv:exp41_val|est=C1,cfg=W250,portfolio=P1|vol@pct@r3]]% for Ledoit-Wolf (a relative gain of [[CovnetStopGain]]%, where at least
 [[mod:exp41_covnet.STOP_GAIN@pct]]% was required), and it does not beat Ledoit-Wolf; the test years were not touched.
 It learned an eigenvalue profile close to the Average Oracle's and trades less, but its lag weights
 stayed near their initialisation (exponent [[CovnetLagExponent]]) and it is far smaller and more briefly trained than the paper's.

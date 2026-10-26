@@ -13,12 +13,17 @@ frozen rule). The main metric is the Spearman correlation inside a query between
 **Design.** Queries: the [[WfUniverses]] S&P 500 universes of exp04 and the Euro Stoxx sector sheets, [[WfSteps]] steps each.
 Candidates: every support where a universe has at most [[cfg:DATASET_MAX_ALL]], otherwise [[cfg:DATASET_RANDOM]] random
 supports plus the [[cfg:DATASET_TOP]] best by $\\nu$. Features from the estimation window only (`src/features.py`): basket
-statistics, graph aggregates over the support, the previous step's $\\nu$ and realised persistence; a leakage check
-changes the prices after the decision date and verifies that no feature moves. Labels: $\\hat\\varphi^2$, half-life,
+statistics, graph aggregates over the support, the previous step's $\\nu$ and realised persistence. Non-anticipation is checked on
+the pipeline itself (`experiments/check_leakage_exp08.py`): on [[LeakcheckSteps]] steps exp08's construction runs on the true prices
+and on prices whose days from the decision date on are replaced by an unrelated path; the candidates are the same in
+[[LeakcheckCandidatesSame]], all [[LeakcheckFeatures]] features identical in [[LeakcheckFeaturesIdentical]] and the labels different in
+[[LeakcheckLabelsDiffer]], and the positive control, a deliberate one-day leak, is found in [[LeakcheckLeaksFound]]. Labels: $\\hat\\varphi^2$, half-life,
 net return and Sharpe over the next [[TOut]] days.
 """)
 code('''
 show_code("exp08_dataset", ["features.candidate_features", "features.no_leakage", "univariate"])
+show_code("check_leakage_exp08", ["check_step", "main"])
+print((cfg.RESULTS / "check_leakage_exp08_log.txt").read_text(encoding="utf-8"))
 ''')
 code('''
 ds = parquet("exp08_dataset", columns=["family", "origin"])
@@ -39,6 +44,9 @@ md("""
 single feature for $\\hat\\varphi^2$ on the S&P 500 is [[DatasetBestPhiSpxName]] with a median Spearman of
 [[DatasetBestPhiSpxSpearman]], in the sectors [[DatasetBestPhiSectorName]] with [[DatasetBestPhiSectorSpearman]]; in-sample $\\nu$
 itself gives [[DatasetNuPhiSpx]] and [[DatasetNuPhiSector]]. exp09 shows that even these small values need a fair null.
+
+*Correction (26 October):* the check run inside exp08 compared two identical inputs and could not detect a leak; the
+pipeline-level check, with a positive control, replaces it. No number changes.
 """)
 
 section("exp09")

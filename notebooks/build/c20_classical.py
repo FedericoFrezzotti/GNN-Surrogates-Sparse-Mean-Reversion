@@ -56,6 +56,15 @@ p = [[PremiseSpearmanSignP]]). The best supports by $\\nu$ end at percentile [[P
 persistence, random supports at percentile [[PremisePctRandom]] (Wilcoxon p = [[PremiseTopBelowRandomWilcoxonP]]). In-sample
 $\\nu$ says nothing about the persistence that follows. What this does not show: $\\hat\\varphi^2$ is univariate; exp04
 checks two labels built from the VAR itself, and exp20 other cardinalities and correlated universes.
+
+The [[mod:exp01_premise.N_TOP]] best supports by $\\nu$ have $\\Gamma_0$ blocks [[PremiseCondRatio]] times worse conditioned than the
+median candidate (median over the windows of the ratio of the median condition numbers, quartiles [[PremiseCondRatioLowQuartile]] to
+[[PremiseCondRatioHighQuartile]]; above 1 in [[PremiseCondRatioAboveOne]]% of the windows, sign test p = [[PremiseCondRatioSignP]],
+Wilcoxon on the log of the ratio p = [[PremiseCondRatioWilcoxonP]]): $\\nu$ favours nearly collinear assets, consistent with the
+hypothesis that it selects estimation noise.
+
+*Correction (26 October):* the ratio was computed on the first window's $\\Gamma_0$ for every window; it now uses each window's
+own. No other number of exp01 changes.
 """)
 
 section("exp03")

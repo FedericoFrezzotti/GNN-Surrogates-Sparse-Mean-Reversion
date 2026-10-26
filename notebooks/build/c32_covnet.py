@@ -67,7 +67,7 @@ for f in ("exp41_repro_md5_first.txt", "exp41_repro_md5.txt"):
 ''')
 md("""
 **Comment.** The run stops in validation (stop: [[CovnetStop]]). On P1 the network has a realised volatility of
-[[CovnetValLongonlyNetVol]]% against [[CovnetValLongonlyLwVol]]% for Ledoit-Wolf, the best classical chosen on validation
+[[csv:exp41_val|est=L,cfg=steps4000,portfolio=P1|vol@pct@r3]]% against [[csv:exp41_val|est=C1,cfg=W250,portfolio=P1|vol@pct@r3]]% for Ledoit-Wolf, the best classical chosen on validation
 ([[CovnetBestLongonly]]): a relative gain of [[CovnetStopGain]]% (the network is above), where the rule required a gain of at least
 [[mod:exp41_covnet.STOP_GAIN@pct]]%. So, as preregistered,
 there is no final training and no test, and R1 and R2 are not evaluated. The network is also behind the best classical on the other

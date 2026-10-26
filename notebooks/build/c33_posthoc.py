@@ -48,15 +48,18 @@ display(table(cnt, index=True, caption="A2: outcomes by classical method (both m
 ''')
 md("""
 **Comment, A1.** No comparison is significant after Holm: the network is ahead of OU in [[PosthocAoneNetworkAhead]] and behind in
-[[PosthocAoneOuAhead]] of the [[PosthocAoneComparisons]]. On exp34's years the network with costs has a net Sharpe of
-[[PosthocAoneCostPaperNetMeanSharpe]] (mean of the seeds' returns, timing a) against [[PosthocAoneCostPaperNetMeanOu]] for OU, which
-loses money there: a difference of [[PosthocAoneCostPaperNetMeanDiff]], unadjusted p = [[PosthocAoneCostPaperNetMeanP]], Holm p =
-[[PosthocAoneCostPaperNetMeanPholm]]; with one day of delay [[PosthocAoneCostDelayNetMeanDiff]] (Holm p =
-[[PosthocAoneCostDelayNetMeanPholm]]); gross, [[PosthocAoneCostPaperGrossMeanDiff]] (Holm p = [[PosthocAoneCostPaperGrossMeanPholm]]).
-The differences are about two standard errors of a Sharpe ratio over these years, too few once the family is corrected. On exp33's
-years with one day of delay the CNN is ahead of OU by [[PosthocAoneReplDelayGrossMeanDiff]] (Holm p =
-[[PosthocAoneReplDelayGrossMeanPholm]]), against [[PosthocAoneReplPaperGrossMeanDiff]] (p = [[PosthocAoneReplPaperGrossMeanP]]) in the
-paper's timing, the reference.
+[[PosthocAoneOuAhead]] of the [[PosthocAoneComparisons]]. The levels below are those of the seed-averaged portfolio (section 3.4).
+On exp34's years the network with costs has a net Sharpe of [[PosthocAoneCostPaperNetMeanSharpe]] (timing a) against
+[[PosthocAoneCostPaperNetMeanOu]] for OU, which loses money there: a difference of [[PosthocAoneCostPaperNetMeanDiff]], unadjusted
+p = [[PosthocAoneCostPaperNetMeanP]], Holm p = [[PosthocAoneCostPaperNetMeanPholm]]; with one day of delay
+[[PosthocAoneCostDelayNetMeanSharpe]] against [[PosthocAoneCostDelayNetMeanOu]], [[PosthocAoneCostDelayNetMeanDiff]] (Holm p =
+[[PosthocAoneCostDelayNetMeanPholm]]); gross, [[PosthocAoneCostPaperGrossMeanSharpe]] against [[PosthocAoneCostPaperGrossMeanOu]],
+[[PosthocAoneCostPaperGrossMeanDiff]] (Holm p = [[PosthocAoneCostPaperGrossMeanPholm]]). The differences are about two standard
+errors of a Sharpe ratio over these years, too few once the family is corrected. On exp33's years with one day of delay the CNN is
+ahead of OU, [[PosthocAoneReplDelayGrossMeanSharpe]] against [[PosthocAoneReplDelayGrossMeanOu]], by
+[[PosthocAoneReplDelayGrossMeanDiff]] (Holm p = [[PosthocAoneReplDelayGrossMeanPholm]]); in the paper's timing, the reference,
+[[PosthocAoneReplPaperGrossMeanSharpe]] against [[PosthocAoneReplPaperGrossMeanOu]], by [[PosthocAoneReplPaperGrossMeanDiff]] (p =
+[[PosthocAoneReplPaperGrossMeanP]]).
 **Comment, A2.** The learned pre-selection is ahead in [[PosthocAtwoLearnedAhead]] of the [[PosthocAtwoComparisons]] comparisons and
 behind in [[PosthocAtwoClassicalAhead]]. It beats the weak orderings everywhere (truncation: [[PosthocAtwoTruncLearnedAhead]]
 comparisons ahead, median differences [[PosthocAtwoTruncDiffMin]] to [[PosthocAtwoTruncDiffMax]]; low volatility:

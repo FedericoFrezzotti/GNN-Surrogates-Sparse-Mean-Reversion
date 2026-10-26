@@ -126,9 +126,10 @@ md("""
 **Comment.** Every strategy is negative after costs: at [[cfg:RESID_COST_MAIN]] bp the learned ranker has a net Sharpe of
 [[ResidLtrFiveSharpe]], OU [[ResidOuFiveSharpe]], reversal over 5 days [[ResidRevfiveFiveSharpe]] and over 20 days
 [[ResidRevtwentyFiveSharpe]]. Gross, the ranker reaches [[ResidLtrGrossSharpe]], like OU ([[ResidOuGrossSharpe]]) and reversal-20
-([[ResidRevtwentyGrossSharpe]]). It beats OU and reversal-5 significantly (Ledoit-Wolf difference [[ResidLtrVsOuDiff]] against OU,
-p [[ResidLtrVsOuP]]), but only because those trade more ([[ResidOuTurnover]] against [[ResidLtrTurnover]] a day); against
-reversal-20 the difference is [[ResidLtrVsRevtwentyDiff]]. Stopping rule: [[ResidStop]]; the pilot did not justify a
+([[ResidRevtwentyGrossSharpe]]). Net of [[cfg:RESID_COST_MAIN]] bp it beats OU and reversal-5 significantly (against OU,
+[[ResidLtrFiveSharpe]] against [[ResidOuFiveSharpe]]: Ledoit-Wolf difference [[ResidLtrVsOuDiff]], p [[ResidLtrVsOuP]]), but only
+because those trade more ([[ResidOuTurnover]] against [[ResidLtrTurnover]] a day); against reversal-20, [[ResidRevtwentyFiveSharpe]],
+the difference is [[ResidLtrVsRevtwentyDiff]]. Stopping rule: [[ResidStop]]; the pilot did not justify a
 learned ranker as the second part.
 """)
 
@@ -176,6 +177,15 @@ return: Sharpe [[ReplCnnDelaySharpe]], below the bar of R2 (R2: [[ReplRTwo]]); O
 turns over [[ReplCnnTurnover]] of the book a day, so its break-even cost is [[ReplCnnPaperBreakeven]] bp per side in timing (a) and
 [[ReplCnnDelayBreakeven]] in timing (b). Stage 2 (the later years) was conditional on R2 and was not run; exp34 is a different, new
 experiment.
+
+**Two averages of the three seeds.** Every difference of Sharpe ratios in this notebook is quoted with the levels of the same
+average. The preregistered rules (exp33's R1 and R2, exp34's rule) use the mean of the three seeds' Sharpe ratios: in timing (a)
+[[ReplCnnPaperSharpe]], against [[ReplOuPaperSharpe]] for OU, the difference [[ReplROneDiff]] of R1. The Ledoit-Wolf tests (exp33b,
+exp34, post hoc A1) need one series of daily returns, and use the seed-averaged portfolio: the three seeds side by side with a third
+of the capital each, whose daily return is the mean of the three (gross, the same as averaging their weights; net of costs, each
+seed pays its own trades). Its Sharpe ratio is higher than the mean of the seeds' ([[PosthocAoneReplPaperGrossMeanSharpe]] in timing
+(a), against the same [[ReplOuPaperSharpe]] for OU: [[PosthocAoneReplPaperGrossMeanDiff]]), because averaging the seeds diversifies
+their errors.
 """)
 
 section("exp33b")
@@ -215,8 +225,10 @@ display(table(co, "{:+.2f}", caption="Correlation of the daily P&L"))
 ''')
 md("""
 **Comment.** A one-line rule, reversal over 20 days, has a Sharpe of [[ReplRevtwentyPaperSharpe]] in timing (a) and
-[[ReplRevtwentyDelaySharpe]] in timing (b). The CNN beats it clearly in timing (a) (Ledoit-Wolf difference
-[[ReplLwRulePaperMeanDiff]], p [[ReplLwRulePaperMeanP]]) but not in timing (b) ([[ReplLwRuleDelayMeanDiff]],
+[[ReplRevtwentyDelaySharpe]] in timing (b). The seed-averaged CNN portfolio beats it clearly in timing (a)
+([[csv:exp33b_lw|timing=paper,cnn=mean|sharpe_cnn@r2]] against [[ReplRevtwentyPaperSharpe]]: Ledoit-Wolf difference
+[[ReplLwRulePaperMeanDiff]], p [[ReplLwRulePaperMeanP]]) but not in timing (b)
+([[csv:exp33b_lw|timing=delay,cnn=mean|sharpe_cnn@r2]] against [[ReplRevtwentyDelaySharpe]]: [[ReplLwRuleDelayMeanDiff]],
 p = [[ReplLwRuleDelayMeanP]]). With costs the advantage vanishes: at [[cfg:COST_RULE_BP]] bp per side the CNN's net Sharpe in timing (a) is about
 [[ReplCostCnnPaperTwoApprox]]. The networks' daily P&L correlates with OU only at
 [[ReplCorrCnnOu]].
@@ -262,9 +274,12 @@ cumulative({names[k]: g.set_index("date").net for k, g in d.groupby("config") if
            f"exp34: net of {cfg.COST_RULE_BP:g} bp per side, timing (a); networks: mean over seeds")
 ''')
 md("""
-**Comment.** The rule is not met (success: [[CostSuccess]]). The CNN with costs has a net Sharpe of [[CostCnnwithPaperTwo]] at [[cfg:COST_RULE_BP]] bp in
-timing (a), just below the bar, against [[CostRevtwentyPaperTwo]] for the best banded rule (reversal), short of the required margin;
-the Ledoit-Wolf difference with the mean of the seeds is [[CostLwMeanDiff]] (p = [[CostLwMeanP]]). Training with costs works as
+**Comment.** The rule is not met (success: [[CostSuccess]]). The CNN with costs has a net Sharpe of [[CostCnnwithPaperTwo]] at
+[[cfg:COST_RULE_BP]] bp in timing (a) (the mean of the seeds' Sharpe ratios, the rule's statistic), just below the bar, against
+[[CostRevtwentyPaperTwo]] for the best banded rule (reversal): a difference of
+[[csv:exp34_rules|part=rule,item=cnncost_minus_rev20_ge_0.3|value@r2]], short of the required [[cfg:COST_MARGIN]]. The seed-averaged
+portfolio has a net Sharpe of [[PosthocAoneCostPaperNetMeanSharpe]] against the same [[CostRevtwentyPaperTwo]]: Ledoit-Wolf
+difference [[CostLwMeanDiff]] (p = [[CostLwMeanP]]). Training with costs works as
 intended on turnover ([[CostCnnwithTurnover]] a day against [[CostCnnwithoutTurnover]] without costs), and the gross did not fall
 (the preregistered "gross cut" is [[CostGrossCut]]%); without costs the CNN has a gross Sharpe of [[CostCnnwithoutPaperZero]] and a
 net of [[CostCnnwithoutPaperTwo]] at [[cfg:COST_RULE_BP]] bp. With the paper's short cost the net falls to [[CostCnnwithPaperTwoshort]].
@@ -374,7 +389,8 @@ cumulative({VARIANT[v]: d[d.variant == v].set_index("date").net for v in ("base"
 ''')
 md("""
 **Comment.** In Europe D is [[PairseuD]] (standard error [[PairseuDSe]], 95% interval [[PairseuDLow]] to [[PairseuDHigh]],
-p = [[PairseuDP]]) against the best simple filter ([[PairseuDBest]]). Recomputed on the US with the volatility filter added, D
+p = [[PairseuDP]]) against the best simple filter ([[PairseuDBest]]): variant 5 nets [[PairseuLearnedNextTwo]], the simple filter
+[[PairseuCointNextTwo]]. Recomputed on the US with the volatility filter added, D
 shrinks to [[PairseuDus]] (best simple filter: [[PairseuDusBest]]); combined, [[PairseuCombined]] (standard error
 [[PairseuCombinedSe]], p = [[PairseuCombinedP]]). The surprise is in the US: the one-line volatility filter reaches
 [[PairseuUsVolatility]] against [[PairsmlLearnedNextTwo]] for the learned filter, so exp35's edge was mostly volatility timing; in
