@@ -1,0 +1,37 @@
+exp38d, tag trial: steps 17-18, 1 seeds, 2 draws per null, B = 1000; GraphSAGE k = {'nu': 10, 'spread': 30}, configurations: filter_sage nu m4_phi0.01, filter_sage spread m16_phi0.1, filter_lgbm nu m64_phi0.01, filter_lgbm spread m4_phi0.4
+  nu: true graphs, 2 draws of each null on 2 windows, 0.5 min
+  spread: true graphs, 2 draws of each null on 2 windows, 0.5 min
+  null A, nu: edges 2916 (true 2916; equal in 4/4), same degrees 4/4, overlap with the true graph 0.117 (expected for random graphs with these degrees 0.116), identical to the true graph 0/4
+  null B, nu: edges 2915 (true 2916; equal in 0/4), same degrees 0/4, overlap with the true graph 0.290 (expected for random graphs with these degrees 0.116), identical to the true graph 0/4
+  null A, spread: edges 8562 (true 8562; equal in 4/4), same degrees 4/4, overlap with the true graph 0.281 (expected for random graphs with these degrees 0.269), identical to the true graph 0/4
+  null B, spread: edges 8557 (true 8562; equal in 0/4), same degrees 0/4, overlap with the true graph 0.324 (expected for random graphs with these degrees 0.269), identical to the true graph 0/4
+    part 0, true graph: 1/8 tasks, 0.1 min
+    part 0, true graph: 2/8 tasks, 0.1 min
+    part 0, true graph: 3/8 tasks, 0.1 min
+    part 0, true graph: 4/8 tasks, 0.1 min
+    part 0, true graph: 5/8 tasks, 0.1 min
+    part 0, true graph: 6/8 tasks, 0.2 min
+    part 0, true graph: 7/8 tasks, 0.2 min
+    part 0, true graph: 8/8 tasks, 0.2 min
+    null A, nu: 1/4 tasks, 0.1 min
+    null A, nu: 2/4 tasks, 0.1 min
+    null A, nu: 3/4 tasks, 0.1 min
+    null A, nu: 4/4 tasks, 0.1 min
+    null A, spread: 1/4 tasks, 0.1 min
+    null A, spread: 2/4 tasks, 0.1 min
+    null A, spread: 3/4 tasks, 0.1 min
+    null A, spread: 4/4 tasks, 0.1 min
+    null B, nu: 1/4 tasks, 0.1 min
+    null B, nu: 2/4 tasks, 0.1 min
+    null B, nu: 3/4 tasks, 0.1 min
+    null B, nu: 4/4 tasks, 0.1 min
+    null B, spread: 1/4 tasks, 0.1 min
+    null B, spread: 2/4 tasks, 0.1 min
+    null B, spread: 3/4 tasks, 0.1 min
+    null B, spread: 4/4 tasks, 0.1 min
+  minutes: part 0 0.2; null a, nu 0.1; null a, spread 0.1; null b, nu 0.1; null b, spread 0.1; all 1.1
+
+estimate (wall, minutes): main 5.0 (part 0 0.6, nulls 4.4, R = 10); with the second run 6.2; plus the graphs and embeddings (trial: 0.5 min for 2 windows x 2 draws); rule: above 90 minutes, R = 5
+trial: 1.1 min
+total time: 1.1 min
+exit 0

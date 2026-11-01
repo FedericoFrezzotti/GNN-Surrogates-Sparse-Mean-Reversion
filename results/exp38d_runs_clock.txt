@@ -1,0 +1,6 @@
+preregistration committed 6e3aa41 at 2026-11-01 20:53:45
+run (main) started 2026-11-01 20:53:54
+run (main) ended 2026-11-01 21:03:13
+repro started 2026-11-01 21:03:22
+repro ended 2026-11-01 21:07:39
+report 2026-11-01 21:07:47

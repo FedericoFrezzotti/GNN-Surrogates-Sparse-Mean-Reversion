@@ -1,0 +1,61 @@
+exp38d, tag main: steps 22-41, 5 seeds, 10 draws per null, B = 1000; GraphSAGE k = {'nu': 10, 'spread': 30}, configurations: filter_sage nu m4_phi0.01, filter_sage spread m16_phi0.1, filter_lgbm nu m64_phi0.01, filter_lgbm spread m4_phi0.4
+  nu: true graphs, 10 draws of each null on 20 windows, 0.7 min
+  spread: true graphs, 10 draws of each null on 20 windows, 1.2 min
+  null A, nu: edges 2769 (true 2769; equal in 200/200), same degrees 200/200, overlap with the true graph 0.080 (expected for random graphs with these degrees 0.081), identical to the true graph 0/200
+  null B, nu: edges 2765 (true 2769; equal in 4/200), same degrees 0/200, overlap with the true graph 0.373 (expected for random graphs with these degrees 0.081), identical to the true graph 0/200
+  null A, spread: edges 8059 (true 8059; equal in 200/200), same degrees 200/200, overlap with the true graph 0.206 (expected for random graphs with these degrees 0.205), identical to the true graph 0/200
+  null B, spread: edges 8061 (true 8059; equal in 0/200), same degrees 0/200, overlap with the true graph 0.418 (expected for random graphs with these degrees 0.205), identical to the true graph 0/200
+    part 0, true graph: 8/80 tasks, 1.2 min
+    part 0, true graph: 16/80 tasks, 1.2 min
+    part 0, true graph: 24/80 tasks, 1.2 min
+    part 0, true graph: 32/80 tasks, 1.2 min
+    part 0, true graph: 40/80 tasks, 1.2 min
+    part 0, true graph: 48/80 tasks, 1.2 min
+    part 0, true graph: 56/80 tasks, 1.3 min
+    part 0, true graph: 64/80 tasks, 1.3 min
+    part 0, true graph: 72/80 tasks, 1.3 min
+    part 0, true graph: 80/80 tasks, 1.3 min
+  part 0: runs identical to exp38's (value, support, evaluations): 400/400
+    null A, nu: 20/200 tasks, 1.2 min
+    null A, nu: 40/200 tasks, 1.2 min
+    null A, nu: 60/200 tasks, 1.2 min
+    null A, nu: 80/200 tasks, 1.2 min
+    null A, nu: 100/200 tasks, 1.3 min
+    null A, nu: 120/200 tasks, 1.4 min
+    null A, nu: 140/200 tasks, 1.5 min
+    null A, nu: 160/200 tasks, 1.7 min
+    null A, nu: 180/200 tasks, 1.8 min
+    null A, nu: 200/200 tasks, 1.9 min
+    null A, spread: 20/200 tasks, 0.9 min
+    null A, spread: 40/200 tasks, 0.9 min
+    null A, spread: 60/200 tasks, 0.9 min
+    null A, spread: 80/200 tasks, 0.9 min
+    null A, spread: 100/200 tasks, 1.0 min
+    null A, spread: 120/200 tasks, 1.1 min
+    null A, spread: 140/200 tasks, 1.2 min
+    null A, spread: 160/200 tasks, 1.3 min
+    null A, spread: 180/200 tasks, 1.5 min
+    null A, spread: 200/200 tasks, 1.5 min
+    null B, nu: 20/200 tasks, 0.9 min
+    null B, nu: 40/200 tasks, 0.9 min
+    null B, nu: 60/200 tasks, 0.9 min
+    null B, nu: 80/200 tasks, 0.9 min
+    null B, nu: 100/200 tasks, 1.0 min
+    null B, nu: 120/200 tasks, 1.2 min
+    null B, nu: 140/200 tasks, 1.3 min
+    null B, nu: 160/200 tasks, 1.4 min
+    null B, nu: 180/200 tasks, 1.5 min
+    null B, nu: 200/200 tasks, 1.6 min
+    null B, spread: 20/200 tasks, 0.9 min
+    null B, spread: 40/200 tasks, 0.9 min
+    null B, spread: 60/200 tasks, 0.9 min
+    null B, spread: 80/200 tasks, 0.9 min
+    null B, spread: 100/200 tasks, 1.0 min
+    null B, spread: 120/200 tasks, 1.1 min
+    null B, spread: 140/200 tasks, 1.2 min
+    null B, spread: 160/200 tasks, 1.3 min
+    null B, spread: 180/200 tasks, 1.4 min
+    null B, spread: 200/200 tasks, 1.5 min
+  minutes: part 0 1.4; null a, nu 1.9; null a, spread 1.5; null b, nu 1.6; null b, spread 1.5; all 9.2
+total time: 9.2 min
+exit 0
