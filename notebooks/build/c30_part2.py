@@ -73,6 +73,11 @@ sp = x[x.part == "spearman"].groupby(["test", "objective"]).rho.agg(["median", l
 sp.columns = ["median Spearman (in-sample objective, out-of-sample measure)", "share of windows > 0"]
 display(table(sp, "{:.3f}", index=True))
 ''')
+points("""
+- No objective passes the stopping rule, so this line stopped.
+- On gmv the learned pre-selection keeps the best support in [[AmortAGmvLearnedRecallthirty]]% of the windows of test A.
+- At full scale it beats a short simulated annealing in only [[AmortBGmvLearnedBeatssanine]]% of the windows.
+""")
 md("""
 **Comment.** No objective passes the stopping rule, neither gmv nor the spread nor $\\nu$, so I stopped this line of work, as
 the rule required. On gmv the learned pre-selection keeps the best support in [[AmortAGmvLearnedRecallthirty]]% of the windows of
@@ -133,6 +138,12 @@ STRAT32 = {"ltr": "learning to rank", "ou": "OU s-score", "rev5": "reversal 5 da
 cumulative({STRAT32.get(k, k): g.set_index("date").net for k, g in d.groupby("strategy")},
            f"exp32: net of {cfg.RESID_COST_MAIN:g} bp per side")
 ''')
+points("""
+- After costs every strategy loses. Net Sharpe at [[cfg:RESID_COST_MAIN]] bp: ranker [[ResidLtrFiveSharpe]], OU
+  [[ResidOuFiveSharpe]].
+- Gross, the ranker is level with OU: [[ResidLtrGrossSharpe]] against [[ResidOuGrossSharpe]].
+- It beats OU net only because it trades less. The stopping rule fails.
+""")
 md("""
 **Comment.** Every strategy has a negative Sharpe ratio after costs. At [[cfg:RESID_COST_MAIN]] bp the learned ranker nets
 [[ResidLtrFiveSharpe]], OU [[ResidOuFiveSharpe]], and the reversal [[ResidRevfiveFiveSharpe]] over 5 days and
@@ -188,6 +199,12 @@ cumulative({f"{MODELS33[m]}, timing {'(a)' if tm == 'paper' else '(b)'}": g33[(m
            "exp33: gross excess returns, timings (a) and (b); networks: mean over seeds",
            ylabel="cumulative gross excess return\\n(sum of daily returns)")
 ''')
+points("""
+- The paper's ordering holds. Gross Sharpe in the paper's timing: CNN+Transformer [[ReplCnnPaperSharpe]], Fourier+FFN
+  [[ReplFourierPaperSharpe]], OU [[ReplOuPaperSharpe]].
+- One more day of delay cuts the CNN to [[ReplCnnDelaySharpe]].
+- So R1 holds and R2 fails.
+""")
 md("""
 **Comment.** The ordering is replicated. In timing (a) CNN+Transformer has a gross Sharpe of [[ReplCnnPaperSharpe]] (paper
 [[ReplPaperCnnSharpe]]), Fourier+FFN [[ReplFourierPaperSharpe]] (paper [[ReplPaperFourierSharpe]]) and OU [[ReplOuPaperSharpe]]
@@ -245,6 +262,11 @@ co = csv("exp33b_corr")
 co = co.assign(timing=co.timing.map(TIMING), model=co.model.map(MODELS33)).rename(columns=MODELS33)
 display(table(co, "{:+.2f}", caption="Correlation of the daily P&L"))
 ''')
+points("""
+- The reversal over [[cfg:REPL_REV_DAYS@item:1]] days has a Sharpe of [[ReplRevtwentyPaperSharpe]] in timing (a).
+- The CNN beats it in timing (a), but not in timing (b) (p = [[ReplLwRuleDelayMeanP]]).
+- At [[cfg:COST_RULE_BP]] bp per side the CNN's net Sharpe is about [[ReplCostCnnPaperTwoApprox]].
+""")
 md("""
 **Comment.** A one-line rule, reversal over 20 days, has a Sharpe of [[ReplRevtwentyPaperSharpe]] in timing (a) and
 [[ReplRevtwentyDelaySharpe]] in timing (b). The seed-averaged CNN portfolio beats it clearly in timing (a), with a Sharpe of
@@ -298,6 +320,14 @@ d = d[d.timing == "paper"].groupby(["date", "config"]).net.mean().reset_index()
 cumulative({names[k]: g.set_index("date").net for k, g in d.groupby("config") if k != "cnn"},
            f"exp34: net of {cfg.COST_RULE_BP:g} bp per side, timing (a); networks: mean over seeds")
 ''')
+points("""
+- The rule is not met. Net Sharpe at [[cfg:COST_RULE_BP]] bp: CNN with costs [[CostCnnwithPaperTwo]], best banded rule
+  [[CostRevtwentyPaperTwo]].
+- The gap, [[csv:exp34_rules|part=rule,item=cnncost_minus_rev20_ge_0.3|value@r2]], is short of the required
+  [[cfg:COST_MARGIN]].
+- Training with costs cuts the turnover from [[CostCnnwithoutTurnover]] to [[CostCnnwithTurnover]] a day.
+- The CNN trained without costs has a net Sharpe of [[CostCnnwithoutPaperTwo]].
+""")
 md("""
 **Comment.** The rule is not met. In timing (a) at [[cfg:COST_RULE_BP]] bp the CNN with costs has a net Sharpe of
 [[CostCnnwithPaperTwo]], just below the bar. This is the mean of the seeds' Sharpe ratios, the statistic of the rule. The best
@@ -310,6 +340,57 @@ not fall: the mean gross return of the CNN with costs is [[CostGrossCut@neg]]% h
 Without costs the CNN has a gross Sharpe of
 [[CostCnnwithoutPaperZero]] and a net Sharpe of [[CostCnnwithoutPaperTwo]] at [[cfg:COST_RULE_BP]] bp. With the paper's short
 cost, the net Sharpe of the CNN with costs falls to [[CostCnnwithPaperTwoshort]].
+""")
+
+section("tradstat")
+md("""
+<a id="tradstat"></a>
+
+### Trading statistics of exp33 and exp34 (descriptive, decided after the results)
+
+**Question.** Beyond the Sharpe ratio, what do the strategies of exp33 and exp34 look like as track records: total profit,
+maximum drawdown, time under water, share of positive days?
+**Design.** The statistics of slide 19 of deck 06 of the course of Statistics of Financial Markets. Nothing is run or tested
+again: the script reads the daily series that exp33 and exp34 saved. Daily returns are summed, not compounded, and RRR is the
+net profit a year over the maximum drawdown. For the networks every statistic is the mean over the [[cfg:REPL_SEEDS]] seeds.
+exp33's reversal rules are missing, because exp33b did not save their daily series. The Sharpe ratio of every series equals
+the one in the tables of exp33 and exp34.
+""")
+code('''
+ts = csv("trading_stats_33_34")
+# one row per strategy, timing and cost: the mean over the seeds for a network, the single series for a rule
+single = ts.groupby(["exp", "strategy", "timing", "cost_bp"]).seed.transform("nunique") == 1
+ts = ts[(ts.seed == "mean") | single].copy()
+ts["dd_longest"] = [f"{v:,.0f}" + (" (open)" if o else "") for v, o in zip(ts.dd_longest, ts.dd_longest_open)]
+ts["drawdown"] = ts.dd_peak + " to " + ts.dd_trough
+COLS_TS = {"strategy": "strategy", "timing": "timing", "cost_bp": "cost (bp per side)", "net_sum": "net profit (%)",
+           "net_annual": "net a year (%)", "max_dd": "maximum drawdown (%)", "drawdown": "maximum drawdown, from - to",
+           "dd_longest": "longest drawdown (days)", "rrr": "RRR", "positive": "positive days (%)",
+           "gross_day_bp": "gross a day (bp)", "cost_day_bp": "cost a day (bp)", "sharpe": "Sharpe"}
+FMT_TS = {"cost_bp": "{:g}", "net_sum": "{:+.1f}", "net_annual": "{:+.2f}", "max_dd": "{:.1f}", "rrr": "{:+.2f}",
+          "positive": "{:.1f}", "gross_day_bp": "{:+.2f}", "cost_day_bp": "{:.2f}", "sharpe": "{:+.2f}"}
+STRAT_TS = {"exp33": MODELS33, "exp34": {"cnncost": "CNN with costs", "cnn": "CNN without costs", "rev20": "reversal 20 (band)",
+                                         "rev5": "reversal 5 (band)", "ou": "OU (band)"}}
+PERIOD_TS = {"exp33": f"{macro('ReplStart')} to {macro('ReplEnd')}, gross",
+             "exp34": f"{macro('CostTestStart')} to {macro('CostTestEnd')}, net of 0 and {cfg.COST_RULE_BP:g} bp per side"}
+for exp, names in STRAT_TS.items():
+    x = ts[ts.exp == exp].assign(order=lambda d: d.strategy.map(list(names).index), timing=lambda d: d.timing.map(TIMING))
+    x = x.sort_values(["order", "timing", "cost_bp"]).assign(strategy=lambda d: d.strategy.map(names))
+    cols = [c for c in COLS_TS if exp == "exp34" or c not in ("cost_bp", "cost_day_bp")]
+    display(table(x[cols].rename(columns=COLS_TS), {COLS_TS[c]: f for c, f in FMT_TS.items() if c in cols},
+                  caption=f"{exp}, {PERIOD_TS[exp]}: sums of daily returns in % of the capital; networks: mean over the seeds "
+                          "(drawdown dates: the seed with the median drawdown)"))
+''')
+points("""
+- exp33, paper's timing: the CNN makes [[TradstatReplCnnPaperNetsum]]% in total, with a maximum drawdown of only
+  [[TradstatReplCnnPaperMaxdd]]%.
+- With one more day of delay it makes [[TradstatReplCnnDelayNetsum]]%, and its longest drawdown goes from
+  [[TradstatReplCnnPaperDddays]] to [[TradstatReplCnnDelayDddays]] days.
+- OU stays under water for [[TradstatReplOuPaperDddays]] trading days, up to the end of the period.
+- exp34, net at [[cfg:COST_RULE_BP]] bp, paper's timing: the CNN with costs makes [[TradstatCostCnnwithPaperTwoNetsum]]%
+  (drawdown [[TradstatCostCnnwithPaperTwoMaxdd]]%), the [[cfg:REPL_REV_DAYS@item:1]]-day reversal
+  [[TradstatCostRevtwentyPaperTwoNetsum]]% (drawdown [[TradstatCostRevtwentyPaperTwoMaxdd]]%).
+- The CNN trained without costs ends at [[TradstatCostCnnwithoutPaperTwoNetsum]]%: the costs eat everything.
 """)
 
 section("exp35")
@@ -370,6 +451,12 @@ d = d[d.timing == "b"].assign(net=lambda x: x.gross - cfg.PAIRSML_COST_MAIN / 1e
 cumulative({VARIANT[v]: d[d.variant == v].set_index("date").net for v in ("base", "coint", "learned", "both", "random")},
            f"exp35: net of {cfg.PAIRSML_COST_MAIN:g} bp per side, timing (b), committed capital")
 ''')
+points("""
+- Variant 7 has a net Sharpe of [[PairsmlBothNextTwo]], only [[PairsmlRuleDiff]] above Engle-Granger
+  ([[PairsmlCointNextTwo]]). The rule fails.
+- The learned filter barely tells good openings from bad ones: AUC [[PairsmlAucLgbm]].
+- It raises the Sharpe mostly by skipping [[PairsmlRejectedLgbm]]% of the openings.
+""")
 md("""
 *Reading the figure.* The learned filter (variant 5) enters about half of the openings. It skips [[PairsmlRejectedLgbm]]% of them
 and makes [[PairsmlLearnedNextTrades]] trades, against [[PairsmlBaseNextTrades]] for the base. Its volatility is therefore lower,
@@ -431,6 +518,12 @@ d = d[(d.timing == "b") & (d.market == "eu")].assign(net=lambda x: x.gross - cfg
 cumulative({VARIANT[v]: d[d.variant == v].set_index("date").net for v in ("base", "coint", "learned", "volatility", "transfer")},
            f"exp36, Europe: net of {cfg.PAIRSML_COST_MAIN:g} bp per side, timing (b), committed capital")
 ''')
+points("""
+- In Europe the learned filter is not ahead of the simple ones: D = [[PairseuD]] (p = [[PairseuDP]]).
+- In the US a one-line volatility filter does almost as well as the learned one: [[PairseuUsVolatility]] against
+  [[PairsmlLearnedNextTwo]].
+- The two markets together: D = [[PairseuCombined]] (p = [[PairseuCombinedP]]).
+""")
 md("""
 **Comment.** In Europe D is [[PairseuD]] against the best simple filter, Engle-Granger: variant 5 nets [[PairseuLearnedNextTwo]]
 and Engle-Granger [[PairseuCointNextTwo]]. The standard error of D is [[PairseuDSe]], its 95% interval runs from [[PairseuDLow]]

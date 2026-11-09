@@ -52,6 +52,13 @@ cnt = a2.groupby("classical").outcome.value_counts().unstack(fill_value=0)
 cnt.columns.name, cnt.index.name = None, "classical method"
 display(table(cnt, index=True, caption="A2: outcomes by classical method (both models, both K, the four budgets)"))
 ''')
+points("""
+- A1: after Holm the network is never significantly ahead of OU ([[PosthocAoneNetworkAhead]] of
+  [[PosthocAoneComparisons]] comparisons).
+- A2: the learned pre-selection beats truncation and low volatility everywhere, and the greedy in
+  [[PosthocAtwoGreedyLearnedAhead]] comparisons.
+- It never beats the Ledoit-Wolf pre-selection ([[PosthocAtwoLwLearnedAhead]] ahead).
+""")
 md("""
 **Comment, A1.** No comparison is significant after Holm. The network is ahead of OU in [[PosthocAoneNetworkAhead]] of the
 [[PosthocAoneComparisons]] and behind in [[PosthocAoneOuAhead]]. All the levels below are those of the seed-averaged portfolio

@@ -49,6 +49,12 @@ display(table(d.rename(columns={"spearman": "Spearman", "nu_best": "best nu", "h
                "pct random 100": "{:.1f}", "cond. ratio": "{:.2f}"}, caption="First 10 of the windows"))
 show_figure("premise_scatter")
 ''')
+points("""
+- In-sample $\\nu$ does not predict out-of-sample persistence: median Spearman [[PremiseSpearman]].
+- It is positive in [[PremiseSpearmanPositive]]% of the windows, about a coin toss (p = [[PremiseSpearmanSignP]]).
+- Out of sample the best supports by $\\nu$ sit at percentile [[PremisePctTop]], random ones at [[PremisePctRandom]].
+- The best supports have $\\Gamma_0$ blocks [[PremiseCondRatio]] times worse conditioned. Low $\\nu$ looks like estimation noise.
+""")
 md("""
 **Comment.** The median Spearman is [[PremiseSpearman]], with quartiles from [[PremiseSpearmanLowQuartile]] to
 [[PremiseSpearmanHighQuartile]]. It is positive in [[PremiseSpearmanPositive]]% of the windows (sign test
@@ -105,6 +111,11 @@ display(table(pd.DataFrame(rows), {"net % per window": "{:+.2f}", "gross %": "{:
                                    "round trips": "{:.1f}", "days in market": "{:.0f}", "windows top > random (%)": "{:.0f}"}))
 show_figure("trading_net_returns")
 ''')
+points("""
+- Traded, the best baskets by $\\nu$ net [[TradeNetTop]]% per window, random ones [[TradeNetRandom]]%.
+- The difference is not significant (p = [[TradeDiffWilcoxonP]]).
+- Gross, both earn a little ([[TradeGrossTop]]% and [[TradeGrossRandom]]%), and the costs take it all.
+""")
 md("""
 **Comment.** Once traded, the best baskets have a median net return of [[TradeNetTop]]% per window, and random ones
 [[TradeNetRandom]]% (Wilcoxon on the paired differences, p = [[TradeDiffWilcoxonP]]). Gross of costs both earn a little
@@ -156,6 +167,12 @@ display(table(pd.DataFrame(rows), {"minimum nu": "{:+.3f}", "random (median)": "
 show_figure("walkforward_equity")
 show_figure("walkforward_is_vs_oos")
 ''')
+points("""
+- In sample the minimum-$\\nu$ basket looks great: Sharpe [[WfSharpeIsBest]], half-life [[WfHalfLifeIsBest]] days.
+- Out of sample it collapses: Sharpe [[WfSharpeOosBest]], half-life [[WfHalfLifeOosBest]] days.
+- Random supports do about as well out of sample (Sharpe [[WfSharpeOosRandom]]).
+- The VAR-based labels do not rescue it: $R^2$ of the changes [[WfAltSpxRdeltaNumin]], against [[WfAltSpxRdeltaRandom]] for random.
+""")
 md("""
 **Comment.** In sample the minimum-$\\nu$ basket has a Sharpe of [[WfSharpeIsBest]] (random supports [[WfSharpeIsRandom]])
 and a half-life of [[WfHalfLifeIsBest]] days. Out of sample its Sharpe falls to [[WfSharpeOosBest]]

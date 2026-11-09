@@ -44,6 +44,11 @@ display(table(top[["family", "label", "feature", "median", "q25", "q75", "same_s
               {"median Spearman": "{:+.3f}", "q25": "{:+.3f}", "q75": "{:+.3f}", "share of steps with that sign": "{:.2f}"},
               caption="The four features with the largest median per-step Spearman, by family and label (random candidates)"))
 ''')
+points("""
+- No single feature predicts persistence.
+- The best one on the S&P 500, the basket's volatility, has a median Spearman of [[DatasetBestPhiSpxSpearman]].
+- In-sample $\\nu$ gives [[DatasetNuPhiSpx]].
+""")
 md("""
 **Comment.** The first table counts the candidates in the dataset. No single feature predicts the label. For
 $\\hat\\varphi^2$ on the S&P 500 the best feature is the volatility of the basket, with a median Spearman of
@@ -85,6 +90,11 @@ for fam, g in r.groupby("family"):
                      "ceiling sqrt(r)": np.sqrt(full) if full > 0 else 0.0})
 display(table(pd.DataFrame(rows), {c: "{:+.3f}" for c in ("r between halves", "full length (Spearman-Brown)", "ceiling sqrt(r)")}))
 ''')
+points("""
+- Against a fair null only [[DiagPassingSpxPhi]] features pass on the S&P 500.
+- The label barely repeats between the two halves: [[DiagHalfSpxPhi]].
+- So no model can reach a Spearman above about [[DiagCeilingSpxPhi]].
+""")
 md("""
 **Comment.** Against the honest null, [[DiagPassingSpxPhi]] features pass for $\\hat\\varphi^2$ on the S&P 500 and
 [[DiagPassingSectorPhi]] in the sectors. To pass on the S&P 500 a feature needs a median Spearman of
@@ -129,6 +139,12 @@ for (fam, obj), g in b.groupby(["family", "objective"]):
 display(table(pd.DataFrame(rows), {"share of queries above nu": "{:.2f}"}))
 show_figure("baselines_spearman")
 ''')
+points("""
+- No model beats $\\nu$ on persistence. On the S&P 500 LightGBM gives [[BaseSpxPhiLgbmSpearman]], $\\nu$
+  [[BaseSpxPhiNuSpearman]].
+- The best median Spearman anywhere is [[BaseSectorPhiNuSpearman]], and it is $\\nu$'s.
+- On noise every model is near zero (LightGBM [[BaseNoisePhiLgbmSpearman]]): the pipeline does not invent signal.
+""")
 md("""
 **Comment.** No model exceeds a median Spearman of [[BaseSectorPhiNuSpearman]] on any target, and the one that reaches
 it is $\\nu$ itself, in the sectors. On persistence no model beats $\\nu$ significantly. On the S&P 500, for instance,
@@ -172,6 +188,12 @@ display(table(R.pivot_table(index="measure", columns=["family", "H"], values="be
               index=True, caption="Between-query reliability: the level of the period"))
 show_figure("target_reliability")
 ''')
+points("""
+- Persistence does not repeat between the two halves: correlation [[RelSpxPhiHalfyearWithin]].
+- Volatility does: [[RelSpxVolHalfyearWithin]].
+- The same holds at every horizon and for every measure of mean reversion.
+- So there is almost nothing to learn.
+""")
 md("""
 **Comment.** Within a query the out-of-sample persistence does not repeat. At the shortest horizon the correlation
 between the halves is [[RelSpxPhiHalfyearWithin]] on the S&P 500 and [[RelSectorPhiHalfyearWithin]] in the sectors. It
@@ -210,6 +232,10 @@ display(table(pd.DataFrame(rows), {c: "{:+.3f}" for c in ("VR of the basket", "V
                                                          "cross-asset part", "predicted by in-sample VR", "predicted by nu")}))
 show_figure("vr_decomposition")
 ''')
+points("""
+- In the sectors the variance ratio repeats a little: [[VrSectorTwoyearsBasket]].
+- That part comes from the single stocks ([[VrSectorTwoyearsImplied]]), not from the combination ([[VrSectorTwoyearsCross]]).
+""")
 md("""
 **Comment.** In the sectors at 500 days the basket's VR repeats with [[VrSectorTwoyearsBasket]]. The VR implied by the
 single stocks repeats more ([[VrSectorTwoyearsImplied]]), and the cross-asset part much less ([[VrSectorTwoyearsCross]]).
@@ -245,6 +271,11 @@ display(table(pd.DataFrame(rows), {"median Spearman": "{:+.3f}", "steps > 0 (%)"
                                    "phi2 best": "{:.3f}", "phi2 random (median)": "{:.3f}"}))
 show_figure("long_windows")
 ''')
+points("""
+- Longer windows do not help on the S&P 500: premise [[LongSpxthirtyFouryearsSharedSpearman]] with the longest,
+  [[LongSpxthirtyOneyearSharedSpearman]] with the shortest.
+- In the sectors it rises a little ([[LongSectorFouryearsSharedSpearman]]), but the chosen basket is no more persistent.
+""")
 md("""
 **Comment.** The longest estimation window does not help on the S&P 500. On the shared steps the premise is
 [[LongSpxthirtyFouryearsSharedSpearman]], against [[LongSpxthirtyOneyearSharedSpearman]] with the shortest window. The
@@ -291,6 +322,11 @@ display(table(pd.DataFrame([{"universe": name, "windows": len(g), "premise Spear
               {"premise Spearman": "{:+.3f}", "split-half r": "{:+.3f}", "pairs cointegrated (%)": "{:.1f}", "mean correlation": "{:.3f}"},
               caption="(b) Correlated universes, against exp01's random universes and noise"))
 ''')
+points("""
+- The premise stays near zero for every $K$: from [[CardSixPremise]] to [[CardThreePremise]].
+- Noise gives [[CardFiveNoisePremise]].
+- Correlated universes do not help either: premise [[ClustPremise]].
+""")
 md("""
 **Comment.** With $K$ = [[cfg:CARD_KS@list]] the premise stays between [[CardSixPremise]] and [[CardThreePremise]]. That is
 like noise, which gives [[CardFiveNoisePremise]] at $K$ = [[Cardinality]]. The ceiling of the label goes from
@@ -337,6 +373,12 @@ for (fam, band), g in ru.groupby(["family", "band"], sort=False):
 display(table(pd.DataFrame(rows), {"half-life in": "{:.2f}", "half-life out": "{:.1f}", "phi2 out": "{:.3f}", "Sharpe out": "{:+.2f}"},
               caption="(2) The rule against the other selectors (medians over the queries)"))
 ''')
+points("""
+- Out of sample the half-life is about the same in every band: [[BandSpxTwofiveOosHl]] to [[BandSpxTentwentyOosHl]] days on
+  the S&P 500.
+- The band rule gives [[BandRuleFivetwentySpxRuleHl]] days, the plain minimum [[BandRuleFivetwentySpxMinnuHl]]
+  (p = [[BandRuleFivetwentySpxMinnuHlVsRuleP]]).
+""")
 md("""
 **Comment.** Out of sample the median half-life is about the same in every band of in-sample half-life. On the S&P 500
 it is [[BandSpxTwofiveOosHl]], [[BandSpxFivetenOosHl]] and [[BandSpxTentwentyOosHl]] days in the three central bands
@@ -387,6 +429,13 @@ for fam, lab in (("spx", "S&P 500"), ("sector", "sectors")):
                       "net %": "{:+.1f}", "gross %": "{:+.1f}", "costs %": "{:.1f}", "Sharpe": "{:+.2f}", "steps in profit %": "{:.0f}"}))
 show_figure("final_equity")
 ''')
+points("""
+- No selector beats minimum $\\nu$, and none beats a random support.
+- On the S&P 500 minimum $\\nu$ nets [[FinalSpxNuminNet]]% (Sharpe [[FinalSpxNuminSharpe]]), random supports
+  [[FinalSpxRandomNet]]%.
+- The graph networks behave like LightGBM: Sharpe [[FinalSpxGatSharpe]] for GAT, [[FinalSpxGcnSharpe]] for GCN.
+- The search is not the problem: SA+ELM gets within [[FinalSpxGapSaelm]] of the exact minimum.
+""")
 md("""
 **Comment.** No selector beats the minimum-$\\nu$ basket, and none beats a random support. On the S&P 500 the
 minimum-$\\nu$ basket ends the test steps with a net [[FinalSpxNuminNet]]% of the capital (Sharpe [[FinalSpxNuminSharpe]]),
@@ -448,6 +497,12 @@ display(table(pd.DataFrame([{"steps": len(o), "in-sample Sharpe (median)": o.sr_
               {"in-sample Sharpe (median)": "{:.2f}", "expected max by chance": "{:.2f}", "DSR median": "{:.3f}", "DSR max": "{:.2f}"},
               caption="C. Deflated Sharpe Ratio of the in-sample backtest of exp04's minimum-nu basket"))
 ''')
+points("""
+- Neither a variance floor nor a cleaned covariance helps: persistence [[DenoiseSpxFloorhighPhiOos]] with the highest floor,
+  [[DenoiseSpxNuminPhiOos]] for minimum $\\nu$.
+- In the simulator the floor excludes a true one-day basket in [[DenoisePlantedOneExcluded]]% of the cases.
+- The Deflated Sharpe Ratio has median [[DenoiseDsrMedian]]: the in-sample Sharpe is what chance gives.
+""")
 md("""
 **Comment.** Neither remedy helps (A). The floors pick baskets with more variance, in and out of sample, but the
 out-of-sample persistence does not change. It is [[DenoiseSpxFloorhighPhiOos]] with the highest floor, against
@@ -498,6 +553,12 @@ for g in e[e.part == "simulator"].group.dropna().unique():
                 "rejects, signs (%)": 100 * s.beats.astype(bool).mean(), "rejects, days (%)": 100 * b.beats.astype(bool).mean()})
 display(table(pd.DataFrame(sim), {"rejects, signs (%)": "{:.0f}", "rejects, days (%)": "{:.0f}"}, caption="Power and level"))
 ''')
+points("""
+- On random walks the test never rejects ([[DeflSimNoiseBeatsSigns]]%), so it is conservative.
+- The minimum of $\\nu$ beats chance on the Treasury curve in [[DeflTsyBeatsSigns]]% of the steps.
+- On the S&P 500 only in [[DeflSpxBeatsSigns]]%.
+- So on stocks there is usually nothing to select.
+""")
 md("""
 **Comment.** On pure random walks the test with random signs never rejects ([[DeflSimNoiseBeatsSigns]]% of
 [[cfg:DEFL_NOISE_UNIVERSES]] universes), so it is conservative. Its power falls with the half-life in the same way as the

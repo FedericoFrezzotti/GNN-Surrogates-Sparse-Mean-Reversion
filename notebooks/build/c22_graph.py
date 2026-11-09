@@ -32,6 +32,13 @@ say("Median and quartiles over the pairs of consecutive steps.")
 display(table(pd.DataFrame(rows)))
 show_figure("graph_stability")
 ''')
+points("""
+- Correlations repeat from one window to the next: Spearman [[GraphSpearmanCorrReal]], against [[GraphSpearmanCorrNoise]] on
+  noise.
+- Node volatility and beta repeat even more: [[GraphSpearmanVolReal]] and [[GraphSpearmanBetaReal]].
+- Cointegration does not: [[GraphSpearmanCointReal]], against [[GraphSpearmanCointNoise]] on noise.
+- So the graph is stable in co-movement, not in mean reversion.
+""")
 md("""
 **Comment.** Correlations are far more stable than the overlap between windows would explain. The Spearman correlation
 between consecutive graphs is [[GraphSpearmanCorrReal]], against [[GraphSpearmanCorrNoise]] on noise. The Jaccard index of
@@ -95,6 +102,13 @@ display(table(top[["sector", "asset_a", "asset_b", "windows", "pct_windows", "no
               caption="The three pairs cointegrated most often in each universe"))
 show_figure("sector_coint")
 ''')
+points("""
+- Banks and utilities have about twice as many cointegrated pairs as noise (banks [[SectorBanksCointShareReal]]%, noise
+  [[SectorBanksCointShareNoise]]%).
+- But which pairs are cointegrated changes every window, as in noise: Spearman [[SectorBanksSpearmanCointReal]] in banks,
+  [[SectorBanksSpearmanCointNoise]] in noise.
+- A few plausible pairs last longer. They are exceptions.
+""")
 md("""
 **Comment.** Inside utilities and banks there are about twice as many cointegrated pairs as in noise. In utilities the
 share is [[SectorUtilitiesCointShareReal]]% against [[SectorUtilitiesCointShareNoise]]%. In banks it is

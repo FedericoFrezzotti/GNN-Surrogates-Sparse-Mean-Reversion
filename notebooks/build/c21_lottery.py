@@ -22,6 +22,12 @@ rows = [{"data": "independent random walks (exp02)", "cases": len(n), "median be
 display(table(pd.DataFrame(rows), {"median best nu": "{:.3f}", "median best half-life (days)": "{:.2f}",
                                    "median nu of all supports": "{:.3f}"}))
 ''')
+points("""
+- On pure noise the best of [[PremiseSubsets]] supports still has $\\nu$ = [[NoiseNuBest]], an apparent half-life of
+  [[NoiseHalfLife]] days.
+- Nothing reverts there: it is pure selection luck.
+- On real stocks the best $\\nu$ is only slightly lower.
+""")
 md("""
 **Comment.** On pure noise the best of the [[PremiseSubsets]] supports has $\\nu$ = [[NoiseNuBest]], an apparent half-life
 of [[NoiseHalfLife]] days, although no basket reverts. The median support has [[NoiseNuMedian]]. On stocks the best basket
@@ -56,6 +62,13 @@ display(table(t, {"half-life (days)": "{:g}", "true phi2": "{:.3f}", "planted fo
                   "phi2 out, planted": "{:.3f}"}))
 show_figure("planted_recovery")
 ''')
+points("""
+- A planted basket with a half-life of [[cfg:PLANTED_HALF_LIVES@item:1]] day is found in [[PlantedRecoveryOne]]% of the replicas.
+- At [[cfg:PLANTED_HALF_LIVES@item:3]] days: [[PlantedRecoveryTwo]]%. At [[cfg:PLANTED_HALF_LIVES@item:5]] days:
+  [[PlantedRecoveryFive]]%.
+- Recovery drops below half at a half-life of [[PlantedHalfLifeThreshold]] days.
+- So $\\nu$ finds only very fast baskets.
+""")
 md("""
 **Comment.** The criterion finds the planted basket in [[PlantedRecoveryOne]]% of the replicas when it reverts in one
 day, and in [[PlantedRecoveryTwo]]% at two days. The share falls to [[PlantedRecoveryFive]]% at five days and
@@ -109,6 +122,16 @@ display(table(dd[["delay", "windows", "net_top", "net_random", "gross_top", "gro
                "gross, random (%)": "{:+.3f}", "share best > random": "{:.2f}", "p Wilcoxon": "{:.3f}"},
               caption="D. exp03 with execution delay 0 and 1: medians over the windows, % of the capital per window"))
 ''')
+points("""
+- E: the split-half test works. With fast, mixed half-lives the halves correlate at
+  [[csv:exp13_reliability_calibration|horizon=125,hl_lo=1,hl_hi=3|phi2@r2]] at the shortest horizon.
+- With near-equal slow half-lives they correlate at only
+  [[csv:exp13_reliability_calibration|horizon=125,hl_lo=15,hl_hi=20|phi2@r2]]. The real data look like this case.
+- B: the best supports by $\\nu$ are as unstable as random ones.
+- A: in the simulator, longer estimation windows find slower baskets.
+- D: executing at the signal's close changes nothing. Best baskets [[csv:exp13_delay0|delay=0|net_top@r3]]%, random
+  [[csv:exp13_delay0|delay=0|net_random@r3]]% (p = [[csv:exp13_delay0|delay=0|wilcoxon_p@r3]]).
+""")
 md("""
 **Comment.** E shows that the split-half test has power. With heterogeneous half-lives in the range of statistical
 arbitrage, it would see a clear correlation between the halves, growing with the horizon. Near-equal slow half-lives give

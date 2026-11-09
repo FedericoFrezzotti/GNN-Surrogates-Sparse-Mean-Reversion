@@ -43,6 +43,12 @@ say(f"Rank of the planted support among about {cand:.0f} candidates per test que
 display(table(t, "{:.0f}", index=True))
 show_figure("sim_surrogate")
 ''')
+points("""
+- With one regime, LightGBM trained on the realised label puts the planted support at median rank
+  [[SimsurPermanentLgbmRank]]; $\\nu_\\ell$ puts it at [[SimsurPermanentNulongRank]].
+- Even the oracle, which knows the realised label, reaches only rank [[SimsurPermanentOracleRank]]. The label is the problem.
+- Trained on the truth, LightGBM reaches rank [[SimsurPermanentLgbmtruthRank]].
+""")
 md("""
 **Comment.** Trained on the realised label, no model beats $\\nu_\\ell$. With permanent structure LightGBM puts the planted
 support at median rank [[SimsurPermanentLgbmRank]] and ridge at [[SimsurPermanentRidgeRank]], against
@@ -106,6 +112,12 @@ display(table(vl, "{:.2f}", index=True,
               caption=f"Validation loss of the graph-only networks (uniform guess: ln {cand:.0f} = {np.log(cand):.2f})"))
 show_figure("gnn_sim")
 ''')
+points("""
+- With features and the truth the graph networks match LightGBM: GCN rank [[GnnPermanentGcnfeattruthRank]], LightGBM
+  [[SimsurPermanentLgbmtruthRank]].
+- With the graph alone they learn nothing: rank [[GnnPermanentGcngraphtruthRank]].
+- The permutation check passes: rank [[GnnPermutationRank]] of [[GnnPermutationCandidates]].
+""")
 md("""
 **Comment.** The permutation test passes. With a random "planted" support in training, the true one ends at rank
 [[GnnPermutationRank]] of [[GnnPermutationCandidates]] (last row), so nothing leaks from the way the data are built. With the
@@ -149,6 +161,12 @@ dec = (x[(x["sample"] == "deciles")]
 display(table(dec, "{:+.2f}", index=True, caption="Mean score of the transferred models per decile of the nu rank inside the query "
               "(decile 1 = lowest nu)"))
 ''')
+points("""
+- The planted pairs show no correlation ([[TransferPairsCorrPlanted]]), so the graph cannot see the basket.
+- Transfer to the Treasury curve fails: Spearman [[TransferTsyAllModelSpearman]], against [[TransferTsyAllNuSpearman]] for
+  $\\nu$.
+- The simulator taught the model to avoid low $\\nu$, which is the wrong way on real yields.
+""")
 md("""
 **Comment.** A: the planted basket exists only as a combination. Its pairs have a correlation of [[TransferPairsCorrPlanted]],
 against [[TransferPairsCorrOther]] for the other pairs. The expected value is [[TransferPairsCorrTheory]], from $\\kappa$ between

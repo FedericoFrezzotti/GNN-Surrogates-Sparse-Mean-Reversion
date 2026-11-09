@@ -38,6 +38,12 @@ display(table(pd.DataFrame(rows), {c: "{:+.3f}" for c in ("Treasury", "S&P 500",
               caption="Split-half reliability (median Spearman between the halves), baskets of five maturities"))
 show_figure("treasury_reliability")
 ''')
+points("""
+- On the Treasury curve the premise holds: median Spearman [[TsyPremiseSpearman]], against [[TsyNoisePremiseSpearman]] on
+  noise.
+- The label repeats too: [[TsyRealFivePhiHalfyearWithin]] at the shortest horizon.
+- So the same code finds structure where it exists.
+""")
 md("""
 **Comment.** On the curve the premise holds. The median Spearman between in-sample $\\nu$ and out-of-sample persistence is
 [[TsyPremiseSpearman]], against [[TsyNoisePremiseSpearman]] on noise, and it is positive in [[TsyPremisePositive]]% of the
@@ -88,6 +94,11 @@ mm.index = [mnames[k] for k in mm.index]
 display(table(mm, {"median Spearman": "{:+.3f}", "phi2 out of the first (median)": "{:.3f}"}, index=True, caption="(3) Models (test queries)"))
 show_figure("treasury_best_baskets")
 ''')
+points("""
+- The premise survives every variant: from [[TsydVariantCPremise]] to [[TsydVariantAPremise]].
+- The best basket is almost always a butterfly: its signs alternate in [[TsydAlternating]]% of the steps.
+- No model beats $\\nu$: [[TsydModelNuSpearman]] for $\\nu$, [[TsydModelLgbmSpearman]] for LightGBM.
+""")
 md("""
 **Comment.** The premise survives every variant: [[TsydVariantAPremise]] without the short maturities, [[TsydVariantBPremise]]
 outside the zero-rate years and [[TsydVariantCPremise]] with both. The minimum-$\\nu$ basket is almost always an extended
@@ -137,6 +148,12 @@ display(table(st, {"gross (bp)": "{:+.1f}", "net (bp)": "{:+.1f}", "costs ($)": 
               index=True, caption="Per-step medians, base variant"))
 show_figure("treasury_equity")
 ''')
+points("""
+- Every selection loses money. Minimum $\\nu$ has a Sharpe of [[TsyTradeBestSharpe]], random supports
+  [[TsyTradeRandomSharpe]].
+- The basket reverts in [[TsyTradeHalfLife]] days, so the day of delay eats most of the move.
+- Even with no delay it loses (Sharpe [[TsyTradeRobDelayzeroSharpe]]).
+""")
 md("""
 **Comment.** Every selection loses. Over the period the minimum-$\\nu$ basket has a Sharpe of [[TsyTradeBestSharpe]], random
 supports [[TsyTradeRandomSharpe]] and the fixed butterfly [[TsyTradeFlySharpe]]. The minimum-$\\nu$ basket cannot be told apart
@@ -188,6 +205,11 @@ display(table(pd.DataFrame(rows), {"minimum nu: median step Sharpe": "{:+.2f}", 
 show_figure("energy_reliability")
 show_figure("energy_equity")
 ''')
+points("""
+- On the raw series the premise is strong, [[EnergyRawFivePremise]]. That is the contract roll, not real mean reversion.
+- On the corrected series it is noise: [[EnergyCorrectedFivePremise]].
+- Traded, minimum $\\nu$ loses: Sharpe [[EnergyTradeBaseBestSharpe]].
+""")
 md("""
 **Comment.** On the corrected series the criterion finds nothing. The premise is [[EnergyCorrectedFivePremise]], at the level
 of noise ([[EnergyNoiseFivePremise]]), and out of sample the chosen baskets have a half-life of
@@ -226,6 +248,11 @@ say("Share of the steps (%) in which the chosen support holds the pair with the 
 display(table(t, "{:.0f}", index=True))
 show_figure("fx_pegs")
 ''')
+points("""
+- Minimum variance finds the Danish peg in [[FxUoneMinvarDkkAllFound]]% of the steps, $\\nu$ in [[FxUoneNuminDkkAllFound]]%.
+- Both see the Czech floor while it holds: [[FxUtwoMinvarCzkInsideFound]]% and [[FxUtwoNuminCzkInsideFound]]%.
+- A peg makes a spread small, not fast, and $\\nu$ does not see size.
+""")
 md("""
 **Comment.** Minimum variance finds the Danish peg in [[FxUoneMinvarDkkAllFound]]% of the steps. It finds the Czech floor in
 [[FxUtwoMinvarCzkInsideFound]]% of the steps where the floor was in force, against [[FxUtwoMinvarCzkOutsideFound]]% outside.
@@ -285,6 +312,12 @@ say(f"**(c)** Surrogates on the {M.window.nunique()} test windows, {cfg.DUAL_CAN
 display(table(pd.DataFrame(rows), {"first candidate holds the pair %": "{:.0f}", "precision in the first 10 %": "{:.0f}",
                                    "rank of the first that holds it": "{:.0f}"}))
 ''')
+points("""
+- Minimum variance finds the dual-class pair in [[DualAAllVar]]% of the windows, $\\nu$ in [[DualAAllNu]]%.
+- On pairs never seen in training LightGBM puts it first in [[DualCLgbmFirst]]% of the test windows, $\\nu$ in
+  [[DualCNuFirst]]%.
+- A one-line correlation rule does the same. The graph adds nothing.
+""")
 md("""
 **Comment.** Minimum variance finds the pair in [[DualAAllVar]]% of the windows and $\\nu$ in [[DualAAllNu]]%
 ([[DualATestNu]]% in the test windows). As with exchange rates, $\\nu$ sees fast spreads and misses slow ones. It finds the pair
@@ -339,6 +372,11 @@ display(table(pair_table("summary", "base"), fmt))
 say("**Execution at the signal's close** (delay 0), same costs.")
 display(table(pair_table("robustness", "delay0"), fmt))
 ''')
+points("""
+- Traded alone, the pair earns [[PairAllUnitGross]]% gross, but the costs are [[PairAllUnitCosts]]%.
+- Net it makes [[PairAllUnitNet]]%, no better than random pairs ([[PairRandomUnitNet]]%).
+- Without the day of delay it would make [[PairRobDelayzeroUnitNet]]%: the reversion is fast.
+""")
 md("""
 **Comment.** With +1/-1 weights the pair earns [[PairAllUnitGross]]% gross over the windows, but the costs are
 [[PairAllUnitCosts]]%. The net, [[PairAllUnitNet]]%, is no better than that of two random stocks ([[PairRandomUnitNet]]%,

@@ -71,6 +71,13 @@ display(table(tv, {"turnover per rebalancing": "{:.3f}", "volatility net of 5 bp
 show_figure("covnet_profiles")
 print([l.strip() for l in (cfg.RESULTS / "exp41_report_log.txt").read_text(encoding="utf-8").splitlines() if "lag weights" in l][0])
 ''')
+points("""
+- The network does not beat Ledoit-Wolf in validation: volatility
+  [[csv:exp41_val|est=L,cfg=steps4000,portfolio=P1|vol@pct@r3]]% against
+  [[csv:exp41_val|est=C1,cfg=W250,portfolio=P1|vol@pct@r3]]%.
+- The rule asked for a gain of at least [[mod:exp41_covnet.STOP_GAIN@pct]]%; the gain is [[CovnetStopGain]]%.
+- So the run stops, and the test years stay untouched.
+""")
 md("""
 **Comment.** The run stops in validation. On P1 the network has a realised volatility of
 [[csv:exp41_val|est=L,cfg=steps4000,portfolio=P1|vol@pct@r3]]% against [[csv:exp41_val|est=C1,cfg=W250,portfolio=P1|vol@pct@r3]]%

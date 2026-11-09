@@ -147,6 +147,12 @@ show_figure("search_anytime")
 show_figure("search_hits")
 show_figure("search_times")
 ''')
+points("""
+- S1 fails. On the spread GraphSAGE needs [[SearchSoneSpreadSageRatio]] of the competitor's evaluations, not half.
+- S2 holds. On the spread GraphSAGE has a lower regret than LightGBM (Holm p = [[SearchStwoSpreadP]]).
+- In seconds the learned filters lose: [[SearchSthreeSpreadSageSeconds]] s against [[SearchSthreeSpreadSageClassical]] s.
+- The lowest regret at the smallest budget is the learned pre-selection's: [[SearchSpreadPreselRegretOne]].
+""")
 md("""
 **Comment.** S1 does not hold. On $\\nu$ the median evaluations to the hit are censored for every method (GraphSAGE
 [[SearchNuSageHitEvals]]), because few runs reach the best known at any budget. On the spread GraphSAGE hits in a median of
@@ -186,6 +192,12 @@ display(part2(oo[["obj", "method", "spearman", "sharpe", "dsr", "max_drawdown", 
               caption="Out of sample, descriptive (baskets found at 4,000): Spearman of the in-sample value with the next window's "
                       "measure; the frozen rule, net Sharpe, DSR against 24 trials, maximum drawdown, turnover a year"))
 ''')
+points("""
+- With permuted gains GraphSAGE falls back to greedy + SA's level, so the filters gain from what they learn.
+- The planted basket on $\\nu$: GraphSAGE returns it in [[SearchPlantedNuSageFound]]% of the runs. The rule asked for all.
+- The training records never pay back on $\\nu$. On the spread GraphSAGE would need [[SearchPaybackSpreadSage]] windows.
+- Out of sample every basket loses after costs (warm start on the spread: Sharpe [[SearchOosSpreadWarmSharpe]]).
+""")
 md("""
 **Controls.** (a) Permutation. GraphSAGE trained on gains permuted within each date is worse than greedy + SA: the p of the
 regret is [[SearchPermNuP]] on $\\nu$ and [[SearchPermSpreadP]] on the spread. On both objectives it falls back to
@@ -264,6 +276,15 @@ display(part2(r38b[r38b.part == "part4"][["obj", "budget", "classical", "presel"
               cols={"presel": "regret, learned pre-selection"},
               caption="Part 4: learned pre-selection minus each classical search method, Wilcoxon, Holm on the 20"))
 ''')
+points("""
+- On the spread GraphSAGE is below LightGBM in [[SearchcheckSpreadSageLower]] of
+  [[csv:exp38b_robustness|part=part1_same_config,obj=spread|#count]] configurations, none significant alone.
+- Outside the search LightGBM ranks the gains better: [[SearchcheckOfflineSpreadNewLgbm]] against
+  [[SearchcheckOfflineSpreadNewSage]].
+- In the pre-selection the graph adds nothing: [[SearchcheckPreselSpreadOneDiff]] (p = [[SearchcheckPreselSpreadOneP]]).
+- The learned pre-selection beats every classical search on the spread (against greedy + SA
+  [[SearchcheckClassicalSpreadOneGreedysaDiff]]).
+""")
 md("""
 **Comment.** By the reading fixed before the results, S2 survives the change of configuration on the spread. GraphSAGE is lower than
 LightGBM in [[SearchcheckSpreadSageLower]] configurations. With Holm over the configurations, though, neither model is
@@ -332,6 +353,14 @@ sec.index = [NAMES38C.get(k, NAMES2.get(k, k)) for k in sec.index]
 sec.columns = pd.MultiIndex.from_tuples([(OBJ[o], f"{int(b):,} evaluations") for o, b in sec.columns], names=["objective", "budget"])
 display(table(sec, "{:.3f}", index=True, caption="Seconds per run, scores of the assets included (median over runs)"))
 ''')
+points("""
+- The learned pre-selection does not beat the best classical one: [[SearchpreselRuleSpreadOneDiff]] (Holm p =
+  [[SearchpreselRuleSpreadOneP]]).
+- The correlation rule gets almost the same regret: [[SearchpreselSpreadOneCorrRegret]] against
+  [[SearchpreselSpreadOneLearnedlgbmRegret]].
+- It costs [[SearchpreselSecondsSpreadOneCorr]] s a run.
+- So the gain comes from pre-selecting, not from learning.
+""")
 md("""
 **Comment.** The rule's answer is "the advantage of the pre-selection is that of a simple rule". On the spread at the
 smallest budget, L1 minus the best classical pre-selection (the best companion) is [[SearchpreselRuleSpreadOneDiff]], with
@@ -347,6 +376,63 @@ filter, the best on validation, the median difference is [[SearchpreselCorrvsSpr
 [[SearchpreselCorrvsSpreadOneSageDiff]] (p [[SearchpreselCorrvsSpreadOneSageP]]).
 Pre-selecting with a poor ordering does not work: the regret is [[SearchpreselSpreadOneLwRegret]] for Ledoit-Wolf and
 [[SearchpreselSpreadOneRandomRegret]] for random assets.
+""")
+
+section("exp38d")
+md("""
+<a id="exp38d"></a>
+
+### exp38d: does exp38's GraphSAGE filter use its graph? (post hoc, decided after exp38-exp38c)
+
+**Question.** On the spread the GraphSAGE filter beat the LightGBM filter (exp38's S2). Does the trained network actually use
+its graph?
+**Design.** A diagnostic decided after exp38, exp38b and exp38c; it changes none of their outcomes. exp38's final GraphSAGE
+model, not retrained, gets a wrong graph, and the search runs again with the same seeds, on exp38's test steps
+([[cfg:AMORT_TEST_STEPS@item:0]] to [[cfg:AMORT_TEST_STEPS@item:1]]) at [[mod:exp38_guided_search.BUDGETS@first@thousands]]
+evaluations. Null A is the true graph rewired at random: every asset keeps its number of neighbours, but the neighbours are
+random. Null B is the true graph of another test date. Each null has [[GraphnullDraws]] draws per window, each run with
+[[GraphnullSeeds]] seeds. The test is a paired Wilcoxon on the windows, with Holm on the four comparisons (two nulls, two
+objectives).
+**Readings, fixed before the results.** If both nulls make the search significantly worse, the network uses the graph. If only
+null A does, it uses the structure but not the current correlations. If neither does, it does not use the graph measurably.
+""")
+code('''
+d38 = csv("exp38d_graph_null")
+NULLS38D = {"a": "A, rewired at random", "b": "B, another date"}
+B38 = module("exp38_guided_search").BUDGETS[0]
+nt = d38[d38.part == "null_vs_true"].assign(null=lambda x: x.null.map(NULLS38D))
+display(part2(nt[["obj", "null", "true", "null_regret", "lgbm", "median_diff", "worse", "better", "p", "p_holm", "worsens"]],
+              {"true": "{:.3f}", "null_regret": "{:.3f}", "lgbm": "{:.3f}", "median_diff": "{:+.4f}", "p": "{:.3f}",
+               "p_holm": "{:.3f}"},
+              cols={"null": "null graph", "true": "regret, true graph", "null_regret": "regret, null graph",
+                    "lgbm": "regret, LightGBM filter", "median_diff": "median difference, null minus true",
+                    "worse": "windows null worse", "better": "windows null better", "worsens": "null worsens the search"},
+              caption=f"exp38d: GraphSAGE with a null graph against the true graph, regret at {B38:,} evaluations (per window: "
+                      "mean over seeds and draws), Wilcoxon over the windows, Holm on the 4 comparisons"))
+display(part2(d38[d38.part == "reading"][["obj", "outcome"]], cols={"outcome": "reading"},
+              caption="The readings fixed before the results"))
+display(part2(d38[d38.part == "true_vs_lgbm"][["obj", "sage", "lgbm", "median_diff", "sage_lower", "p", "p_holm"]],
+              {"sage": "{:.3f}", "lgbm": "{:.3f}", "median_diff": "{:+.4f}", "p": "{:.3f}", "p_holm": "{:.3f}"},
+              cols={"sage": "regret, GraphSAGE (true graph)", "lgbm": "regret, LightGBM", "sage_lower": "windows GraphSAGE lower"},
+              caption="The true graph against LightGBM (exp38's S2, with exp38d's best known), Holm on the 2 objectives"))
+gr = d38[d38.part == "graphs"].assign(null=lambda x: x.null.map(NULLS38D))
+gr = gr.assign(same_degrees=100 * gr.same_degrees, overlap=100 * gr.overlap, overlap_chance=100 * gr.overlap_chance)
+display(part2(gr[["obj", "null", "edges_true", "edges_null", "same_degrees", "overlap", "overlap_chance"]],
+              {"edges_true": "{:,.0f}", "edges_null": "{:,.0f}", "same_degrees": "{:.0f}", "overlap": "{:.1f}",
+               "overlap_chance": "{:.1f}"},
+              cols={"null": "null graph", "edges_true": "edges, true graph", "edges_null": "edges, null graph",
+                    "same_degrees": "graphs with the same degrees (%)", "overlap": "edges of the true graph kept (%)",
+                    "overlap_chance": "expected by chance (%)"},
+              caption="The null graphs (means over windows and draws)"))
+''')
+points("""
+- On the spread neither wrong graph makes the search significantly worse (Holm p = [[GraphnullSpreadNullaPholm]] and
+  [[GraphnullSpreadNullbPholm]]).
+- So on the spread the network does not use its graph measurably.
+- Even with a wrong graph GraphSAGE stays below LightGBM: regret [[GraphnullSpreadNullaRegret]] and
+  [[GraphnullSpreadNullbRegret]], against [[GraphnullSpreadLgbmRegret]].
+- On $\\nu$ only the random graph hurts (Holm p = [[GraphnullNuNullaPholm]]): the network uses the structure, not the current
+  correlations.
 """)
 
 section("exp39")
@@ -420,6 +506,11 @@ display(part2(o, {c: "{:.3f}" for c in ("phi2_boot", "phi2_nu", "phi2_random", "
                     "p": "Wilcoxon p"},
               caption="Out of sample, descriptive: part one's labels over the next 125 days (medians over the test windows)"))
 ''')
+points("""
+- The robust objective changes the answer: same argmin as $\\nu$ in only [[RobustGateSame]] of [[RobustTestWindows]] windows.
+- The learned scores hit the argmin as often as the classical filter: [[RobustLoneSmallHits]] windows each.
+- The plain $\\nu$ does best: [[RobustPzeroSmallHits]] hits, in [[RobustPzeroSmallSeconds]] s.
+""")
 md("""
 **Comment.** The gate passes. The argmin of $\\nu_{boot}$ coincides with that of $\\nu$ in only [[RobustGateSame]] of
 [[RobustTestWindows]] test windows, and in median the argmin of $\\nu$ sits at position [[RobustGateRankMedian]] in the order of $\\nu_{boot}$. So
@@ -495,6 +586,12 @@ display(part2(s40[s40.part == "vol"][["K", "learned", "classical", "vol_learned"
                     "classical_lower": "windows classical lower"},
               caption="Realised volatility: the best learned against the best classical (both chosen on validation), Wilcoxon"))
 ''')
+points("""
+- At [[mod:exp40_sparse_gmv.B_RULE]] s, SA from the greedy beats the learned pre-selection: regret
+  [[SparsegmvTenOneSagreedyRegret]] against [[SparsegmvTenOneLgbmRegret]].
+- The gap is significant (Holm p = [[SparsegmvCellTenOneLgbmP]]).
+- The realised volatility does not separate the methods (p = [[SparsegmvVolTenP]]).
+""")
 md("""
 **Comment.** The rule is not met. At [[mod:exp40_sparse_gmv.B_RULE]] s the best classical chosen on validation is SA from
 the greedy on the whole universe. Its regret is [[SparsegmvTenOneSagreedyRegret]], against [[SparsegmvTenOneLgbmRegret]] for

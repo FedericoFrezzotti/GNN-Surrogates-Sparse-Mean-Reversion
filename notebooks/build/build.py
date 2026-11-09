@@ -9,6 +9,10 @@ Markdown text may cite numbers only through placeholders: [[MacroName]] (a macro
 [[csv:file|filters|column]] (a value of a results CSV), with optional layouts (layouts.py). They are replaced here by the
 value as the notebook prints it, and every citation is recorded. Before the notebook is written, numbers_check.py reads
 every cited value again from its source, in its own process, and the build stops if one differs.
+
+points() writes the short points under a table or figure of results: a markdown cell like md(), in which a digit outside
+the placeholders stops the build unless it is part of a name (exp38, S2, variant 7, S&P 500, $\\Gamma_0$). Every cell
+carries its section in metadata.section, which timings.py uses to sum the times of the executed notebook per section.
 """
 import json, os, re, sys, subprocess, textwrap
 from pathlib import Path
@@ -90,21 +94,34 @@ def md(text):
     # a p-value printed as "<0.001": "p = <0.001" -> "p < 0.001", "p <0.001" -> "p < 0.001" (layout only, values unchanged)
     text = re.sub(r"=\s*<(?=\d)", "< ", text)
     text = re.sub(r"(?<=\s)<(?=\d)", "< ", text)
-    CELLS.append(new_markdown_cell(text))
+    CELLS.append(new_markdown_cell(text, metadata={"section": SECTION[0]}))
+
+
+# Digits that a points() cell may hold outside the placeholders: parts of names, not numbers
+NAME_DIGITS = re.compile(r"\bexp\d+[a-z]?\b|\b[A-Z]\d[a-z]?\b|(?i:\bvariants? \d+\b)|S&P 500|Euro Stoxx 50|_0\b|\^2\b")
+
+
+def points(text):
+    """Short points under a table or figure of results: md(), after checking that every number is a placeholder."""
+    bare = NAME_DIGITS.sub(" ", re.sub(r"\[\[[A-Za-z0-9_:.|,=#@-]+\]\]", " ", text))
+    typed = re.findall(r"\S*\d\S*", bare)
+    if typed:
+        raise ValueError(f"number written by hand in the points of section {SECTION[0]}: {typed}")
+    md(text)
 
 
 def code(src):
     src = textwrap.dedent(src).strip()
     if "[[" in src and "]]" in src and re.search(r"\[\[[A-Za-z0-9_:.|,=#@-]+\]\]", src):
         raise ValueError(f"placeholder inside a code cell in section {SECTION[0]}")
-    CELLS.append(new_code_cell(src))
+    CELLS.append(new_code_cell(src, metadata={"section": SECTION[0]}))
 
 
 def section(name):
     SECTION[0] = name
 
 
-NS = dict(md=md, code=code, section=section, cfg=cfg, MACROS=MACROS, shown=shown)
+NS = dict(md=md, points=points, code=code, section=section, cfg=cfg, MACROS=MACROS, shown=shown)
 for f in sorted(HERE.glob("c[0-9]*.py")):
     exec(compile(f.read_text(encoding="utf-8"), str(f), "exec"), NS)
 

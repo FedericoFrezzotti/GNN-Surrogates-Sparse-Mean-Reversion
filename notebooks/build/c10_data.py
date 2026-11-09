@@ -37,6 +37,12 @@ ctrl = [{"dataset": "US Treasury constant-maturity yields (FRED)", "series": mac
         {"dataset": "Dual-class shares (Yahoo, adjusted)", "series": 2 * len(cfg.DUAL_PAIRS), "days": "panel calendar"}]
 display(table(pd.DataFrame(ctrl), caption="Control datasets"))
 ''')
+points("""
+- The file has [[DataDays]] days, from [[DataStart]] to [[DataEnd]].
+- Part I uses [[DataSeriesComplete]] of the [[DataSeriesTotal]] S&P 500 series: the complete ones.
+- The control datasets: [[TsySeries]] Treasury yields, [[EnergySeries]] energy futures, [[FxAssets]] exchange rates, and the
+  dual-class shares.
+""")
 md("""
 **Comment.** I kept the data layer simple on purpose. Part I uses one balanced panel of survivors, so that every support
 of a window is defined on the same days. Part II uses trading days only, because there "the next day" must be a trading
