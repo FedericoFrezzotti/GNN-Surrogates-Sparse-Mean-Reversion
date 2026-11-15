@@ -1,0 +1,127 @@
+
+==== exp42 --check, 2026-11-15T22:44:14; numpy 2.0.1, pandas 2.2.3
+345 stocks, 5256 days 2005-01-03 .. 2025-11-20 (193 holidays dropped); choices on 2010-02-09 .. 2016-12-30; test 2017-01-03 .. 2025-11-20 (2235 days)
+  residuals: 1000 days (58 s)
+  residuals: 2000 days (121 s)
+  residuals: 3000 days (180 s)
+  residuals: 4000 days (234 s)
+  residuals: 5000 days (288 s)
+residuals and inputs: 4.8 min
+rebuild done: 4.9 min; k and lambda chosen on 2010-2016: {'rev20': 1, 'rev5': 10, 'ou': 20, 'cnncost': 0.2}
+check daily series vs exp34_daily.parquet: 18 series x 3 columns, max abs gap 0.00e+00 (< 1e-10: True)
+check bands: chosen now {'rev20': 1, 'rev5': 10, 'ou': 20, 'cnncost': 0.2}, in exp34_bands.csv {'rev20': 1, 'rev5': 10, 'ou': 20, 'cnncost': 0.2}: same True; lambda in npz 0.2: same True; max gap of the selection Sharpe ratios 6.25e-17; smoothed chain vs npz 0.0e+00
+check Sharpe ratios of (a), (b) vs exp34_summary.csv (gross, net 2 bp, 2 bp + short): max gap 4.44e-16
+  LW cnncost_one_vs_rev20: +0.1745 p 0.5322  (exp34: +0.1745 p 0.5322)
+  LW cnncost_two_vs_rev20: +0.0746 p 0.8113  (exp34: +0.0746 p 0.8113)
+  LW cnncost_three_vs_rev20: +0.3053 p 0.2591  (exp34: +0.3053 p 0.2591)
+  LW cnncost_mean_vs_rev20: +0.2136 p 0.4382  (exp34: +0.2136 p 0.4382)
+check Ledoit-Wolf vs exp34_rules.csv: best rule rev20, max gap of value and p 6.94e-17
+  cnn      mean sum_i H_i on the test decisions +0.001, mean |sum| 0.023
+  cnncost  mean sum_i H_i on the test decisions +0.017, mean |sum| 0.032
+  ou       mean sum_i H_i on the test decisions -0.004, mean |sum| 0.033
+  rev20    mean sum_i H_i on the test decisions -0.008, mean |sum| 0.045
+  rev5     mean sum_i H_i on the test decisions -0.008, mean |sum| 0.040
+step 0 checks: all passed; rebuild 4.9 min, total 4.9 min
+
+==== exp42 --download, 2026-11-15T22:50:27; numpy 2.0.1, pandas 2.2.3
+yfinance 1.7.0: 345 tickers, 2005-01-01 .. 2025-11-21, auto_adjust=False
+  block 1: 50 tickers, 5 s
+  block 2: 50 tickers, 4 s
+  block 3: 50 tickers, 5 s
+  block 4: 50 tickers, 5 s
+  block 5: 50 tickers, 5 s
+  block 6: 50 tickers, 5 s
+  block 7: 45 tickers, 4 s
+  no data for 9 tickers, one retry: ['AVB', 'BK', 'CTRA', 'EA', 'EQR', 'HOLX', 'IPG', 'K', 'MMC']
+  still without data after the retry: 9 ['AVB', 'BK', 'CTRA', 'EA', 'EQR', 'HOLX', 'IPG', 'K', 'MMC']
+saved yahoo_ohlc_2026-11-15.parquet: 1766352 rows, 336 tickers, 2005-01-03 .. 2025-11-21; md5 6c8fe42cad550ba3f37ab147eb415fa7
+saved yahoo_ohlc_2026-11-15.xlsx (88 MB, 130 s); md5 a328aefef63891d59523cd70a47d5d00
+data check: Yahoo days not in the panel 1; window 2016-12-01 .. 2025-11-20, 2256 panel days
+  stocks with Yahoo data 336 / 345; accepted 335, not accepted 10 (limit 17); min share within 0.001 among accepted 0.9991
+    not accepted: AVB UN Equity (AVALONBAY COMMUN) -> AVB: share 0.000, Yahoo days 0
+    not accepted: BK UN Equity (BANK NY MELLON) -> BK: share 0.000, Yahoo days 0
+    not accepted: CTRA UN Equity (COTERRA ENERGY I) -> CTRA: share 0.000, Yahoo days 0
+    not accepted: EA UW Equity (ELECTRONIC ARTS) -> EA: share 0.000, Yahoo days 0
+    not accepted: EQR UN Equity (EQUITY RESIDENTI) -> EQR: share 0.000, Yahoo days 0
+    not accepted: HOLX UW Equity (HOLOGIC INC) -> HOLX: share 0.000, Yahoo days 0
+    not accepted: IPG UN Equity (INTERPUBLIC GRP) -> IPG: share 0.000, Yahoo days 0
+    not accepted: K UN Equity (KELLANOVA) -> K: share 0.000, Yahoo days 0
+    not accepted: MMC UN Equity (MARSH & MCLENNAN) -> MMC: share 0.000, Yahoo days 0
+    not accepted: TPL UN Equity (TEXAS PACIFIC LA) -> TPL: share 0.946, Yahoo days 2256
+  opens needed 2236 days x 335 accepted stocks = 749060 stock-days; missing, zero or non-positive 0 (0.000%, limit 0.5%), of which without a previous close 0; stock-days of (c) on the (b) return for lack of an open 0
+  by year (accepted stocks): 2016: median |overnight| 0.23%, open = previous close 3.74%, |overnight| > 20% 0.000%; 2017: median |overnight| 0.23%, open = previous close 4.46%, |overnight| > 20% 0.001%; 2018: median |overnight| 0.33%, open = previous close 2.55%, |overnight| > 20% 0.005%; 2019: median |overnight| 0.34%, open = previous close 2.39%, |overnight| > 20% 0.012%; 2020: median |overnight| 0.65%, open = previous close 1.51%, |overnight| > 20% 0.038%; 2021: median |overnight| 0.37%, open = previous close 2.37%, |overnight| > 20% 0.001%; 2022: median |overnight| 0.57%, open = previous close 1.54%, |overnight| > 20% 0.012%; 2023: median |overnight| 0.39%, open = previous close 2.19%, |overnight| > 20% 0.008%; 2024: median |overnight| 0.36%, open = previous close 2.89%, |overnight| > 20% 0.009%; 2025: median |overnight| 0.40%, open = previous close 2.54%, |overnight| > 20% 0.015%
+  stop rule: passed
+==== end --download: 5.5 min
+
+==== exp42 --run, 2026-11-15T22:56:31; numpy 2.0.1, pandas 2.2.3
+345 stocks, 5256 days 2005-01-03 .. 2025-11-20 (193 holidays dropped); choices on 2010-02-09 .. 2016-12-30; test 2017-01-03 .. 2025-11-20 (2235 days)
+  residuals: 1000 days (52 s)
+  residuals: 2000 days (105 s)
+  residuals: 3000 days (162 s)
+  residuals: 4000 days (214 s)
+  residuals: 5000 days (266 s)
+residuals and inputs: 4.5 min
+rebuild done: 4.5 min; k and lambda chosen on 2010-2016: {'rev20': 1, 'rev5': 10, 'ou': 20, 'cnncost': 0.2}
+check daily series vs exp34_daily.parquet: 18 series x 3 columns, max abs gap 0.00e+00 (< 1e-10: True)
+check bands: chosen now {'rev20': 1, 'rev5': 10, 'ou': 20, 'cnncost': 0.2}, in exp34_bands.csv {'rev20': 1, 'rev5': 10, 'ou': 20, 'cnncost': 0.2}: same True; lambda in npz 0.2: same True; max gap of the selection Sharpe ratios 6.25e-17; smoothed chain vs npz 0.0e+00
+check Sharpe ratios of (a), (b) vs exp34_summary.csv (gross, net 2 bp, 2 bp + short): max gap 4.44e-16
+  LW cnncost_one_vs_rev20: +0.1745 p 0.5322  (exp34: +0.1745 p 0.5322)
+  LW cnncost_two_vs_rev20: +0.0746 p 0.8113  (exp34: +0.0746 p 0.8113)
+  LW cnncost_three_vs_rev20: +0.3053 p 0.2591  (exp34: +0.3053 p 0.2591)
+  LW cnncost_mean_vs_rev20: +0.2136 p 0.4382  (exp34: +0.2136 p 0.4382)
+check Ledoit-Wolf vs exp34_rules.csv: best rule rev20, max gap of value and p 6.94e-17
+  cnn      mean sum_i H_i on the test decisions +0.001, mean |sum| 0.023
+  cnncost  mean sum_i H_i on the test decisions +0.017, mean |sum| 0.032
+  ou       mean sum_i H_i on the test decisions -0.004, mean |sum| 0.033
+  rev20    mean sum_i H_i on the test decisions -0.008, mean |sum| 0.045
+  rev5     mean sum_i H_i on the test decisions -0.008, mean |sum| 0.040
+step 0 checks: all passed; rebuild 4.5 min, total 4.6 min
+Yahoo data yahoo_ohlc_2026-11-15.parquet: 1766352 rows, 336 tickers, md5 6c8fe42cad550ba3f37ab147eb415fa7
+data check: Yahoo days not in the panel 1; window 2016-12-01 .. 2025-11-20, 2256 panel days
+  stocks with Yahoo data 336 / 345; accepted 335, not accepted 10 (limit 17); min share within 0.001 among accepted 0.9991
+    not accepted: AVB UN Equity (AVALONBAY COMMUN) -> AVB: share 0.000, Yahoo days 0
+    not accepted: BK UN Equity (BANK NY MELLON) -> BK: share 0.000, Yahoo days 0
+    not accepted: CTRA UN Equity (COTERRA ENERGY I) -> CTRA: share 0.000, Yahoo days 0
+    not accepted: EA UW Equity (ELECTRONIC ARTS) -> EA: share 0.000, Yahoo days 0
+    not accepted: EQR UN Equity (EQUITY RESIDENTI) -> EQR: share 0.000, Yahoo days 0
+    not accepted: HOLX UW Equity (HOLOGIC INC) -> HOLX: share 0.000, Yahoo days 0
+    not accepted: IPG UN Equity (INTERPUBLIC GRP) -> IPG: share 0.000, Yahoo days 0
+    not accepted: K UN Equity (KELLANOVA) -> K: share 0.000, Yahoo days 0
+    not accepted: MMC UN Equity (MARSH & MCLENNAN) -> MMC: share 0.000, Yahoo days 0
+    not accepted: TPL UN Equity (TEXAS PACIFIC LA) -> TPL: share 0.946, Yahoo days 2256
+  opens needed 2236 days x 335 accepted stocks = 749060 stock-days; missing, zero or non-positive 0 (0.000%, limit 0.5%), of which without a previous close 0; stock-days of (c) on the (b) return for lack of an open 0
+  by year (accepted stocks): 2016: median |overnight| 0.23%, open = previous close 3.74%, |overnight| > 20% 0.000%; 2017: median |overnight| 0.23%, open = previous close 4.46%, |overnight| > 20% 0.001%; 2018: median |overnight| 0.33%, open = previous close 2.55%, |overnight| > 20% 0.005%; 2019: median |overnight| 0.34%, open = previous close 2.39%, |overnight| > 20% 0.012%; 2020: median |overnight| 0.65%, open = previous close 1.51%, |overnight| > 20% 0.038%; 2021: median |overnight| 0.37%, open = previous close 2.37%, |overnight| > 20% 0.001%; 2022: median |overnight| 0.57%, open = previous close 1.54%, |overnight| > 20% 0.012%; 2023: median |overnight| 0.39%, open = previous close 2.19%, |overnight| > 20% 0.008%; 2024: median |overnight| 0.36%, open = previous close 2.89%, |overnight| > 20% 0.009%; 2025: median |overnight| 0.40%, open = previous close 2.54%, |overnight| > 20% 0.015%
+  stop rule: passed
+
+net Sharpe at 2 bp per side, test 2017-2025 (networks: mean of the 3 seeds)
+  config       (a)     (b)     (c)   gross (a)/(b)/(c)          2bp+short (c)  turnover
+  cnncost   +0.473  +0.394  +0.384   +0.714 / +0.635 / +0.629   -0.021   0.119
+  cnn       -2.274  -3.000  -2.503   +0.788 / +0.147 / +0.476   -3.117   1.211
+  rev20     +0.288  +0.039  +0.179   +0.838 / +0.592 / +0.746   -0.135   0.454
+  rev5      +0.202  +0.022  +0.218   +0.412 / +0.239 / +0.435   -0.118   0.163
+  ou        -0.532  -0.518  -0.551   -0.384 / -0.369 / -0.403   -0.981   0.087
+  cnncost seed 1: (a) +0.463 (b) +0.408 (c) +0.383
+  cnncost seed 2: (a) +0.363 (b) +0.275 (c) +0.273
+  cnncost seed 3: (a) +0.594 (b) +0.500 (c) +0.496
+main test (Ledoit-Wolf, net 2 bp, timing c): best banded rule in (c) rev5; cnncost_one_vs_rev5 +0.165 p 0.687; cnncost_two_vs_rev5 +0.055 p 0.896; cnncost_three_vs_rev5 +0.278 p 0.485; cnncost_mean_vs_rev5 +0.187 p 0.645
+  descriptive LW (a) cnncost_one_vs_rev20: +0.175 p 0.532
+  descriptive LW (a) cnncost_two_vs_rev20: +0.075 p 0.811
+  descriptive LW (a) cnncost_three_vs_rev20: +0.305 p 0.259
+  descriptive LW (a) cnncost_mean_vs_rev20: +0.214 p 0.438
+  descriptive LW (b) cnncost_one_vs_rev20: +0.369 p 0.191
+  descriptive LW (b) cnncost_two_vs_rev20: +0.236 p 0.456
+  descriptive LW (b) cnncost_three_vs_rev20: +0.461 p 0.097
+  descriptive LW (b) cnncost_mean_vs_rev20: +0.380 p 0.178
+  descriptive LW (c) cnncost_one_vs_rev20: +0.204 p 0.476
+  descriptive LW (c) cnncost_two_vs_rev20: +0.093 p 0.761
+  descriptive LW (c) cnncost_three_vs_rev20: +0.317 p 0.247
+  descriptive LW (c) cnncost_mean_vs_rev20: +0.226 p 0.412
+  prediction cnncost_open_between_b_and_a: +0.3839 -> False (a +0.4732, b +0.3942)
+  prediction cnn_open_between_b_and_a: -2.5032 -> True (a -2.2742, b -2.9996)
+  prediction rev20_open_between_b_and_a: +0.1793 -> True (a +0.2884, b +0.0388)
+  prediction rev5_open_between_b_and_a: +0.2181 -> False (a +0.2016, b +0.0222)
+  prediction ou_open_between_b_and_a: -0.5514 -> False (a -0.5318, b -0.5176)
+  prediction cnncost_open_0.39_0.47: +0.3839 -> False
+  prediction rev20_open_0.04_0.29: +0.1793 -> True
+  prediction main_test_p_gt_0.05: +0.6450 -> True
+==== end --run: 5.7 min
