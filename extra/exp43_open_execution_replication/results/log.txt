@@ -1,0 +1,220 @@
+
+==== exp43 --check, 2026-11-16T02:32:15; python 3.12.9, numpy 2.0.1, pandas 2.2.3, torch 2.5.1+cpu; 3 workers x 5 threads
+345 stocks, 3021 days 2005-01-03 .. 2016-12-30 (109 holidays dropped); decisions 2010-02-05 .. 2016-12-30, returns 2010-02-09 .. 2016-12-30 (1737 days)
+  residuals: 1000 days (57 s)
+  residuals: 2000 days (113 s)
+residuals and inputs: 2.6 min
+check OU (a) vs exp33_daily.parquet: max daily gap 0.00e+00
+check OU (b) vs exp33_daily.parquet: max daily gap 0.00e+00
+  ou    (a) gross SR +0.6794 (exp33b +0.6794), turnover 0.9799; max gap of the five statistics 9.0e-17
+  ou    (b) gross SR +0.1849 (exp33b +0.1849), turnover 0.9799; max gap of the five statistics 1.1e-16
+  rev5  (a) gross SR +0.9252 (exp33b +0.9252), turnover 0.8110; max gap of the five statistics 1.1e-16
+  rev5  (b) gross SR -0.0868 (exp33b -0.0868), turnover 0.8110; max gap of the five statistics 6.9e-17
+  rev20 (a) gross SR +0.9735 (exp33b +0.9735), turnover 0.4526; max gap of the five statistics 6.6e-17
+  rev20 (b) gross SR +0.5053 (exp33b +0.5053), turnover 0.4525; max gap of the five statistics 9.7e-17
+check OU, rev5, rev20 vs exp33b_rules.csv: max gap 1.11e-16 (< 1e-12: True)
+Yahoo data extra\exp42_open_execution\data\yahoo_ohlc_2026-11-15.parquet: md5 6c8fe42cad550ba3f37ab147eb415fa7 (expected 6c8fe42cad550ba3f37ab147eb415fa7: True)
+  cut at 2016-12-31: 1015056 rows, 336 tickers, 2005-01-03 .. 2016-12-30
+data check: window 2010-01-01 .. 2016-12-30, 1762 panel days; Yahoo days in the window not in the panel 0
+  stocks with Yahoo data 336 / 345; accepted 307, not accepted 38 (limit 17); min share within 0.001 among accepted 0.9813
+    not accepted: AAPL UW Equity (APPLE INC) -> AAPL: share 0.973, Yahoo days 1762
+    not accepted: ADBE UW Equity (ADOBE INC) -> ADBE: share 0.970, Yahoo days 1762
+    not accepted: AMAT UW Equity (APPLIED MATERIAL) -> AMAT: share 0.952, Yahoo days 1762
+    not accepted: AMGN UW Equity (AMGEN INC) -> AMGN: share 0.976, Yahoo days 1762
+    not accepted: AVB UN Equity (AVALONBAY COMMUN) -> AVB: share 0.000, Yahoo days 0
+    not accepted: AXON UW Equity (AXON ENTERPRISE) -> AXON: share 0.927, Yahoo days 1762
+    not accepted: BK UN Equity (BANK NY MELLON) -> BK: share 0.000, Yahoo days 0
+    not accepted: C UN Equity (CITIGROUP INC) -> C: share 0.978, Yahoo days 1762
+    not accepted: CMCSA UW Equity (COMCAST CORP-A) -> CMCSA: share 0.961, Yahoo days 1762
+    not accepted: CSCO UW Equity (CISCO SYSTEMS) -> CSCO: share 0.934, Yahoo days 1762
+    not accepted: CTRA UN Equity (COTERRA ENERGY I) -> CTRA: share 0.000, Yahoo days 0
+    not accepted: EA UW Equity (ELECTRONIC ARTS) -> EA: share 0.000, Yahoo days 0
+    not accepted: EBAY UW Equity (EBAY INC) -> EBAY: share 0.973, Yahoo days 1762
+    not accepted: EQR UN Equity (EQUITY RESIDENTI) -> EQR: share 0.000, Yahoo days 0
+    not accepted: FITB UW Equity (FIFTH THIRD BANC) -> FITB: share 0.948, Yahoo days 1762
+    not accepted: GEN UW Equity (GEN DIGITAL INC) -> GEN: share 0.960, Yahoo days 1762
+    not accepted: GILD UW Equity (GILEAD SCIENCES) -> GILD: share 0.976, Yahoo days 1762
+    not accepted: GOOGL UW Equity (ALPHABET INC-A) -> GOOGL: share 0.977, Yahoo days 1762
+    not accepted: HBAN UW Equity (HUNTINGTON BANC) -> HBAN: share 0.827, Yahoo days 1762
+    not accepted: HOLX UW Equity (HOLOGIC INC) -> HOLX: share 0.000, Yahoo days 0
+    not accepted: INCY UW Equity (INCYTE CORP) -> INCY: share 0.972, Yahoo days 1762
+    not accepted: INTC UW Equity (INTEL CORP) -> INTC: share 0.961, Yahoo days 1762
+    not accepted: IPG UN Equity (INTERPUBLIC GRP) -> IPG: share 0.000, Yahoo days 0
+    not accepted: K UN Equity (KELLANOVA) -> K: share 0.000, Yahoo days 0
+    not accepted: KEY UN Equity (KEYCORP) -> KEY: share 0.974, Yahoo days 1762
+    not accepted: MMC UN Equity (MARSH & MCLENNAN) -> MMC: share 0.000, Yahoo days 0
+    not accepted: MSFT UW Equity (MICROSOFT CORP) -> MSFT: share 0.935, Yahoo days 1762
+    not accepted: NFLX UW Equity (NETFLIX INC) -> NFLX: share 0.974, Yahoo days 1762
+    not accepted: NTAP UW Equity (NETAPP INC) -> NTAP: share 0.978, Yahoo days 1762
+    not accepted: NVDA UW Equity (NVIDIA CORP) -> NVDA: share 0.954, Yahoo days 1762
+    not accepted: ON UW Equity (ON SEMICONDUCTOR) -> ON: share 0.873, Yahoo days 1762
+    not accepted: PFE UN Equity (PFIZER INC) -> PFE: share 0.980, Yahoo days 1762
+    not accepted: PTC UW Equity (PTC INC) -> PTC: share 0.972, Yahoo days 1762
+    not accepted: QCOM UW Equity (QUALCOMM INC) -> QCOM: share 0.970, Yahoo days 1762
+    not accepted: STLD UW Equity (STEEL DYNAMICS) -> STLD: share 0.944, Yahoo days 1762
+    not accepted: TPL UN Equity (TEXAS PACIFIC LA) -> TPL: share 0.485, Yahoo days 1762
+    not accepted: TTWO UW Equity (TAKE-TWO INTERAC) -> TTWO: share 0.960, Yahoo days 1762
+    not accepted: VRTX UW Equity (VERTEX PHARM) -> VRTX: share 0.969, Yahoo days 1762
+  opens needed 1738 days (2010-02-08 .. 2016-12-30) x 307 accepted stocks = 533566 stock-days; missing, zero or non-positive 0 (0.000%, limit 0.5%), of which without a previous close 0; stock-days of (c) on the (b) return for lack of an open 0
+  by year (accepted stocks): 2010: median |overnight| 0.43%, open = previous close 2.85%, |overnight| > 20% 0.003%; 2011: median |overnight| 0.48%, open = previous close 2.07%, |overnight| > 20% 0.003%; 2012: median |overnight| 0.34%, open = previous close 3.01%, |overnight| > 20% 0.009%; 2013: median |overnight| 0.28%, open = previous close 3.27%, |overnight| > 20% 0.004%; 2014: median |overnight| 0.27%, open = previous close 3.42%, |overnight| > 20% 0.004%; 2015: median |overnight| 0.34%, open = previous close 3.17%, |overnight| > 20% 0.003%; 2016: median |overnight| 0.33%, open = previous close 3.50%, |overnight| > 20% 0.001%
+  stop rule: STOP
+stop rule of the data triggered: stop
+
+==== exp43 --run, 2026-11-16T03:58:49; python 3.12.9, numpy 2.0.1, pandas 2.2.3, torch 2.5.1+cpu; 3 workers x 5 threads
+keep the system awake while running: True
+345 stocks, 3021 days 2005-01-03 .. 2016-12-30 (109 holidays dropped); decisions 2010-02-05 .. 2016-12-30, returns 2010-02-09 .. 2016-12-30 (1737 days)
+  residuals: 1000 days (56 s)
+  residuals: 2000 days (113 s)
+residuals and inputs: 2.6 min
+check OU (a) vs exp33_daily.parquet: max daily gap 0.00e+00
+check OU (b) vs exp33_daily.parquet: max daily gap 0.00e+00
+  ou    (a) gross SR +0.6794 (exp33b +0.6794), turnover 0.9799; max gap of the five statistics 9.0e-17
+  ou    (b) gross SR +0.1849 (exp33b +0.1849), turnover 0.9799; max gap of the five statistics 1.1e-16
+  rev5  (a) gross SR +0.9252 (exp33b +0.9252), turnover 0.8110; max gap of the five statistics 1.1e-16
+  rev5  (b) gross SR -0.0868 (exp33b -0.0868), turnover 0.8110; max gap of the five statistics 6.9e-17
+  rev20 (a) gross SR +0.9735 (exp33b +0.9735), turnover 0.4526; max gap of the five statistics 6.6e-17
+  rev20 (b) gross SR +0.5053 (exp33b +0.5053), turnover 0.4525; max gap of the five statistics 9.7e-17
+check OU, rev5, rev20 vs exp33b_rules.csv: max gap 1.11e-16 (< 1e-12: True)
+Yahoo data extra\exp42_open_execution\data\yahoo_ohlc_2026-11-15.parquet: md5 6c8fe42cad550ba3f37ab147eb415fa7 (expected 6c8fe42cad550ba3f37ab147eb415fa7: True)
+  cut at 2016-12-31: 1015056 rows, 336 tickers, 2005-01-03 .. 2016-12-30
+data check, tolerance 0.002: window 2010-01-01 .. 2016-12-30, 1762 panel days; Yahoo days in the window not in the panel 0
+  stocks with Yahoo data 336 / 345; accepted 332, not accepted 13 (limit 17); min share within 0.002 among accepted 0.9807
+    not accepted: AVB UN Equity (AVALONBAY COMMUN) -> AVB: share 0.000, Yahoo days 0
+    not accepted: AXON UW Equity (AXON ENTERPRISE) -> AXON: share 0.957, Yahoo days 1762
+    not accepted: BK UN Equity (BANK NY MELLON) -> BK: share 0.000, Yahoo days 0
+    not accepted: CTRA UN Equity (COTERRA ENERGY I) -> CTRA: share 0.000, Yahoo days 0
+    not accepted: EA UW Equity (ELECTRONIC ARTS) -> EA: share 0.000, Yahoo days 0
+    not accepted: EQR UN Equity (EQUITY RESIDENTI) -> EQR: share 0.000, Yahoo days 0
+    not accepted: HBAN UW Equity (HUNTINGTON BANC) -> HBAN: share 0.955, Yahoo days 1762
+    not accepted: HOLX UW Equity (HOLOGIC INC) -> HOLX: share 0.000, Yahoo days 0
+    not accepted: IPG UN Equity (INTERPUBLIC GRP) -> IPG: share 0.000, Yahoo days 0
+    not accepted: K UN Equity (KELLANOVA) -> K: share 0.000, Yahoo days 0
+    not accepted: MMC UN Equity (MARSH & MCLENNAN) -> MMC: share 0.000, Yahoo days 0
+    not accepted: ON UW Equity (ON SEMICONDUCTOR) -> ON: share 0.976, Yahoo days 1762
+    not accepted: TPL UN Equity (TEXAS PACIFIC LA) -> TPL: share 0.573, Yahoo days 1762
+  opens needed 1738 days (2010-02-08 .. 2016-12-30) x 332 accepted stocks = 577016 stock-days; missing, zero or non-positive 0 (0.000%, limit 0.5%), of which without a previous close 0; stock-days of (c) on the (b) return for lack of an open 0
+  by year (accepted stocks): 2010: median |overnight| 0.44%, open = previous close 2.91%, |overnight| > 20% 0.005%; 2011: median |overnight| 0.49%, open = previous close 2.14%, |overnight| > 20% 0.004%; 2012: median |overnight| 0.35%, open = previous close 3.04%, |overnight| > 20% 0.012%; 2013: median |overnight| 0.28%, open = previous close 3.30%, |overnight| > 20% 0.008%; 2014: median |overnight| 0.27%, open = previous close 3.41%, |overnight| > 20% 0.006%; 2015: median |overnight| 0.35%, open = previous close 3.15%, |overnight| > 20% 0.002%; 2016: median |overnight| 0.34%, open = previous close 3.44%, |overnight| > 20% 0.001%
+  stop rule: passed
+descriptive data check with exp42's tolerance 0.001 (no stop rule; for the descriptive (c) only)
+data check, tolerance 0.001: window 2010-01-01 .. 2016-12-30, 1762 panel days; Yahoo days in the window not in the panel 0
+  stocks with Yahoo data 336 / 345; accepted 307, not accepted 38 (limit 17); min share within 0.001 among accepted 0.9813
+    not accepted: AAPL UW Equity (APPLE INC) -> AAPL: share 0.973, Yahoo days 1762
+    not accepted: ADBE UW Equity (ADOBE INC) -> ADBE: share 0.970, Yahoo days 1762
+    not accepted: AMAT UW Equity (APPLIED MATERIAL) -> AMAT: share 0.952, Yahoo days 1762
+    not accepted: AMGN UW Equity (AMGEN INC) -> AMGN: share 0.976, Yahoo days 1762
+    not accepted: AVB UN Equity (AVALONBAY COMMUN) -> AVB: share 0.000, Yahoo days 0
+    not accepted: AXON UW Equity (AXON ENTERPRISE) -> AXON: share 0.927, Yahoo days 1762
+    not accepted: BK UN Equity (BANK NY MELLON) -> BK: share 0.000, Yahoo days 0
+    not accepted: C UN Equity (CITIGROUP INC) -> C: share 0.978, Yahoo days 1762
+    not accepted: CMCSA UW Equity (COMCAST CORP-A) -> CMCSA: share 0.961, Yahoo days 1762
+    not accepted: CSCO UW Equity (CISCO SYSTEMS) -> CSCO: share 0.934, Yahoo days 1762
+    not accepted: CTRA UN Equity (COTERRA ENERGY I) -> CTRA: share 0.000, Yahoo days 0
+    not accepted: EA UW Equity (ELECTRONIC ARTS) -> EA: share 0.000, Yahoo days 0
+    not accepted: EBAY UW Equity (EBAY INC) -> EBAY: share 0.973, Yahoo days 1762
+    not accepted: EQR UN Equity (EQUITY RESIDENTI) -> EQR: share 0.000, Yahoo days 0
+    not accepted: FITB UW Equity (FIFTH THIRD BANC) -> FITB: share 0.948, Yahoo days 1762
+    not accepted: GEN UW Equity (GEN DIGITAL INC) -> GEN: share 0.960, Yahoo days 1762
+    not accepted: GILD UW Equity (GILEAD SCIENCES) -> GILD: share 0.976, Yahoo days 1762
+    not accepted: GOOGL UW Equity (ALPHABET INC-A) -> GOOGL: share 0.977, Yahoo days 1762
+    not accepted: HBAN UW Equity (HUNTINGTON BANC) -> HBAN: share 0.827, Yahoo days 1762
+    not accepted: HOLX UW Equity (HOLOGIC INC) -> HOLX: share 0.000, Yahoo days 0
+    not accepted: INCY UW Equity (INCYTE CORP) -> INCY: share 0.972, Yahoo days 1762
+    not accepted: INTC UW Equity (INTEL CORP) -> INTC: share 0.961, Yahoo days 1762
+    not accepted: IPG UN Equity (INTERPUBLIC GRP) -> IPG: share 0.000, Yahoo days 0
+    not accepted: K UN Equity (KELLANOVA) -> K: share 0.000, Yahoo days 0
+    not accepted: KEY UN Equity (KEYCORP) -> KEY: share 0.974, Yahoo days 1762
+    not accepted: MMC UN Equity (MARSH & MCLENNAN) -> MMC: share 0.000, Yahoo days 0
+    not accepted: MSFT UW Equity (MICROSOFT CORP) -> MSFT: share 0.935, Yahoo days 1762
+    not accepted: NFLX UW Equity (NETFLIX INC) -> NFLX: share 0.974, Yahoo days 1762
+    not accepted: NTAP UW Equity (NETAPP INC) -> NTAP: share 0.978, Yahoo days 1762
+    not accepted: NVDA UW Equity (NVIDIA CORP) -> NVDA: share 0.954, Yahoo days 1762
+    not accepted: ON UW Equity (ON SEMICONDUCTOR) -> ON: share 0.873, Yahoo days 1762
+    not accepted: PFE UN Equity (PFIZER INC) -> PFE: share 0.980, Yahoo days 1762
+    not accepted: PTC UW Equity (PTC INC) -> PTC: share 0.972, Yahoo days 1762
+    not accepted: QCOM UW Equity (QUALCOMM INC) -> QCOM: share 0.970, Yahoo days 1762
+    not accepted: STLD UW Equity (STEEL DYNAMICS) -> STLD: share 0.944, Yahoo days 1762
+    not accepted: TPL UN Equity (TEXAS PACIFIC LA) -> TPL: share 0.485, Yahoo days 1762
+    not accepted: TTWO UW Equity (TAKE-TWO INTERAC) -> TTWO: share 0.960, Yahoo days 1762
+    not accepted: VRTX UW Equity (VERTEX PHARM) -> VRTX: share 0.969, Yahoo days 1762
+  opens needed 1738 days (2010-02-08 .. 2016-12-30) x 307 accepted stocks = 533566 stock-days; missing, zero or non-positive 0 (0.000%, limit 0.5%), of which without a previous close 0; stock-days of (c) on the (b) return for lack of an open 0
+  by year (accepted stocks): 2010: median |overnight| 0.43%, open = previous close 2.85%, |overnight| > 20% 0.003%; 2011: median |overnight| 0.48%, open = previous close 2.07%, |overnight| > 20% 0.003%; 2012: median |overnight| 0.34%, open = previous close 3.01%, |overnight| > 20% 0.009%; 2013: median |overnight| 0.28%, open = previous close 3.27%, |overnight| > 20% 0.004%; 2014: median |overnight| 0.27%, open = previous close 3.42%, |overnight| > 20% 0.004%; 2015: median |overnight| 0.34%, open = previous close 3.17%, |overnight| > 20% 0.003%; 2016: median |overnight| 0.33%, open = previous close 3.50%, |overnight| > 20% 0.001%
+  stop rule: STOP
+training the CNN+Transformer, 3 seeds (exp33's run_network, Spec(), net_seed)
+  cnn seed 3 refit 1: in sample -1.27 -> +6.53, 498 s
+  cnn seed 1 refit 1: in sample +1.63 -> +5.69, 529 s
+  cnn seed 2 refit 1: in sample -1.61 -> +6.84, 536 s
+  cnn seed 3 refit 2: in sample -1.76 -> +6.38, 421 s
+  cnn seed 1 refit 2: in sample +0.96 -> +6.84, 425 s
+  cnn seed 2 refit 2: in sample +1.03 -> +5.72, 424 s
+  cnn seed 3 refit 3: in sample +1.34 -> +7.31, 412 s
+  cnn seed 1 refit 3: in sample +1.09 -> +6.30, 432 s
+  cnn seed 2 refit 3: in sample -2.20 -> +5.98, 439 s
+  cnn seed 3 refit 4: in sample +1.57 -> +6.57, 499 s
+  cnn seed 1 refit 4: in sample -1.52 -> +6.18, 540 s
+  cnn seed 2 refit 4: in sample -1.80 -> +7.43, 549 s
+  cnn seed 3 refit 5: in sample +2.45 -> +6.26, 498 s
+  cnn seed 1 refit 5: in sample +1.99 -> +6.15, 523 s
+  cnn seed 2 refit 5: in sample -0.21 -> +7.06, 523 s
+  cnn seed 3 refit 6: in sample -2.05 -> +6.21, 477 s
+  cnn seed 1 refit 6: in sample +1.72 -> +5.67, 511 s
+  cnn seed 2 refit 6: in sample +0.13 -> +5.76, 514 s
+  cnn seed 3 refit 7: in sample +1.76 -> +6.46, 457 s
+  cnn seed 1 refit 7: in sample +1.50 -> +5.92, 451 s
+  cnn seed 2 refit 7: in sample +2.04 -> +6.09, 448 s
+  cnn seed 3 refit 8: in sample -0.21 -> +6.29, 424 s
+  cnn seed 1 refit 8: in sample +1.57 -> +5.47, 448 s
+  cnn seed 2 refit 8: in sample -1.60 -> +6.65, 458 s
+  cnn seed 3 refit 9: in sample +0.88 -> +6.55, 490 s
+  cnn seed 1 refit 9: in sample +0.59 -> +6.01, 548 s
+  cnn seed 2 refit 9: in sample +1.89 -> +7.02, 546 s
+  cnn seed 3 refit 10: in sample -1.86 -> +6.41, 499 s
+  cnn seed 1 refit 10: in sample +0.10 -> +5.68, 522 s
+  cnn seed 2 refit 10: in sample -0.28 -> +7.79, 524 s
+  cnn seed 3 refit 11: in sample -1.83 -> +6.07, 498 s
+  cnn seed 1 refit 11: in sample +1.77 -> +6.25, 518 s
+  cnn seed 2 refit 11: in sample +0.02 -> +5.71, 517 s
+  cnn seed 3 refit 12: in sample +2.43 -> +5.85, 496 s
+  cnn seed 1 refit 12: in sample -1.10 -> +5.17, 520 s
+  cnn seed 2 refit 12: in sample -1.65 -> +5.91, 526 s
+  cnn seed 3 refit 13: in sample +0.37 -> +5.86, 482 s
+  cnn seed 1 refit 13: in sample -1.99 -> +6.48, 461 s
+  cnn seed 2 refit 13: in sample -0.89 -> +6.40, 458 s
+  cnn seed 3 refit 14: in sample -0.84 -> +5.69, 442 s
+  cnn seed 3: 14 fits, 109.9 min; in sample after training +6.32 (mean)
+  cnn seed 1 refit 14: in sample -1.10 -> +6.17, 411 s
+  cnn seed 1: 14 fits, 114.0 min; in sample after training +6.00 (mean)
+  cnn seed 2 refit 14: in sample +0.82 -> +5.51, 396 s
+  cnn seed 2: 14 fits, 114.3 min; in sample after training +6.42 (mean)
+training done: 114.5 min
+reproducibility: CNN daily returns (a), (b) vs exp33_daily.parquet, max gap 0.00e+00 (<= 1e-8: True); in-sample Sharpe after training vs exp33_fits.csv, max gap 8.88e-16; P&L residual vs stocks 3.4e-17
+
+test 2010-02-09 .. 2016-12-30 (1737 days); CNN: mean of the 3 seeds' Sharpe ratios
+  config gross (a)  (b)     (c)     | net 2 bp (a)  (b)     (c)     | turnover (a)
+  cnn     +2.331  +0.840  +1.505   |  -1.278  -2.888  -2.038   | 1.189
+  ou      +0.679  +0.185  +0.147   |  -1.450  -1.946  -1.933   | 0.980
+  rev5    +0.925  -0.087  +0.114   |  -0.374  -1.407  -1.191   | 0.811
+  rev20   +0.974  +0.505  +0.560   |  +0.233  -0.240  -0.188   | 0.453
+  cnn seed 1: (a) +2.548 (b) +1.341 (c) +1.800
+  cnn seed 2: (a) +2.156 (b) +0.612 (c) +1.177
+  cnn seed 3: (a) +2.290 (b) +0.566 (c) +1.539
+main test (Ledoit-Wolf, gross, timing c): better reversal in (c) rev20; cnn_one_vs_rev20 +1.240 p 0.0084; cnn_two_vs_rev20 +0.617 p 0.2008; cnn_three_vs_rev20 +0.979 p 0.0441; cnn_mean_vs_rev20 +1.122 p 0.0167
+  descriptive LW (a) cnn_one_vs_rev20: +1.574 p 0.0007 (exp33b: +1.574 p 0.0007)
+  descriptive LW (a) cnn_two_vs_rev20: +1.182 p 0.0123 (exp33b: +1.182 p 0.0123)
+  descriptive LW (a) cnn_three_vs_rev20: +1.316 p 0.0047 (exp33b: +1.316 p 0.0047)
+  descriptive LW (a) cnn_mean_vs_rev20: +1.621 p 0.0004 (exp33b: +1.621 p 0.0004)
+  descriptive LW (b) cnn_one_vs_rev20: +0.836 p 0.0796 (exp33b: +0.836 p 0.0796)
+  descriptive LW (b) cnn_two_vs_rev20: +0.107 p 0.8212 (exp33b: +0.107 p 0.8212)
+  descriptive LW (b) cnn_three_vs_rev20: +0.061 p 0.8982 (exp33b: +0.061 p 0.8982)
+  descriptive LW (b) cnn_mean_vs_rev20: +0.427 p 0.3608 (exp33b: +0.427 p 0.3608)
+  prediction cnn_open_0.84_2.33: +1.5055 -> True
+  prediction cnn_open_below_1.6: +1.5055 -> True
+  prediction ou_open_0.18_0.68: +0.1474 -> False
+  prediction rev20_open_0.51_0.97: +0.5603 -> True
+  prediction main_test_p_gt_0.05: +0.0167 -> False
+descriptive (no test): (c) with exp42's tolerance 0.001 (38 stocks on the (b) return) against (c) at 0.002 (13 stocks)
+  cnn    gross +1.505 -> +1.569; net 2 bp -2.038 -> -1.918
+  ou     gross +0.147 -> +0.039; net 2 bp -1.933 -> -1.974
+  rev5   gross +0.114 -> +0.024; net 2 bp -1.191 -> -1.285
+  rev20  gross +0.560 -> +0.583; net 2 bp -0.188 -> -0.165
+md5 cnn_weights.npz 42c4a4c91ae3805a30637e72378eb108 (13.8 MB)
+==== end --run: 119.0 min
