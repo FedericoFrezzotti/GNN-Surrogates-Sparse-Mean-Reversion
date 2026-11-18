@@ -1,0 +1,415 @@
+====================================================================================================
+exp44 --check  2026-11-18T19:18:56  (Frezzo)
+HEAD b0c1c051607c853e9b70dbb48fd61c7bf5bd5a36; tag consegna-17-11: exists, b0c1c051607c853e9b70dbb48fd61c7bf5bd5a36
+python 3.12.9, numpy 2.0.1, pandas 2.2.3, scipy 1.15.3; BLAS threads per process 1, cores 22
+md5 data/prices.pkl: 2fb87fd16ef464d635b294966ded15e4
+md5 results/exp04_walkforward.csv: deb4be8135495d77fa5ed9c24a9b4046
+md5 experiments/exp04_walkforward.py: 43a9a441cc35559b06a8836752397096
+md5 config.py: 7890ed88b04c3148ef232611adce1989
+estimation.test_convention and backtest.self_test: passed
+timing, one step of one universe: enumerate_subsets 8.2 s, nu_extremes 6.9 s, trading 0.16 s; 5 x 41 steps: 0.87 h in one process, 0.18 h of wall time with 5 processes (enumeration in parallel, trading in one)
+eigenvalue checks and timing (results/check_eigen.csv):
+                                                                                              check      value  threshold_or_ref   ok
+                                                                         window U1 step 1: supports  1.425e+05         1.425e+05 True
+                               window U1 step 1: same NaN pattern: nu_extremes vs enumerate_subsets  0.000e+00         0.000e+00 True
+                                window U1 step 1: max |nu_min(nu_extremes) - nu(enumerate_subsets)|  6.661e-16         1.000e-10 True
+                                                                      window U1 step 1: same argmin  1.295e+05         1.295e+05 True
+                                  window U1 step 1: max |nu_min(nu_extremes) - features.support_nu|  9.992e-15         1.000e-10 True
+                    window U1 step 1: max 1 - |cos| between the minimum-nu weights (thesis vs here)  4.441e-16         1.000e-08 True
+                                  window U1 step 1: max |nu_max(nu_extremes) - numpy Cholesky path|  2.220e-15         1.000e-10 True
+                                  window U1 step 1: max |nu_min(nu_extremes) - numpy Cholesky path|  1.021e-14         1.000e-10 True
+                                  window U1 step 1: max relative residual ||M w - nu G w||, maximum  1.859e-15         1.000e-08 True
+                                  window U1 step 1: max relative residual ||M w - nu G w||, minimum  4.685e-14         1.000e-08 True
+                                          window U1 step 1: max |Rayleigh quotient(W_max) - nu_max|  2.220e-15         1.000e-10 True
+                          window U1 step 1: random directions outside [nu_min, nu_max] (max excess) -3.651e-05         1.000e-12 True
+                                         window U1 step 1: seconds: enumerate_subsets / nu_extremes  8.206e+00         6.918e+00 True
+                         simulated VAR, all 4 assets: nu_max(nu_extremes, true A, Gamma_0) vs truth  8.347e-01         8.347e-01 True
+          simulated VAR, all 4 assets: nu_min(nu_extremes) vs selection.nu_weights, true A, Gamma_0  3.578e-02         3.578e-02 True
+     simulated VAR, all 4 assets: empirical var(x'A s)/var(x's) of the max weights vs nu_max (0.02)  8.354e-01         8.354e-01 True
+               simulated VAR, all 4 assets: nu_max estimated (fit_var1, covariance) vs truth (0.02)  8.348e-01         8.347e-01 True
+                    simulated VAR, support [0, 1, 2]: nu_max(nu_extremes, true A, Gamma_0) vs truth  7.430e-01         7.430e-01 True
+     simulated VAR, support [0, 1, 2]: nu_min(nu_extremes) vs selection.nu_weights, true A, Gamma_0  6.373e-02         6.373e-02 True
+simulated VAR, support [0, 1, 2]: empirical var(x'A s)/var(x's) of the max weights vs nu_max (0.02)  7.459e-01         7.459e-01 True
+          simulated VAR, support [0, 1, 2]: nu_max estimated (fit_var1, covariance) vs truth (0.02)  7.415e-01         7.430e-01 True
+                    simulated VAR, support [0, 1, 3]: nu_max(nu_extremes, true A, Gamma_0) vs truth  8.227e-01         8.227e-01 True
+     simulated VAR, support [0, 1, 3]: nu_min(nu_extremes) vs selection.nu_weights, true A, Gamma_0  4.680e-02         4.680e-02 True
+simulated VAR, support [0, 1, 3]: empirical var(x'A s)/var(x's) of the max weights vs nu_max (0.02)  8.229e-01         8.229e-01 True
+          simulated VAR, support [0, 1, 3]: nu_max estimated (fit_var1, covariance) vs truth (0.02)  8.224e-01         8.227e-01 True
+                    simulated VAR, support [0, 2, 3]: nu_max(nu_extremes, true A, Gamma_0) vs truth  8.000e-01         8.000e-01 True
+     simulated VAR, support [0, 2, 3]: nu_min(nu_extremes) vs selection.nu_weights, true A, Gamma_0  9.410e-02         9.410e-02 True
+simulated VAR, support [0, 2, 3]: empirical var(x'A s)/var(x's) of the max weights vs nu_max (0.02)  7.990e-01         7.990e-01 True
+          simulated VAR, support [0, 2, 3]: nu_max estimated (fit_var1, covariance) vs truth (0.02)  8.009e-01         8.000e-01 True
+                    simulated VAR, support [1, 2, 3]: nu_max(nu_extremes, true A, Gamma_0) vs truth  8.287e-01         8.287e-01 True
+     simulated VAR, support [1, 2, 3]: nu_min(nu_extremes) vs selection.nu_weights, true A, Gamma_0  3.924e-01         3.924e-01 True
+simulated VAR, support [1, 2, 3]: empirical var(x'A s)/var(x's) of the max weights vs nu_max (0.02)  8.291e-01         8.291e-01 True
+          simulated VAR, support [1, 2, 3]: nu_max estimated (fit_var1, covariance) vs truth (0.02)  8.287e-01         8.287e-01 True
+                                                     timing: forecast for --run, hours of wall time  1.813e-01         2.000e+00 True
+                                                   timing: forecast for --run, hours in one process  8.703e-01         2.000e+00 True
+  [worker] universe 4 step 10/41  8.3 s thesis
+  [worker] universe 5 step 10/41  8.5 s thesis
+  [worker] universe 2 step 10/41  8.4 s thesis
+  [worker] universe 3 step 10/41  8.4 s thesis
+  [worker] universe 1 step 10/41  8.6 s thesis
+  [worker] universe 4 step 20/41  7.8 s thesis
+  [worker] universe 2 step 20/41  7.9 s thesis
+  [worker] universe 5 step 20/41  7.9 s thesis
+  [worker] universe 3 step 20/41  7.8 s thesis
+  [worker] universe 1 step 20/41  8.0 s thesis
+  [worker] universe 4 step 30/41  7.9 s thesis
+  [worker] universe 5 step 30/41  7.9 s thesis
+  [worker] universe 3 step 30/41  8.0 s thesis
+  [worker] universe 2 step 30/41  8.0 s thesis
+  [worker] universe 1 step 30/41  7.8 s thesis
+  [worker] universe 4 step 40/41  8.1 s thesis
+  [worker] universe 5 step 40/41  8.4 s thesis
+  [worker] universe 2 step 40/41  8.1 s thesis
+  [worker] universe 3 step 40/41  8.2 s thesis
+  [worker] universe 1 step 40/41  8.2 s thesis
+  [worker] universe 4 step 41/41  8.9 s thesis
+  [worker] universe 5 step 41/41  9.0 s thesis
+  [worker] universe 3 step 41/41  9.0 s thesis
+  [worker] universe 2 step 41/41  9.3 s thesis
+  [worker] universe 1 step 41/41  8.9 s thesis
+phase 1 (enumeration, 5 processes): 6.0 min
+  universe 1/5 traded (0.1 min)
+  universe 2/5 traded (0.2 min)
+  universe 3/5 traded (0.3 min)
+  universe 4/5 traded (0.4 min)
+  universe 5/5 traded (0.5 min)
+phases 2-3 (exp04's draws, trading): 0.5 min; minimum-nu weights recomputed in the main process vs the workers: max difference 0.0e+00
+row-by-row check against results/exp04_walkforward.csv (20705 rows; |a - b| <= 1e-10 max(1, |b|), NaN in the same places):
+                       column     n  max_abs  max_rel  nan_same    ok
+                         rows 20705      NaN      NaN      True  True
+(universe, step, basket) keys 20705      NaN      NaN      True  True
+                    oos_start 20705      NaN      NaN      True  True
+                       assets 20705      NaN      NaN      True  True
+                           nu 20705 1.97e-13 1.97e-13      True  True
+                  common_prev   200 0.00e+00 0.00e+00      True  True
+                is_net_return 20705 2.21e-12 2.21e-12      True  True
+                    is_sharpe 20705 2.50e-11 1.94e-11      True  True
+                  is_n_trades 20705 0.00e+00 0.00e+00      True  True
+                is_stop_share 20705 8.33e-17 8.33e-17      True  True
+                      is_phi2 20705 1.32e-12 1.32e-12      True  True
+                 is_half_life 20705 4.62e-11 7.05e-12      True  True
+               oos_net_return 20705 2.95e-12 2.95e-12      True  True
+                   oos_sharpe 20705 6.13e-11 5.12e-11      True  True
+                 oos_n_trades 20705 0.00e+00 0.00e+00      True  True
+               oos_stop_share 20705 5.55e-17 5.55e-17      True  True
+                     oos_phi2 20705 2.12e-12 2.12e-12      True  True
+                oos_half_life 20705 4.79e-06 1.03e-09      True False
+Table 4.1 and the numbers under it (exp04's definitions) vs the printed digits:
+                                              quantity   value rounded printed    ok
+                             Sharpe, min nu, in sample  1.8133    1.81    1.81  True
+                         Sharpe, min nu, out of sample -0.2105   -0.21   -0.21  True
+                             Sharpe, random, in sample  1.3510    1.35    1.35  True
+                         Sharpe, random, out of sample -0.1278   -0.13   -0.13  True
+                          Half-life, min nu, in sample  1.5828     1.6     1.6  True
+                      Half-life, min nu, out of sample 16.8509    16.9    16.9  True
+                          Half-life, random, in sample  4.6677     4.7     4.7  True
+                      Half-life, random, out of sample 17.1711    17.2    17.2  True
+        steps where min nu beats the median random (%) 45.8537      46      46  True
+  whole-period Sharpe of min nu, median over universes -0.1418   -0.14   -0.14  True
+whole-period percentile of min nu among random, median 54.0000      54      54  True
+              whole-period percentile, lowest universe  0.0000       0       0  True
+             whole-period percentile, highest universe 98.0000      98      98  True
+assets in common with the previous step, min nu (mean)  0.8900    0.89    0.97 False
+     assets in common expected for two random supports  0.8333    0.83    0.83  True
+====================================================================================================
+exp44 --check  2026-11-18T19:28:03  (Frezzo)
+HEAD b0c1c051607c853e9b70dbb48fd61c7bf5bd5a36; tag consegna-17-11: exists, b0c1c051607c853e9b70dbb48fd61c7bf5bd5a36
+python 3.12.9, numpy 2.0.1, pandas 2.2.3, scipy 1.15.3; BLAS threads: default (OMP_NUM_THREADS=None, MKL_NUM_THREADS=None), cores 22
+md5 data/prices.pkl: 2fb87fd16ef464d635b294966ded15e4
+md5 results/exp04_walkforward.csv: deb4be8135495d77fa5ed9c24a9b4046
+md5 experiments/exp04_walkforward.py: 43a9a441cc35559b06a8836752397096
+md5 config.py: 7890ed88b04c3148ef232611adce1989
+estimation.test_convention and backtest.self_test: passed
+timing, one step of one universe: enumerate_subsets 7.0 s, nu_extremes 6.9 s, trading 0.14 s; 5 x 41 steps: 0.80 h in one process, 0.17 h of wall time with 5 processes (enumeration in parallel, trading in one)
+eigenvalue checks and timing (results/check_eigen.csv):
+                                                                                              check      value  threshold_or_ref   ok
+                                                                         window U1 step 1: supports  1.425e+05         1.425e+05 True
+                               window U1 step 1: same NaN pattern: nu_extremes vs enumerate_subsets  0.000e+00         0.000e+00 True
+                                window U1 step 1: max |nu_min(nu_extremes) - nu(enumerate_subsets)|  6.661e-16         1.000e-10 True
+                                                                      window U1 step 1: same argmin  1.295e+05         1.295e+05 True
+                                  window U1 step 1: max |nu_min(nu_extremes) - features.support_nu|  7.994e-15         1.000e-10 True
+                    window U1 step 1: max 1 - |cos| between the minimum-nu weights (thesis vs here)  4.441e-16         1.000e-08 True
+                                  window U1 step 1: max |nu_max(nu_extremes) - numpy Cholesky path|  2.665e-15         1.000e-10 True
+                                  window U1 step 1: max |nu_min(nu_extremes) - numpy Cholesky path|  7.994e-15         1.000e-10 True
+                                  window U1 step 1: max relative residual ||M w - nu G w||, maximum  1.799e-15         1.000e-08 True
+                                  window U1 step 1: max relative residual ||M w - nu G w||, minimum  4.656e-14         1.000e-08 True
+                                          window U1 step 1: max |Rayleigh quotient(W_max) - nu_max|  1.998e-15         1.000e-10 True
+                          window U1 step 1: random directions outside [nu_min, nu_max] (max excess) -3.651e-05         1.000e-12 True
+                                         window U1 step 1: seconds: enumerate_subsets / nu_extremes  7.041e+00         6.906e+00 True
+                         simulated VAR, all 4 assets: nu_max(nu_extremes, true A, Gamma_0) vs truth  8.347e-01         8.347e-01 True
+          simulated VAR, all 4 assets: nu_min(nu_extremes) vs selection.nu_weights, true A, Gamma_0  3.578e-02         3.578e-02 True
+     simulated VAR, all 4 assets: empirical var(x'A s)/var(x's) of the max weights vs nu_max (0.02)  8.354e-01         8.354e-01 True
+               simulated VAR, all 4 assets: nu_max estimated (fit_var1, covariance) vs truth (0.02)  8.348e-01         8.347e-01 True
+                    simulated VAR, support [0, 1, 2]: nu_max(nu_extremes, true A, Gamma_0) vs truth  7.430e-01         7.430e-01 True
+     simulated VAR, support [0, 1, 2]: nu_min(nu_extremes) vs selection.nu_weights, true A, Gamma_0  6.373e-02         6.373e-02 True
+simulated VAR, support [0, 1, 2]: empirical var(x'A s)/var(x's) of the max weights vs nu_max (0.02)  7.459e-01         7.459e-01 True
+          simulated VAR, support [0, 1, 2]: nu_max estimated (fit_var1, covariance) vs truth (0.02)  7.415e-01         7.430e-01 True
+                    simulated VAR, support [0, 1, 3]: nu_max(nu_extremes, true A, Gamma_0) vs truth  8.227e-01         8.227e-01 True
+     simulated VAR, support [0, 1, 3]: nu_min(nu_extremes) vs selection.nu_weights, true A, Gamma_0  4.680e-02         4.680e-02 True
+simulated VAR, support [0, 1, 3]: empirical var(x'A s)/var(x's) of the max weights vs nu_max (0.02)  8.229e-01         8.229e-01 True
+          simulated VAR, support [0, 1, 3]: nu_max estimated (fit_var1, covariance) vs truth (0.02)  8.224e-01         8.227e-01 True
+                    simulated VAR, support [0, 2, 3]: nu_max(nu_extremes, true A, Gamma_0) vs truth  8.000e-01         8.000e-01 True
+     simulated VAR, support [0, 2, 3]: nu_min(nu_extremes) vs selection.nu_weights, true A, Gamma_0  9.410e-02         9.410e-02 True
+simulated VAR, support [0, 2, 3]: empirical var(x'A s)/var(x's) of the max weights vs nu_max (0.02)  7.990e-01         7.990e-01 True
+          simulated VAR, support [0, 2, 3]: nu_max estimated (fit_var1, covariance) vs truth (0.02)  8.009e-01         8.000e-01 True
+                    simulated VAR, support [1, 2, 3]: nu_max(nu_extremes, true A, Gamma_0) vs truth  8.287e-01         8.287e-01 True
+     simulated VAR, support [1, 2, 3]: nu_min(nu_extremes) vs selection.nu_weights, true A, Gamma_0  3.924e-01         3.924e-01 True
+simulated VAR, support [1, 2, 3]: empirical var(x'A s)/var(x's) of the max weights vs nu_max (0.02)  8.291e-01         8.291e-01 True
+          simulated VAR, support [1, 2, 3]: nu_max estimated (fit_var1, covariance) vs truth (0.02)  8.287e-01         8.287e-01 True
+                                                     timing: forecast for --run, hours of wall time  1.666e-01         2.000e+00 True
+                                                   timing: forecast for --run, hours in one process  8.020e-01         2.000e+00 True
+  [worker] universe 2 step 10/41  11.1 s thesis
+  [worker] universe 4 step 10/41  11.2 s thesis
+  [worker] universe 5 step 10/41  11.3 s thesis
+  [worker] universe 1 step 10/41  10.8 s thesis
+  [worker] universe 3 step 10/41  11.0 s thesis
+  [worker] universe 4 step 20/41  10.2 s thesis
+  [worker] universe 2 step 20/41  10.7 s thesis
+  [worker] universe 3 step 20/41  10.3 s thesis
+  [worker] universe 1 step 20/41  11.1 s thesis
+  [worker] universe 5 step 20/41  10.8 s thesis
+  [worker] universe 4 step 30/41  10.7 s thesis
+  [worker] universe 2 step 30/41  10.9 s thesis
+  [worker] universe 3 step 30/41  10.9 s thesis
+  [worker] universe 5 step 30/41  10.8 s thesis
+  [worker] universe 1 step 30/41  11.1 s thesis
+  [worker] universe 4 step 40/41  10.8 s thesis
+  [worker] universe 2 step 40/41  10.9 s thesis
+  [worker] universe 5 step 40/41  11.1 s thesis
+  [worker] universe 1 step 40/41  11.1 s thesis
+  [worker] universe 3 step 40/41  10.9 s thesis
+  [worker] universe 4 step 41/41  11.1 s thesis
+  [worker] universe 2 step 41/41  10.6 s thesis
+  [worker] universe 1 step 41/41  10.3 s thesis
+  [worker] universe 5 step 41/41  10.6 s thesis
+  [worker] universe 3 step 41/41  11.0 s thesis
+phase 1 (enumeration, 5 processes): 7.5 min
+  universe 1/5 traded (0.1 min)
+  universe 2/5 traded (0.2 min)
+  universe 3/5 traded (0.3 min)
+  universe 4/5 traded (0.4 min)
+  universe 5/5 traded (0.5 min)
+phases 2-3 (exp04's draws, trading): 0.5 min; minimum-nu weights recomputed in the main process vs the workers: max difference 0.0e+00
+row-by-row check against results/exp04_walkforward.csv (20705 rows; |a - b| <= 1e-10 max(1, |b|), NaN in the same places):
+                       column     n  max_abs  max_rel  nan_same   ok
+                         rows 20705      NaN      NaN      True True
+(universe, step, basket) keys 20705      NaN      NaN      True True
+                    oos_start 20705      NaN      NaN      True True
+                       assets 20705      NaN      NaN      True True
+                           nu 20705 1.11e-16 1.11e-16      True True
+                  common_prev   200 0.00e+00 0.00e+00      True True
+                is_net_return 20705 9.97e-17 9.97e-17      True True
+                    is_sharpe 20705 8.88e-16 2.46e-16      True True
+                  is_n_trades 20705 0.00e+00 0.00e+00      True True
+                is_stop_share 20705 8.33e-17 8.33e-17      True True
+                      is_phi2 20705 1.11e-16 1.11e-16      True True
+                 is_half_life 20705 1.78e-15 2.45e-16      True True
+               oos_net_return 20705 1.00e-16 1.00e-16      True True
+                   oos_sharpe 20705 8.88e-16 2.46e-16      True True
+                 oos_n_trades 20705 0.00e+00 0.00e+00      True True
+               oos_stop_share 20705 5.55e-17 5.55e-17      True True
+                     oos_phi2 20705 2.22e-16 2.22e-16      True True
+                oos_half_life 20705 1.82e-12 2.43e-16      True True
+Table 4.1 and the numbers under it (exp04's definitions) vs the printed digits:
+                                              quantity   value rounded printed    ok
+                             Sharpe, min nu, in sample  1.8133    1.81    1.81  True
+                         Sharpe, min nu, out of sample -0.2105   -0.21   -0.21  True
+                             Sharpe, random, in sample  1.3510    1.35    1.35  True
+                         Sharpe, random, out of sample -0.1278   -0.13   -0.13  True
+                          Half-life, min nu, in sample  1.5828     1.6     1.6  True
+                      Half-life, min nu, out of sample 16.8509    16.9    16.9  True
+                          Half-life, random, in sample  4.6677     4.7     4.7  True
+                      Half-life, random, out of sample 17.1711    17.2    17.2  True
+        steps where min nu beats the median random (%) 45.8537      46      46  True
+  whole-period Sharpe of min nu, median over universes -0.1418   -0.14   -0.14  True
+whole-period percentile of min nu among random, median 54.0000      54      54  True
+              whole-period percentile, lowest universe  0.0000       0       0  True
+             whole-period percentile, highest universe 98.0000      98      98  True
+assets in common with the previous step, min nu (mean)  0.8900    0.89    0.97 False
+     assets in common expected for two random supports  0.8333    0.83    0.83  True
+STOP: exp04 is not reproduced: stop
+====================================================================================================
+exp44 --run  2026-11-18T20:07:26  (Frezzo)
+HEAD faeae98dea61a9cb49b2283168cbdf0052e2dbec; tag consegna-17-11: exists, b0c1c051607c853e9b70dbb48fd61c7bf5bd5a36
+python 3.12.9, numpy 2.0.1, pandas 2.2.3, scipy 1.15.3; BLAS threads: default (OMP_NUM_THREADS=None, MKL_NUM_THREADS=None), cores 22
+md5 data/prices.pkl: 2fb87fd16ef464d635b294966ded15e4
+md5 results/exp04_walkforward.csv: deb4be8135495d77fa5ed9c24a9b4046
+md5 experiments/exp04_walkforward.py: 43a9a441cc35559b06a8836752397096
+md5 config.py: 7890ed88b04c3148ef232611adce1989
+preregistration: last commit faeae98 2026-11-18 20:07:10 +0100; changed since: False
+estimation.test_convention and backtest.self_test: passed
+  [worker] universe 3 step 10/41  9.1 s thesis, 9.2 s eigh
+  [worker] universe 1 step 10/41  9.1 s thesis, 9.1 s eigh
+  [worker] universe 5 step 10/41  9.4 s thesis, 9.3 s eigh
+  [worker] universe 4 step 10/41  9.7 s thesis, 9.6 s eigh
+  [worker] universe 2 step 10/41  9.2 s thesis, 9.6 s eigh
+  [worker] universe 3 step 20/41  9.1 s thesis, 9.3 s eigh
+  [worker] universe 1 step 20/41  9.3 s thesis, 9.5 s eigh
+  [worker] universe 4 step 20/41  9.3 s thesis, 9.5 s eigh
+  [worker] universe 5 step 20/41  9.5 s thesis, 9.7 s eigh
+  [worker] universe 2 step 20/41  9.3 s thesis, 9.2 s eigh
+  [worker] universe 3 step 30/41  9.3 s thesis, 9.0 s eigh
+  [worker] universe 1 step 30/41  9.4 s thesis, 9.3 s eigh
+  [worker] universe 4 step 30/41  9.8 s thesis, 9.3 s eigh
+  [worker] universe 5 step 30/41  9.6 s thesis, 9.3 s eigh
+  [worker] universe 2 step 30/41  9.6 s thesis, 9.3 s eigh
+  [worker] universe 3 step 40/41  9.3 s thesis, 9.9 s eigh
+  [worker] universe 1 step 40/41  10.2 s thesis, 8.9 s eigh
+  [worker] universe 4 step 40/41  10.1 s thesis, 9.9 s eigh
+  [worker] universe 5 step 40/41  10.0 s thesis, 10.3 s eigh
+  [worker] universe 2 step 40/41  10.4 s thesis, 10.1 s eigh
+  [worker] universe 3 step 41/41  10.3 s thesis, 9.2 s eigh
+  [worker] universe 1 step 41/41  9.8 s thesis, 9.2 s eigh
+  [worker] universe 4 step 41/41  10.2 s thesis, 9.0 s eigh
+  [worker] universe 5 step 41/41  9.6 s thesis, 8.8 s eigh
+  [worker] universe 2 step 41/41  9.4 s thesis, 8.4 s eigh
+phase 1 (enumeration, 5 processes): 13.0 min
+nu_extremes vs enumerate_subsets on every support of every step (205 steps): max |nu_min diff| 7.77e-16; same NaN pattern in 205; same argmin in 205; supports with nu_max >= 1: 18186157; enumeration seconds per step: thesis 9.6, eigh 9.3
+  universe 1/5 traded (0.1 min)
+  universe 2/5 traded (0.2 min)
+  universe 3/5 traded (0.3 min)
+  universe 4/5 traded (0.4 min)
+  universe 5/5 traded (0.5 min)
+phases 2-3 (exp04's draws, trading): 0.5 min; minimum-nu weights recomputed in the main process vs the workers: max difference 0.0e+00
+row-by-row check against results/exp04_walkforward.csv (20705 rows; |a - b| <= 1e-10 max(1, |b|), NaN in the same places):
+                       column     n  max_abs  max_rel  nan_same   ok
+                         rows 20705      NaN      NaN      True True
+(universe, step, basket) keys 20705      NaN      NaN      True True
+                    oos_start 20705      NaN      NaN      True True
+                       assets 20705      NaN      NaN      True True
+                           nu 20705 1.11e-16 1.11e-16      True True
+                  common_prev   200 0.00e+00 0.00e+00      True True
+                is_net_return 20705 9.97e-17 9.97e-17      True True
+                    is_sharpe 20705 8.88e-16 2.46e-16      True True
+                  is_n_trades 20705 0.00e+00 0.00e+00      True True
+                is_stop_share 20705 8.33e-17 8.33e-17      True True
+                      is_phi2 20705 1.11e-16 1.11e-16      True True
+                 is_half_life 20705 1.78e-15 2.45e-16      True True
+               oos_net_return 20705 1.00e-16 1.00e-16      True True
+                   oos_sharpe 20705 8.88e-16 2.46e-16      True True
+                 oos_n_trades 20705 0.00e+00 0.00e+00      True True
+               oos_stop_share 20705 5.55e-17 5.55e-17      True True
+                     oos_phi2 20705 2.22e-16 2.22e-16      True True
+                oos_half_life 20705 1.82e-12 2.43e-16      True True
+
+steps.csv, random_rows.parquet, summary.csv, summary_per_universe.csv, test_input.csv, tests.csv written
+config                              max    min  random  max_inv
+measure                                                        
+median is_half_life   1386171129698.889  1.583   4.668      NaN
+median is_n_trades               11.000 12.000  12.000   11.000
+median is_net_return             -0.043  0.084   0.091   -0.001
+median is_phi2                    1.037  0.417   0.743      NaN
+median is_sharpe                 -0.759  1.813   1.351   -0.020
+median nu                         1.043  0.487   0.789      NaN
+median oos_half_life             16.633 16.851  17.171      NaN
+median oos_n_trades               5.000  6.000   6.000    5.000
+median oos_net_return            -0.004 -0.007  -0.005   -0.017
+median oos_phi2                   0.920  0.921   0.922      NaN
+median oos_sharpe                -0.111 -0.211  -0.128   -0.531
+                      block    config                                                                                  measure       value
+                      means       max                                                                      mean oos_net_return     -0.0054
+                      means       max                                                                       mean is_net_return     -0.0454
+                     counts       max                                                                                     rows    205.0000
+                     counts       max                                                      rows with NaN oos_sharpe (no trade)      0.0000
+                persistence       max                                                          share of rows with oos_phi2 > 1      0.0195
+                persistence       max                                                           share of rows with is_phi2 > 1      0.9951
+                      means       min                                                                      mean oos_net_return     -0.0083
+                      means       min                                                                       mean is_net_return      0.0949
+                     counts       min                                                                                     rows    205.0000
+                     counts       min                                                      rows with NaN oos_sharpe (no trade)      0.0000
+                persistence       min                                                          share of rows with oos_phi2 > 1      0.0293
+                persistence       min                                                           share of rows with is_phi2 > 1      0.0000
+                      means    random                                                                      mean oos_net_return     -0.0066
+                      means    random                                                                       mean is_net_return      0.1004
+                     counts    random                                                                                     rows  20500.0000
+                     counts    random                                                      rows with NaN oos_sharpe (no trade)      0.0000
+                persistence    random                                                          share of rows with oos_phi2 > 1      0.0368
+                persistence    random                                                           share of rows with is_phi2 > 1      0.0000
+                      means   max_inv                                                                      mean oos_net_return     -0.0161
+                      means   max_inv                                                                       mean is_net_return      0.0022
+                     counts   max_inv                                                                                     rows    205.0000
+                     counts   max_inv                                                      rows with NaN oos_sharpe (no trade)      0.0000
+                      steps       max                 share of steps with oos_sharpe > median random oos_sharpe (exp04's rule)      0.4878
+                      steps       max                        share of steps with oos_net_return > median random oos_net_return      0.4927
+                      steps       min                 share of steps with oos_sharpe > median random oos_sharpe (exp04's rule)      0.4585
+                      steps       min                        share of steps with oos_net_return > median random oos_net_return      0.4683
+                      steps   max_inv                 share of steps with oos_sharpe > median random oos_sharpe (exp04's rule)      0.3756
+                      steps   max_inv                        share of steps with oos_net_return > median random oos_net_return      0.3805
+                  stability       max                                             mean assets in common with the previous step      0.9250
+                  stability       max                                           median assets in common with the previous step      1.0000
+                  stability       min                                             mean assets in common with the previous step      0.8900
+                  stability       min                                           median assets in common with the previous step      1.0000
+                  stability    random                                   expected assets in common, two random supports (K^2/N)      0.8333
+                  stability       max                     median gap between the largest and second-largest nu_max of the step      0.0009
+                  stability       max                        min gap between the largest and second-largest nu_max of the step      0.0000
+               whole period       max                                   Sharpe of the chained daily P&L, median over universes     -0.0836
+               whole period       max                                 percentile among the random slots, median over universes     53.0000
+               whole period       max                                       percentile among the random slots, lowest universe     21.0000
+               whole period       max                                      percentile among the random slots, highest universe     85.0000
+               whole period       max                                    annual net return % of capital, median over universes     -0.6934
+               whole period       max                                                      total net P&L $, sum over universes -11034.0254
+               whole period       max                                                  universes with a negative total net P&L      4.0000
+               whole period       min                                   Sharpe of the chained daily P&L, median over universes     -0.1418
+               whole period       min                                 percentile among the random slots, median over universes     54.0000
+               whole period       min                                       percentile among the random slots, lowest universe      0.0000
+               whole period       min                                      percentile among the random slots, highest universe     98.0000
+               whole period       min                                    annual net return % of capital, median over universes     -1.2294
+               whole period       min                                                      total net P&L $, sum over universes -17117.4143
+               whole period       min                                                  universes with a negative total net P&L      3.0000
+               whole period   max_inv                                   Sharpe of the chained daily P&L, median over universes     -0.4173
+               whole period   max_inv                                 percentile among the random slots, median over universes      6.0000
+               whole period   max_inv                                       percentile among the random slots, lowest universe      1.0000
+               whole period   max_inv                                      percentile among the random slots, highest universe     36.0000
+               whole period   max_inv                                    annual net return % of capital, median over universes     -3.5824
+               whole period   max_inv                                                      total net P&L $, sum over universes -33036.0847
+               whole period   max_inv                                                  universes with a negative total net P&L      5.0000
+               whole period    random                         Sharpe of the chained daily P&L, median over universes and slots     -0.1398
+                 max vs min max - min                                                median per-step oos_net_return difference     -0.0067
+                 max vs min max - min                               share of rows with max oos_net_return > min oos_net_return      0.4634
+                 max vs min max - min                                         steps where the max and the min support coincide      0.0000
+main test, descriptive twin       min median over steps of (min - median random) oos_net_return, mean over universes (no test)      0.0007
+ universe                       config  sharpe_full  pct_among_random  ann_return_pct  total_net_pnl
+        1                          max       -0.084            53.000          -0.636      -1293.845
+        2                          max        0.061            85.000           0.487        991.394
+        3                          max       -0.274            21.000          -2.166      -4404.890
+        4                          max       -0.303            24.000          -2.417      -4916.503
+        5                          max       -0.080            56.000          -0.693      -1410.182
+        1                          min       -0.783             0.000          -6.987     -14208.818
+        2                          min       -0.142            54.000          -1.229      -2500.293
+        3                          min       -0.394             5.000          -3.277      -6665.426
+        4                          min        0.250            98.000           1.949       3963.683
+        5                          min        0.141            93.000           1.128       2293.439
+        1                      max_inv       -0.470             6.000          -3.582      -7285.560
+        2                      max_inv       -0.614             1.000          -4.938     -10043.235
+        3                      max_inv       -0.283            20.000          -2.227      -4529.376
+        4                      max_inv       -0.233            36.000          -1.859      -3780.026
+        5                      max_inv       -0.417             4.000          -3.638      -7397.887
+        1 random (median of the slots)       -0.105               NaN          -1.064      -2164.201
+        2 random (median of the slots)       -0.157               NaN          -1.556      -3165.030
+        3 random (median of the slots)       -0.164               NaN          -1.545      -3142.298
+        4 random (median of the slots)       -0.169               NaN          -1.670      -3395.866
+        5 random (median of the slots)       -0.099               NaN          -0.926      -1883.455
+                                                                                                        item                                                                                                                                                                                                                     detail              value  statistic       n  median_diff  mean_diff  share_positive holds
+                                                      main test: Wilcoxon signed-rank, two-sided, alpha 0.05 41 steps; per step the mean over the 5 universes of the out-of-sample net return of the maximum-nu basket minus the median of the 100 random; scipy 1.15.3 defaults (zero_method wilcox, method auto); zeros 0, tied |d| 0             0.8879   419.0000 41.0000      -0.0014    -0.0004          0.4878   NaN
+                                                                                                reading rule                                                                                                                                                   p >= 0.05: neither end of the spectrum differs from chance out of sample                NaN        NaN     NaN      -0.0014        NaN             NaN   NaN
+                                      prediction: out-of-sample median half-life of the max in [15, 20] days                                                                                                                                                                                                                                       16.6333        NaN     NaN          NaN        NaN             NaN  True
+                                        prediction: out-of-sample median Sharpe of the max in [-0.40, +0.10]                                                                                                                                                                                                                                       -0.1106        NaN     NaN          NaN        NaN             NaN  True
+                                                                              prediction: main test p > 0.05                                                                                                                                                                                                                                        0.8879        NaN     NaN          NaN        NaN             NaN  True
+                                            prediction: in-sample median half-life of the max above 4.7 days                                                                                                                                                                                                                            1386171129698.8894        NaN     NaN          NaN        NaN             NaN  True
+                                                   prediction: in-sample median Sharpe of the max below 1.35                                                                                                                                                                                                                                       -0.7591        NaN     NaN          NaN        NaN             NaN  True
+                                     prediction: mean assets in common with the previous step below 1.5 of 5                                                                                                                                                                                                                                        0.9250        NaN     NaN          NaN        NaN             NaN  True
+prediction: the inverted rule loses net (mean out-of-sample net return per step < 0, 5 universes x 41 steps)                                                                                                                                                                                                                                       -0.0161        NaN     NaN          NaN        NaN             NaN  True
+total time: 13.6 min
+md5 results/check_eigen.csv: 26ca83650833d6e17ba61b0d145fe5d2
+md5 results/check_repro.csv: ece245ca7a0e633335f57376694fea91
+md5 results/check_repro_run.csv: aff1e6998edfb632426346f6139f2b05
+md5 results/random_rows.parquet: 33b057ff89ba60e585612e360b38d66d
+md5 results/steps.csv: 626e08cdaaddcdeecb78b84626228488
+md5 results/summary.csv: 8b2569447aefc9ca6c1edb7ca3dabf6e
+md5 results/summary_per_universe.csv: 6d59cd96b4f4125b954732acdaf31672
+md5 results/test_input.csv: 52e321005611a5fb7f5113982177d395
+md5 results/tests.csv: 514a7503a9ec2b4d110e58f63e8cb20d
+done in 13.6 min

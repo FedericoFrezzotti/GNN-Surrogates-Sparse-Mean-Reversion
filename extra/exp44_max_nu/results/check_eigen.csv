@@ -1,0 +1,36 @@
+check,value,threshold_or_ref,ok
+window U1 step 1: supports,142506.0,142506.0,True
+window U1 step 1: same NaN pattern: nu_extremes vs enumerate_subsets,0.0,0.0,True
+window U1 step 1: max |nu_min(nu_extremes) - nu(enumerate_subsets)|,6.661338147750939e-16,1e-10,True
+window U1 step 1: same argmin,129533.0,129533.0,True
+window U1 step 1: max |nu_min(nu_extremes) - features.support_nu|,7.993605777301127e-15,1e-10,True
+window U1 step 1: max 1 - |cos| between the minimum-nu weights (thesis vs here),4.440892098500626e-16,1e-08,True
+window U1 step 1: max |nu_max(nu_extremes) - numpy Cholesky path|,2.6645352591003757e-15,1e-10,True
+window U1 step 1: max |nu_min(nu_extremes) - numpy Cholesky path|,7.993605777301127e-15,1e-10,True
+"window U1 step 1: max relative residual ||M w - nu G w||, maximum",1.7994687298101838e-15,1e-08,True
+"window U1 step 1: max relative residual ||M w - nu G w||, minimum",4.6559953319344395e-14,1e-08,True
+window U1 step 1: max |Rayleigh quotient(W_max) - nu_max|,1.9984014443252818e-15,1e-10,True
+"window U1 step 1: random directions outside [nu_min, nu_max] (max excess)",-3.650510863040246e-05,1e-12,True
+window U1 step 1: seconds: enumerate_subsets / nu_extremes,7.0413495999528095,6.906387600000016,True
+"simulated VAR, all 4 assets: nu_max(nu_extremes, true A, Gamma_0) vs truth",0.8347436125199568,0.8347436125199568,True
+"simulated VAR, all 4 assets: nu_min(nu_extremes) vs selection.nu_weights, true A, Gamma_0",0.035777142986277786,0.0357771429862777,True
+"simulated VAR, all 4 assets: empirical var(x'A s)/var(x's) of the max weights vs nu_max (0.02)",0.8353906693841384,0.8353929838476446,True
+"simulated VAR, all 4 assets: nu_max estimated (fit_var1, covariance) vs truth (0.02)",0.8347946164675196,0.8347436125199568,True
+"simulated VAR, support [0, 1, 2]: nu_max(nu_extremes, true A, Gamma_0) vs truth",0.7430348002969019,0.7430348002969015,True
+"simulated VAR, support [0, 1, 2]: nu_min(nu_extremes) vs selection.nu_weights, true A, Gamma_0",0.06372940994535735,0.06372940994535739,True
+"simulated VAR, support [0, 1, 2]: empirical var(x'A s)/var(x's) of the max weights vs nu_max (0.02)",0.7458937878288949,0.7458947658234439,True
+"simulated VAR, support [0, 1, 2]: nu_max estimated (fit_var1, covariance) vs truth (0.02)",0.7414901255577592,0.7430348002969015,True
+"simulated VAR, support [0, 1, 3]: nu_max(nu_extremes, true A, Gamma_0) vs truth",0.8227350470378215,0.8227350470378214,True
+"simulated VAR, support [0, 1, 3]: nu_min(nu_extremes) vs selection.nu_weights, true A, Gamma_0",0.046803694030309546,0.0468036940303096,True
+"simulated VAR, support [0, 1, 3]: empirical var(x'A s)/var(x's) of the max weights vs nu_max (0.02)",0.8228906692934556,0.8228912221448268,True
+"simulated VAR, support [0, 1, 3]: nu_max estimated (fit_var1, covariance) vs truth (0.02)",0.8223883476895361,0.8227350470378214,True
+"simulated VAR, support [0, 2, 3]: nu_max(nu_extremes, true A, Gamma_0) vs truth",0.7999898658271487,0.7999898658271487,True
+"simulated VAR, support [0, 2, 3]: nu_min(nu_extremes) vs selection.nu_weights, true A, Gamma_0",0.09410150896448781,0.09410150896448774,True
+"simulated VAR, support [0, 2, 3]: empirical var(x'A s)/var(x's) of the max weights vs nu_max (0.02)",0.7989700587687106,0.7989722306311227,True
+"simulated VAR, support [0, 2, 3]: nu_max estimated (fit_var1, covariance) vs truth (0.02)",0.8009070099535884,0.7999898658271487,True
+"simulated VAR, support [1, 2, 3]: nu_max(nu_extremes, true A, Gamma_0) vs truth",0.8286937103700286,0.8286937103700287,True
+"simulated VAR, support [1, 2, 3]: nu_min(nu_extremes) vs selection.nu_weights, true A, Gamma_0",0.3924240290877973,0.39242402908779717,True
+"simulated VAR, support [1, 2, 3]: empirical var(x'A s)/var(x's) of the max weights vs nu_max (0.02)",0.8291305655909271,0.8291331263126682,True
+"simulated VAR, support [1, 2, 3]: nu_max estimated (fit_var1, covariance) vs truth (0.02)",0.8287386918665322,0.8286937103700287,True
+"timing: forecast for --run, hours of wall time",0.166595512975667,2.0,True
+"timing: forecast for --run, hours in one process",0.8019924298624068,2.0,True

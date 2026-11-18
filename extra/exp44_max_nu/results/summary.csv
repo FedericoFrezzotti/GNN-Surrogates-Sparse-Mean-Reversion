@@ -1,0 +1,101 @@
+block,config,measure,value
+"medians (random: over every random row, as Table 4.1)",max,median is_sharpe,-0.7590784002278467
+"medians (random: over every random row, as Table 4.1)",max,median oos_sharpe,-0.11056535556267945
+"medians (random: over every random row, as Table 4.1)",max,median is_half_life,1386171129698.8894
+"medians (random: over every random row, as Table 4.1)",max,median oos_half_life,16.63330630743795
+"medians (random: over every random row, as Table 4.1)",max,median is_phi2,1.0368413835598158
+"medians (random: over every random row, as Table 4.1)",max,median oos_phi2,0.9200341539344528
+"medians (random: over every random row, as Table 4.1)",max,median is_net_return,-0.042553313650716004
+"medians (random: over every random row, as Table 4.1)",max,median oos_net_return,-0.0036679646396618124
+"medians (random: over every random row, as Table 4.1)",max,median is_n_trades,11.0
+"medians (random: over every random row, as Table 4.1)",max,median oos_n_trades,5.0
+"medians (random: over every random row, as Table 4.1)",max,median nu,1.0427578774355633
+means,max,mean oos_net_return,-0.005382451422615098
+means,max,mean is_net_return,-0.04542212331722844
+counts,max,rows,205.0
+counts,max,rows with NaN oos_sharpe (no trade),0.0
+persistence,max,share of rows with oos_phi2 > 1,0.01951219512195122
+persistence,max,share of rows with is_phi2 > 1,0.9951219512195122
+"medians (random: over every random row, as Table 4.1)",min,median is_sharpe,1.8132599540452294
+"medians (random: over every random row, as Table 4.1)",min,median oos_sharpe,-0.2105292331300864
+"medians (random: over every random row, as Table 4.1)",min,median is_half_life,1.5828183323911797
+"medians (random: over every random row, as Table 4.1)",min,median oos_half_life,16.850920007448384
+"medians (random: over every random row, as Table 4.1)",min,median is_phi2,0.41651233078467376
+"medians (random: over every random row, as Table 4.1)",min,median oos_phi2,0.9210249338111236
+"medians (random: over every random row, as Table 4.1)",min,median is_net_return,0.08443916108812985
+"medians (random: over every random row, as Table 4.1)",min,median oos_net_return,-0.007274570520854055
+"medians (random: over every random row, as Table 4.1)",min,median is_n_trades,12.0
+"medians (random: over every random row, as Table 4.1)",min,median oos_n_trades,6.0
+"medians (random: over every random row, as Table 4.1)",min,median nu,0.4868871617199152
+means,min,mean oos_net_return,-0.008349958181035623
+means,min,mean is_net_return,0.09489052580075995
+counts,min,rows,205.0
+counts,min,rows with NaN oos_sharpe (no trade),0.0
+persistence,min,share of rows with oos_phi2 > 1,0.02926829268292683
+persistence,min,share of rows with is_phi2 > 1,0.0
+"medians (random: over every random row, as Table 4.1)",random,median is_sharpe,1.350968214743363
+"medians (random: over every random row, as Table 4.1)",random,median oos_sharpe,-0.1278042141116536
+"medians (random: over every random row, as Table 4.1)",random,median is_half_life,4.66774071598882
+"medians (random: over every random row, as Table 4.1)",random,median oos_half_life,17.17105465596461
+"medians (random: over every random row, as Table 4.1)",random,median is_phi2,0.7430479333910474
+"medians (random: over every random row, as Table 4.1)",random,median oos_phi2,0.9224386819221833
+"medians (random: over every random row, as Table 4.1)",random,median is_net_return,0.0908390835486831
+"medians (random: over every random row, as Table 4.1)",random,median oos_net_return,-0.004756876500538699
+"medians (random: over every random row, as Table 4.1)",random,median is_n_trades,12.0
+"medians (random: over every random row, as Table 4.1)",random,median oos_n_trades,6.0
+"medians (random: over every random row, as Table 4.1)",random,median nu,0.7893808518215051
+means,random,mean oos_net_return,-0.0065777463751835845
+means,random,mean is_net_return,0.10038945945895389
+counts,random,rows,20500.0
+counts,random,rows with NaN oos_sharpe (no trade),0.0
+persistence,random,share of rows with oos_phi2 > 1,0.036829268292682925
+persistence,random,share of rows with is_phi2 > 1,0.0
+"medians (random: over every random row, as Table 4.1)",max_inv,median is_sharpe,-0.01967291764052396
+"medians (random: over every random row, as Table 4.1)",max_inv,median oos_sharpe,-0.5306286024932895
+"medians (random: over every random row, as Table 4.1)",max_inv,median is_net_return,-0.001149323426136351
+"medians (random: over every random row, as Table 4.1)",max_inv,median oos_net_return,-0.017185830467273584
+"medians (random: over every random row, as Table 4.1)",max_inv,median is_n_trades,11.0
+"medians (random: over every random row, as Table 4.1)",max_inv,median oos_n_trades,5.0
+means,max_inv,mean oos_net_return,-0.016115163276232632
+means,max_inv,mean is_net_return,0.0021619366812267774
+counts,max_inv,rows,205.0
+counts,max_inv,rows with NaN oos_sharpe (no trade),0.0
+steps,max,share of steps with oos_sharpe > median random oos_sharpe (exp04's rule),0.4878048780487805
+steps,max,share of steps with oos_net_return > median random oos_net_return,0.4926829268292683
+steps,min,share of steps with oos_sharpe > median random oos_sharpe (exp04's rule),0.4585365853658537
+steps,min,share of steps with oos_net_return > median random oos_net_return,0.4682926829268293
+steps,max_inv,share of steps with oos_sharpe > median random oos_sharpe (exp04's rule),0.375609756097561
+steps,max_inv,share of steps with oos_net_return > median random oos_net_return,0.3804878048780488
+stability,max,mean assets in common with the previous step,0.925
+stability,max,median assets in common with the previous step,1.0
+stability,min,mean assets in common with the previous step,0.89
+stability,min,median assets in common with the previous step,1.0
+stability,random,"expected assets in common, two random supports (K^2/N)",0.8333333333333334
+stability,max,median gap between the largest and second-largest nu_max of the step,0.0008816326029055244
+stability,max,min gap between the largest and second-largest nu_max of the step,2.210923352174987e-06
+whole period,max,"Sharpe of the chained daily P&L, median over universes",-0.08356523269456968
+whole period,max,"percentile among the random slots, median over universes",53.0
+whole period,max,"percentile among the random slots, lowest universe",21.0
+whole period,max,"percentile among the random slots, highest universe",85.0
+whole period,max,"annual net return % of capital, median over universes",-0.6933970276011068
+whole period,max,"total net P&L $, sum over universes",-11034.025416360957
+whole period,max,universes with a negative total net P&L,4.0
+whole period,min,"Sharpe of the chained daily P&L, median over universes",-0.14184010870857997
+whole period,min,"percentile among the random slots, median over universes",54.0
+whole period,min,"percentile among the random slots, lowest universe",0.0
+whole period,min,"percentile among the random slots, highest universe",98.0
+whole period,min,"annual net return % of capital, median over universes",-1.2294124322773212
+whole period,min,"total net P&L $, sum over universes",-17117.41427112303
+whole period,min,universes with a negative total net P&L,3.0
+whole period,max_inv,"Sharpe of the chained daily P&L, median over universes",-0.4172723872729847
+whole period,max_inv,"percentile among the random slots, median over universes",6.0
+whole period,max_inv,"percentile among the random slots, lowest universe",1.0
+whole period,max_inv,"percentile among the random slots, highest universe",36.0
+whole period,max_inv,"annual net return % of capital, median over universes",-3.582363349115329
+whole period,max_inv,"total net P&L $, sum over universes",-33036.08471627689
+whole period,max_inv,universes with a negative total net P&L,5.0
+whole period,random,"Sharpe of the chained daily P&L, median over universes and slots",-0.13984437690762158
+max vs min,max - min,median per-step oos_net_return difference,-0.006716942981864342
+max vs min,max - min,share of rows with max oos_net_return > min oos_net_return,0.4634146341463415
+max vs min,max - min,steps where the max and the min support coincide,0.0
+"main test, descriptive twin",min,"median over steps of (min - median random) oos_net_return, mean over universes (no test)",0.0007312294418421884

@@ -1,0 +1,34 @@
+column,n,max_abs,max_rel,nan_same,ok,part,quantity,value,rounded,printed
+rows,20705.0,,,True,True,row-by-row vs exp04_walkforward.csv,,,,
+"(universe, step, basket) keys",20705.0,,,True,True,row-by-row vs exp04_walkforward.csv,,,,
+oos_start,20705.0,,,True,True,row-by-row vs exp04_walkforward.csv,,,,
+assets,20705.0,,,True,True,row-by-row vs exp04_walkforward.csv,,,,
+nu,20705.0,1.1102230246251565e-16,1.1102230246251565e-16,True,True,row-by-row vs exp04_walkforward.csv,,,,
+common_prev,200.0,0.0,0.0,True,True,row-by-row vs exp04_walkforward.csv,,,,
+is_net_return,20705.0,9.974659986866641e-17,9.974659986866641e-17,True,True,row-by-row vs exp04_walkforward.csv,,,,
+is_sharpe,20705.0,8.881784197001252e-16,2.46409866374119e-16,True,True,row-by-row vs exp04_walkforward.csv,,,,
+is_n_trades,20705.0,0.0,0.0,True,True,row-by-row vs exp04_walkforward.csv,,,,
+is_stop_share,20705.0,8.326672684688674e-17,8.326672684688674e-17,True,True,row-by-row vs exp04_walkforward.csv,,,,
+is_phi2,20705.0,1.1102230246251565e-16,1.1102230246251565e-16,True,True,row-by-row vs exp04_walkforward.csv,,,,
+is_half_life,20705.0,1.7763568394002505e-15,2.4501305722886156e-16,True,True,row-by-row vs exp04_walkforward.csv,,,,
+oos_net_return,20705.0,9.996344030316351e-17,9.996344030316351e-17,True,True,row-by-row vs exp04_walkforward.csv,,,,
+oos_sharpe,20705.0,8.881784197001252e-16,2.4641037663863427e-16,True,True,row-by-row vs exp04_walkforward.csv,,,,
+oos_n_trades,20705.0,0.0,0.0,True,True,row-by-row vs exp04_walkforward.csv,,,,
+oos_stop_share,20705.0,5.551115123125783e-17,5.551115123125783e-17,True,True,row-by-row vs exp04_walkforward.csv,,,,
+oos_phi2,20705.0,2.220446049250313e-16,2.2204260680942732e-16,True,True,row-by-row vs exp04_walkforward.csv,,,,
+oos_half_life,20705.0,1.8189894035458565e-12,2.4317903229634497e-16,True,True,row-by-row vs exp04_walkforward.csv,,,,
+,,,,,True,Table 4.1 vs printed,"Sharpe, min nu, in sample",1.8132599540452294,1.81,1.81
+,,,,,True,Table 4.1 vs printed,"Sharpe, min nu, out of sample",-0.2105292331300864,-0.21,-0.21
+,,,,,True,Table 4.1 vs printed,"Sharpe, random, in sample",1.350968214743363,1.35,1.35
+,,,,,True,Table 4.1 vs printed,"Sharpe, random, out of sample",-0.1278042141116536,-0.13,-0.13
+,,,,,True,Table 4.1 vs printed,"Half-life, min nu, in sample",1.5828183323911797,1.6,1.6
+,,,,,True,Table 4.1 vs printed,"Half-life, min nu, out of sample",16.850920007448384,16.9,16.9
+,,,,,True,Table 4.1 vs printed,"Half-life, random, in sample",4.66774071598882,4.7,4.7
+,,,,,True,Table 4.1 vs printed,"Half-life, random, out of sample",17.17105465596461,17.2,17.2
+,,,,,True,Table 4.1 vs printed,steps where min nu beats the median random (%),45.85365853658537,46,46
+,,,,,True,Table 4.1 vs printed,"whole-period Sharpe of min nu, median over universes",-0.14184010870857997,-0.14,-0.14
+,,,,,True,Table 4.1 vs printed,"whole-period percentile of min nu among random, median",54.0,54,54
+,,,,,True,Table 4.1 vs printed,"whole-period percentile, lowest universe",0.0,0,0
+,,,,,True,Table 4.1 vs printed,"whole-period percentile, highest universe",98.0,98,98
+,,,,,False,Table 4.1 vs printed,"assets in common with the previous step, min nu (mean)",0.89,0.89,0.97
+,,,,,True,Table 4.1 vs printed,assets in common expected for two random supports,0.8333333333333334,0.83,0.83

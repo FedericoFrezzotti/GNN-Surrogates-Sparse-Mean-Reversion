@@ -1,0 +1,10 @@
+item,detail,value,statistic,n,median_diff,mean_diff,share_positive,holds
+"main test: Wilcoxon signed-rank, two-sided, alpha 0.05","41 steps; per step the mean over the 5 universes of the out-of-sample net return of the maximum-nu basket minus the median of the 100 random; scipy 1.15.3 defaults (zero_method wilcox, method auto); zeros 0, tied |d| 0",0.8878708392185217,419.0,41.0,-0.001376037049060045,-0.00044200957892087173,0.4878048780487805,
+reading rule,p >= 0.05: neither end of the spectrum differs from chance out of sample,,,,-0.001376037049060045,,,
+"prediction: out-of-sample median half-life of the max in [15, 20] days",,16.63330630743795,,,,,,True
+"prediction: out-of-sample median Sharpe of the max in [-0.40, +0.10]",,-0.11056535556267945,,,,,,True
+prediction: main test p > 0.05,,0.8878708392185217,,,,,,True
+prediction: in-sample median half-life of the max above 4.7 days,,1386171129698.8894,,,,,,True
+prediction: in-sample median Sharpe of the max below 1.35,,-0.7590784002278467,,,,,,True
+prediction: mean assets in common with the previous step below 1.5 of 5,,0.925,,,,,,True
+"prediction: the inverted rule loses net (mean out-of-sample net return per step < 0, 5 universes x 41 steps)",,-0.016115163276232632,,,,,,True
