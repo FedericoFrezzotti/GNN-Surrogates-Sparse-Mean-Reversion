@@ -1,0 +1,10 @@
+item,value,mean_diff,se,t,days,holds
+"main test: mean daily net return, found book minus random book (b, 2 bp, 0.5% borrow), Newey-West 21 lags, two-sided",0.9863583750581024,1.5573287731627152e-06,9.107747749466884e-05,0.017098944942275904,4913.0,
+reading rule: p >= 0.05: the choice of the assets is not distinguishable from chance,,,,,,
+"reading rule, no test: net Sharpe of the found book / of the random book (the rule itself)",0.06048664651613938,0.07526026281562385,,,,
+"prediction 1: median assets per basket in [3, 8]",4.0,,,,,True
+"prediction 2: share of baskets with positive net profit (b, main costs) in [0.45, 0.65]",0.5665467625899281,,,,,True
+"prediction 3: net Sharpe of the found book (b, main costs) in [-0.5, +0.8]",0.06048664651613938,,,,,True
+prediction 4: main test p > 0.05,0.9863583750581024,,,,,True
+"prediction 5: median in-sample Sharpe per basket above 2 (b, main costs)",1.154265794957118,,,,,False
+"prediction 6: median out-of-sample VR(20) of the found baskets in [0.80, 1.00] and within 0.05 of the random ones",0.6369793985194536,-0.03350038064940586,,,,False

@@ -1,0 +1,7 @@
+check,value,ok
+shape of load_prices(log=False),"(5449, 345)",True
+same columns as load_prices(),True,True
+max |exp(load_prices()) / load_prices(log=False) - 1|,9.99e-16,True
+all prices > 0,True,True
+search dates,228: tau 521 .. 5288,True
+"first out-of-sample day, last",2007-01-02 .. 2025-10-30,True

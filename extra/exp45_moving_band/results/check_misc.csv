@@ -1,0 +1,30 @@
+check,value,ok
+first date: LP solutions,108,True
+first date: LP failures (status != 0),0,True
+first date: max |p_t - mu_t| over the LP solutions (<= 1 + 1e-6),1.000000000000036,True
+first date: max leverage over the LP solutions (<= 100 + 1e-6),100.00000000000024,True
+first date: smallest relative change of f between consecutive LP iterates (>= -1e-9),0.0,True
+first date: each cleaning round runs on the assets kept by the previous one,True,True
+first date: every final basket has all assets above 5% of the leverage,True,True
+first date: initialisations giving a basket,10,True
+first date: distinct baskets,1,True
+first date: assets per basket (each initialisation),5 5 5 5 5 5 5 5 5 5,True
+"first date: seconds per initialisation, median (min-max)",6.5 (5.2-7.5),True
+first date: cleaning rounds per initialisation,3 3 2 3 3 3 3 3 3 3,True
+first date: LPs per initialisation,11 11 9 11 11 11 11 11 11 11,True
+three dates: LP failures in the search,0,True
+three dates: random supports drawn again,0,True
+"date tau 521: found baskets, sizes, random baskets, seconds","1, [5], 20, 65",True
+"date tau 2915: found baskets, sizes, random baskets, seconds","4, [6, 5, 7, 6], 80, 53",True
+"date tau 5288: found baskets, sizes, random baskets, seconds","5, [5, 6, 5, 5, 4], 100, 58",True
+cvxpy / clarabel,not installed: comparison skipped (nothing installed),True
+Yahoo (exp42): md5,6c8fe42cad550ba3f37ab147eb415fa7,True
+Yahoo (exp42): columns,Close and Adj Close (auto_adjust=False),True
+Yahoo (exp42): tickers; share with Adj Close / Close varying by more than 1%,336; 0.875,True
+"Yahoo (exp42): Adj Close / Close, median over tickers, first day and last day","0.6464, 0.9833",True
+"Newey-West: here vs statsmodels HAC (21 lags), largest relative gap in se, t; gap in p","4.44e-16 (t 9.6818, p 0.0000)",True
+trading layer vs an independent day-by-day loop (synthetic prices): largest gap in $ per day; forced liquidation reproduced,2.39e-13; True,True
+timing: seconds per date at the three dates (3 processes); wall 67 s,65 53 58,True
+"timing: forecast for --run, hours with 20 processes (max of mean x 228 / 20 and max x 12)",0.22,True
+simulation: half-life 5 found in at least one initialisation,0,False
+"simulation: half-life 20, initialisations with the planted basket",0,True

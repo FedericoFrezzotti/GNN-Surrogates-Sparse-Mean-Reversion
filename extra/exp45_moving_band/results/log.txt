@@ -1,0 +1,902 @@
+====================================================================================================
+exp45 --check  2026-11-18T20:55:18  (Frezzo)
+HEAD d36ed505df0a3a32ab820dc0c907fcf74d98345e; tag consegna-17-11: exists, b0c1c051607c853e9b70dbb48fd61c7bf5bd5a36
+python 3.12.9, numpy 2.0.1, pandas 2.2.3, scipy 1.15.3; BLAS threads: default (OMP_NUM_THREADS=None); cores 22
+md5 data/prices.pkl: 2fb87fd16ef464d635b294966ded15e4 (expected 2fb87fd16ef464d635b294966ded15e4: True)
+md5 results/exp34_summary.csv: abc3b491396d6dd05e93bc28bffa7925
+md5 config.py: 7890ed88b04c3148ef232611adce1989
+                                                check                    value   ok
+                      shape of load_prices(log=False)              (5449, 345) True
+                        same columns as load_prices()                     True True
+max |exp(load_prices()) / load_prices(log=False) - 1|                 9.99e-16 True
+                                       all prices > 0                     True True
+                                         search dates     228: tau 521 .. 5288 True
+                        first out-of-sample day, last 2007-01-02 .. 2025-10-30 True
+  [worker] date 115 tau 2915: 4 found, 80 random (0 redraws), 53 s
+  [worker] date 228 tau 5288: 5 found, 100 random (0 redraws), 58 s
+  [worker] date 1 tau 521: 1 found, 20 random (0 redraws), 65 s
+  3/3 dates done
+simulation, half-life 5: planted basket found in 0 of 10 initialisations; min simulated price 31.8
+simulation, half-life 20: planted basket found in 0 of 10 initialisations; min simulated price 43.1
+                                                                                                                      check                                                 value    ok
+                                                                                                   first date: LP solutions                                                   108  True
+                                                                                      first date: LP failures (status != 0)                                                     0  True
+                                                           first date: max |p_t - mu_t| over the LP solutions (<= 1 + 1e-6)                                                   1.0  True
+                                                             first date: max leverage over the LP solutions (<= 100 + 1e-6)                                                 100.0  True
+                                       first date: smallest relative change of f between consecutive LP iterates (>= -1e-9)                                                   0.0  True
+                                                first date: each cleaning round runs on the assets kept by the previous one                                                  True  True
+                                                     first date: every final basket has all assets above 5% of the leverage                                                  True  True
+                                                                                first date: initialisations giving a basket                                                    10  True
+                                                                                               first date: distinct baskets                                                     1  True
+                                                                        first date: assets per basket (each initialisation)                                   5 5 5 5 5 5 5 5 5 5  True
+                                                                   first date: seconds per initialisation, median (min-max)                                         6.5 (5.2-7.5)  True
+                                                                             first date: cleaning rounds per initialisation                                   3 3 2 3 3 3 3 3 3 3  True
+                                                                                         first date: LPs per initialisation                          11 11 9 11 11 11 11 11 11 11  True
+                                                                                     three dates: LP failures in the search                                                     0  True
+                                                                                   three dates: random supports drawn again                                                     0  True
+                                                                date tau 521: found baskets, sizes, random baskets, seconds                                        1, [5], 20, 65  True
+                                                               date tau 2915: found baskets, sizes, random baskets, seconds                               4, [6, 5, 7, 6], 80, 53  True
+                                                               date tau 5288: found baskets, sizes, random baskets, seconds                           5, [5, 6, 5, 5, 4], 100, 58  True
+                                                                                                           cvxpy / clarabel not installed: comparison skipped (nothing installed)  True
+                                                                                                         Yahoo (exp42): md5                      6c8fe42cad550ba3f37ab147eb415fa7  True
+                                                                                                     Yahoo (exp42): columns               Close and Adj Close (auto_adjust=False)  True
+                                               Yahoo (exp42): tickers; share with Adj Close / Close varying by more than 1%                                            336; 0.875  True
+                                              Yahoo (exp42): Adj Close / Close, median over tickers, first day and last day                                        0.6464, 0.9833  True
+                                     Newey-West: here vs statsmodels HAC (21 lags), largest relative gap in se, t; gap in p                         4.44e-16 (t 9.6818, p 0.0000)  True
+trading layer vs an independent day-by-day loop (synthetic prices): largest gap in $ per day; forced liquidation reproduced                                        2.39e-13; True  True
+                                                       timing: seconds per date at the three dates (3 processes); wall 67 s                                              65 53 58  True
+                                  timing: forecast for --run, hours with 20 processes (max of mean x 228 / 20 and max x 12)                                                  0.22  True
+                                                               simulation: half-life 5 found in at least one initialisation                                                     0 False
+                                                          simulation: half-life 20, initialisations with the planted basket                                                     0  True
+ half_life  init   ok  n  contains_planted  planted_in  others                   assets         f
+         5     1 True  8             False           0       8    8 9 12 16 29 36 71 80 38.510747
+         5     2 True  7             False           0       7     55 56 57 66 78 79 91 34.064472
+         5     3 True  4             False           0       4                6 9 67 80 25.067037
+         5     4 True  6             False           0       6        11 41 55 67 80 92 41.657238
+         5     5 True  7             False           1       6       3 6 19 51 72 74 82 38.329227
+         5     6 True  6             False           0       6        16 21 25 51 55 67 28.074969
+         5     7 True  5             False           0       5           11 19 67 80 91 37.002762
+         5     8 True  7             False           0       7      4 10 46 51 52 53 79 36.911770
+         5     9 True  9             False           1       8 3 9 23 29 36 54 55 67 80 42.353183
+         5    10 True  7             False           0       7     13 21 36 43 80 91 92 31.764437
+        20     1 True  5             False           0       5            5 52 65 81 84 28.220779
+        20     2 True  8             False           0       8    5 8 12 38 43 54 74 80 43.299115
+        20     3 True  6             False           0       6        14 16 38 54 59 89 27.384754
+        20     4 True  6             False           0       6        10 13 39 46 49 65 34.092477
+        20     5 True  8             False           0       8    4 5 38 49 51 65 69 96 37.489613
+        20     6 True  8             False           0       8   5 32 45 52 58 59 67 81 40.108719
+        20     7 True  6             False           1       5         0 10 11 43 69 75 27.596935
+        20     8 True  6             False           1       5          2 9 30 52 69 81 35.073728
+        20     9 True  7             False           0       7     14 16 47 49 54 56 90 34.635019
+        20    10 True  7             False           0       7      5 15 38 39 49 50 65 30.733469
+STOP: a check of step 0 failed: stop
+====================================================================================================
+exp45 --diagnose-sim  2026-11-18T20:57:58  (Frezzo)
+HEAD d36ed505df0a3a32ab820dc0c907fcf74d98345e; tag consegna-17-11: exists, b0c1c051607c853e9b70dbb48fd61c7bf5bd5a36
+python 3.12.9, numpy 2.0.1, pandas 2.2.3, scipy 1.15.3; BLAS threads: default (OMP_NUM_THREADS=None); cores 22
+md5 data/prices.pkl: 2fb87fd16ef464d635b294966ded15e4 (expected 2fb87fd16ef464d635b294966ded15e4: True)
+md5 results/exp34_summary.csv: abc3b491396d6dd05e93bc28bffa7925
+md5 config.py: 7890ed88b04c3148ef232611adce1989
+diagnosis of the simulated check (results/check_sim_diagnosis.csv):
+ half_life  f_planted_exact_weights planted_binding  f_ccp_planted_support  warm_start_keeps_planted warm_start_assets  warm_start_f  f_found_median  f_found_min  f_found_max  inits_with_planted
+         5                    15.25            band                  19.78                     False          1 2 3 20         28.53           36.96        25.07        42.35                   0
+        20                    17.30            band                  22.17                     False    1 2 3 57 58 59         34.09           34.36        27.38        43.30                   0
+         1                    48.60            band                  67.55                     False             0 2 3         64.83           28.10        21.64        48.69                   0
+         2                    38.30            band                  15.72                     False            1 3 67         37.28           35.32        25.87        42.17                   0
+done in 0.5 min
+====================================================================================================
+exp45 --band-sim  2026-11-18T23:20:32  (Frezzo)
+HEAD d36ed505df0a3a32ab820dc0c907fcf74d98345e; tag consegna-17-11: exists, b0c1c051607c853e9b70dbb48fd61c7bf5bd5a36
+python 3.12.9, numpy 2.0.1, pandas 2.2.3, scipy 1.15.3; BLAS threads: default (OMP_NUM_THREADS=None); cores 22
+md5 data/prices.pkl: 2fb87fd16ef464d635b294966ded15e4 (expected 2fb87fd16ef464d635b294966ded15e4: True)
+md5 results/exp34_summary.csv: abc3b491396d6dd05e93bc28bffa7925
+md5 config.py: 7890ed88b04c3148ef232611adce1989
+largest distance from the 21-day moving average over 500 days, in daily moves (results/check_band_sim.csv):
+            process  half_life   phi  windows  ratio_mean  ratio_median  ratio_p05  ratio_p95  ratio_theoretical_sd_mean  ratio_innovation_sd_mean  f_mean  fede_ratio  fede_f_vs_rw  f_vs_rw_from_ratio_means  f_vs_rw_from_f_means
+        random walk        inf 1.000    20000       7.532         7.416      6.035      9.386                      7.530                     7.530   9.285       7.400           NaN                     1.000                 1.000
+ AR(1), half-life 1      1.000 0.500    20000       3.133         3.094      2.650      3.757                      3.131                     3.615  52.564       3.100         5.700                     5.778                 5.661
+ AR(1), half-life 2      2.000 0.707    20000       3.977         3.923      3.324      4.802                      3.974                     4.302  32.747       3.900         3.600                     3.586                 3.527
+ AR(1), half-life 5      5.000 0.871    20000       5.333         5.266      4.373      6.554                      5.330                     5.511  18.337       5.300         2.000                     1.995                 1.975
+AR(1), half-life 20     20.000 0.966    20000       6.811         6.719      5.505      8.450                      6.809                     6.867  11.314       6.700         1.200                     1.223                 1.218
+done in 0.0 min
+====================================================================================================
+exp45 --run  2026-11-18T23:26:24  (Frezzo)
+HEAD 65ce050e738b20d4e248e146ea78585adeb5fff4; tag consegna-17-11: exists, b0c1c051607c853e9b70dbb48fd61c7bf5bd5a36
+python 3.12.9, numpy 2.0.1, pandas 2.2.3, scipy 1.15.3; BLAS threads: default (OMP_NUM_THREADS=None); cores 22
+md5 data/prices.pkl: 2fb87fd16ef464d635b294966ded15e4 (expected 2fb87fd16ef464d635b294966ded15e4: True)
+md5 results/exp34_summary.csv: abc3b491396d6dd05e93bc28bffa7925
+md5 config.py: 7890ed88b04c3148ef232611adce1989
+preregistration: last commit 65ce050 2026-11-18 23:26:17 +0100; changed since: False
+  [worker] date 17 tau 857: 1 found, 20 random (0 redraws), 170 s
+  [worker] date 18 tau 878: 3 found, 60 random (0 redraws), 176 s
+  [worker] date 20 tau 920: 1 found, 20 random (0 redraws), 177 s
+  [worker] date 6 tau 626: 3 found, 60 random (2 redraws), 190 s
+  [worker] date 11 tau 731: 2 found, 40 random (0 redraws), 190 s
+  [worker] date 8 tau 668: 4 found, 80 random (0 redraws), 191 s
+  [worker] date 12 tau 752: 2 found, 40 random (0 redraws), 192 s
+  [worker] date 13 tau 773: 4 found, 80 random (0 redraws), 193 s
+  [worker] date 19 tau 899: 7 found, 140 random (3 redraws), 193 s
+  [worker] date 9 tau 689: 4 found, 80 random (1 redraws), 194 s
+  [worker] date 1 tau 521: 1 found, 20 random (0 redraws), 195 s
+  [worker] date 5 tau 605: 4 found, 80 random (0 redraws), 195 s
+  [worker] date 7 tau 647: 3 found, 60 random (0 redraws), 198 s
+  [worker] date 3 tau 563: 5 found, 100 random (0 redraws), 199 s
+  [worker] date 4 tau 584: 2 found, 40 random (0 redraws), 203 s
+  [worker] date 14 tau 794: 6 found, 120 random (1 redraws), 204 s
+  [worker] date 2 tau 542: 6 found, 120 random (4 redraws), 204 s
+  [worker] date 10 tau 710: 7 found, 140 random (1 redraws), 205 s
+  [worker] date 15 tau 815: 4 found, 80 random (0 redraws), 206 s
+  [worker] date 16 tau 836: 2 found, 40 random (0 redraws), 226 s
+  20/228 dates done
+  [worker] date 22 tau 962: 5 found, 100 random (0 redraws), 167 s
+  [worker] date 23 tau 983: 4 found, 80 random (4 redraws), 175 s
+  [worker] date 21 tau 941: 1 found, 20 random (0 redraws), 183 s
+  [worker] date 25 tau 1025: 1 found, 20 random (0 redraws), 177 s
+  [worker] date 35 tau 1235: 1 found, 20 random (0 redraws), 164 s
+  [worker] date 26 tau 1046: 1 found, 20 random (0 redraws), 182 s
+  [worker] date 24 tau 1004: 5 found, 100 random (0 redraws), 184 s
+  [worker] date 28 tau 1088: 1 found, 20 random (0 redraws), 182 s
+  [worker] date 27 tau 1067: 3 found, 60 random (0 redraws), 188 s
+  [worker] date 37 tau 1277: 3 found, 60 random (3 redraws), 177 s
+  [worker] date 38 tau 1298: 1 found, 20 random (0 redraws), 178 s
+  [worker] date 33 tau 1193: 4 found, 80 random (6 redraws), 185 s
+  [worker] date 29 tau 1109: 4 found, 80 random (2 redraws), 189 s
+  [worker] date 32 tau 1172: 3 found, 60 random (0 redraws), 191 s
+  [worker] date 30 tau 1130: 3 found, 60 random (2 redraws), 194 s
+  [worker] date 36 tau 1256: 2 found, 40 random (3 redraws), 185 s
+  [worker] date 31 tau 1151: 5 found, 100 random (0 redraws), 197 s
+  [worker] date 39 tau 1319: 2 found, 40 random (0 redraws), 188 s
+  [worker] date 34 tau 1214: 2 found, 40 random (0 redraws), 197 s
+  [worker] date 40 tau 1340: 3 found, 60 random (3 redraws), 186 s
+  40/228 dates done
+  [worker] date 41 tau 1361: 2 found, 40 random (1 redraws), 179 s
+  [worker] date 42 tau 1382: 6 found, 120 random (2 redraws), 177 s
+  [worker] date 43 tau 1403: 3 found, 60 random (0 redraws), 177 s
+  [worker] date 58 tau 1718: 2 found, 40 random (0 redraws), 144 s
+  [worker] date 48 tau 1508: 2 found, 40 random (1 redraws), 166 s
+  [worker] date 45 tau 1445: 1 found, 20 random (0 redraws), 177 s
+  [worker] date 51 tau 1571: 4 found, 80 random (2 redraws), 165 s
+  [worker] date 46 tau 1466: 1 found, 20 random (0 redraws), 175 s
+  [worker] date 44 tau 1424: 4 found, 80 random (5 redraws), 183 s
+  [worker] date 54 tau 1634: 5 found, 100 random (1 redraws), 164 s
+  [worker] date 59 tau 1739: 1 found, 20 random (0 redraws), 156 s
+  [worker] date 56 tau 1676: 7 found, 140 random (0 redraws), 164 s
+  [worker] date 47 tau 1487: 0 found, 0 random (0 redraws), 180 s
+  [worker] date 57 tau 1697: 7 found, 140 random (0 redraws), 163 s
+  [worker] date 50 tau 1550: 5 found, 100 random (3 redraws), 176 s
+  [worker] date 49 tau 1529: 5 found, 100 random (1 redraws), 178 s
+  [worker] date 55 tau 1655: 7 found, 140 random (1 redraws), 171 s
+  [worker] date 53 tau 1613: 3 found, 60 random (1 redraws), 182 s
+  [worker] date 52 tau 1592: 6 found, 120 random (2 redraws), 187 s
+  [worker] date 60 tau 1760: 6 found, 120 random (2 redraws), 184 s
+  60/228 dates done
+  [worker] date 65 tau 1865: 6 found, 120 random (0 redraws), 155 s
+  [worker] date 67 tau 1907: 3 found, 60 random (0 redraws), 150 s
+  [worker] date 66 tau 1886: 3 found, 60 random (0 redraws), 155 s
+  [worker] date 61 tau 1781: 5 found, 100 random (0 redraws), 179 s
+  [worker] date 64 tau 1844: 5 found, 100 random (0 redraws), 165 s
+  [worker] date 62 tau 1802: 5 found, 100 random (0 redraws), 182 s
+  [worker] date 63 tau 1823: 3 found, 60 random (0 redraws), 185 s
+  [worker] date 69 tau 1949: 4 found, 80 random (0 redraws), 175 s
+  [worker] date 68 tau 1928: 5 found, 100 random (0 redraws), 179 s
+  [worker] date 70 tau 1970: 3 found, 60 random (0 redraws), 181 s
+  [worker] date 78 tau 2138: 2 found, 40 random (2 redraws), 170 s
+  [worker] date 73 tau 2033: 5 found, 100 random (0 redraws), 182 s
+  [worker] date 75 tau 2075: 8 found, 160 random (1 redraws), 179 s
+  [worker] date 76 tau 2096: 6 found, 120 random (4 redraws), 182 s
+  [worker] date 71 tau 1991: 4 found, 80 random (0 redraws), 190 s
+  [worker] date 74 tau 2054: 4 found, 80 random (6 redraws), 188 s
+  [worker] date 72 tau 2012: 6 found, 120 random (0 redraws), 189 s
+  [worker] date 77 tau 2117: 5 found, 100 random (1 redraws), 189 s
+  [worker] date 79 tau 2159: 2 found, 40 random (2 redraws), 189 s
+  [worker] date 80 tau 2180: 9 found, 180 random (4 redraws), 183 s
+  80/228 dates done
+  [worker] date 83 tau 2243: 5 found, 100 random (0 redraws), 175 s
+  [worker] date 82 tau 2222: 8 found, 160 random (1 redraws), 178 s
+  [worker] date 81 tau 2201: 3 found, 60 random (0 redraws), 179 s
+  [worker] date 87 tau 2327: 5 found, 100 random (0 redraws), 169 s
+  [worker] date 84 tau 2264: 5 found, 100 random (0 redraws), 185 s
+  [worker] date 85 tau 2285: 5 found, 100 random (0 redraws), 185 s
+  [worker] date 86 tau 2306: 5 found, 100 random (1 redraws), 178 s
+  [worker] date 96 tau 2516: 5 found, 100 random (0 redraws), 157 s
+  [worker] date 89 tau 2369: 4 found, 80 random (0 redraws), 173 s
+  [worker] date 90 tau 2390: 4 found, 80 random (0 redraws), 173 s
+  [worker] date 93 tau 2453: 7 found, 140 random (0 redraws), 171 s
+  [worker] date 92 tau 2432: 3 found, 60 random (0 redraws), 172 s
+  [worker] date 91 tau 2411: 2 found, 40 random (0 redraws), 173 s
+  [worker] date 98 tau 2558: 6 found, 120 random (0 redraws), 165 s
+  [worker] date 88 tau 2348: 6 found, 120 random (0 redraws), 190 s
+  [worker] date 97 tau 2537: 8 found, 160 random (0 redraws), 174 s
+  [worker] date 95 tau 2495: 5 found, 100 random (0 redraws), 176 s
+  [worker] date 94 tau 2474: 6 found, 120 random (3 redraws), 180 s
+  [worker] date 99 tau 2579: 5 found, 100 random (0 redraws), 177 s
+  [worker] date 100 tau 2600: 5 found, 100 random (0 redraws), 160 s
+  100/228 dates done
+  [worker] date 104 tau 2684: 5 found, 100 random (1 redraws), 150 s
+  [worker] date 103 tau 2663: 6 found, 120 random (0 redraws), 165 s
+  [worker] date 107 tau 2747: 5 found, 100 random (1 redraws), 153 s
+  [worker] date 105 tau 2705: 1 found, 20 random (0 redraws), 159 s
+  [worker] date 101 tau 2621: 7 found, 140 random (1 redraws), 173 s
+  [worker] date 106 tau 2726: 5 found, 100 random (0 redraws), 159 s
+  [worker] date 102 tau 2642: 3 found, 60 random (0 redraws), 171 s
+  [worker] date 118 tau 2978: 3 found, 60 random (0 redraws), 139 s
+  [worker] date 111 tau 2831: 2 found, 40 random (0 redraws), 154 s
+  [worker] date 116 tau 2936: 5 found, 100 random (0 redraws), 150 s
+  [worker] date 110 tau 2810: 1 found, 20 random (0 redraws), 163 s
+  [worker] date 115 tau 2915: 4 found, 80 random (0 redraws), 154 s
+  [worker] date 109 tau 2789: 9 found, 180 random (0 redraws), 170 s
+  [worker] date 117 tau 2957: 7 found, 140 random (2 redraws), 153 s
+  [worker] date 108 tau 2768: 2 found, 40 random (0 redraws), 173 s
+  [worker] date 112 tau 2852: 5 found, 100 random (0 redraws), 166 s
+  [worker] date 114 tau 2894: 4 found, 80 random (0 redraws), 163 s
+  [worker] date 113 tau 2873: 7 found, 140 random (0 redraws), 174 s
+  [worker] date 120 tau 3020: 5 found, 100 random (0 redraws), 157 s
+  [worker] date 119 tau 2999: 4 found, 80 random (4 redraws), 166 s
+  120/228 dates done
+  [worker] date 121 tau 3041: 3 found, 60 random (0 redraws), 141 s
+  [worker] date 123 tau 3083: 4 found, 80 random (0 redraws), 140 s
+  [worker] date 125 tau 3125: 4 found, 80 random (0 redraws), 137 s
+  [worker] date 126 tau 3146: 2 found, 40 random (0 redraws), 138 s
+  [worker] date 128 tau 3188: 3 found, 60 random (0 redraws), 132 s
+  [worker] date 129 tau 3209: 6 found, 120 random (0 redraws), 134 s
+  [worker] date 124 tau 3104: 8 found, 160 random (0 redraws), 149 s
+  [worker] date 127 tau 3167: 5 found, 100 random (0 redraws), 148 s
+  [worker] date 122 tau 3062: 6 found, 120 random (0 redraws), 161 s
+  [worker] date 130 tau 3230: 4 found, 80 random (0 redraws), 136 s
+  [worker] date 135 tau 3335: 9 found, 180 random (0 redraws), 138 s
+  [worker] date 131 tau 3251: 3 found, 60 random (0 redraws), 159 s
+  [worker] date 132 tau 3272: 6 found, 120 random (0 redraws), 164 s
+  [worker] date 133 tau 3293: 7 found, 140 random (0 redraws), 163 s
+  [worker] date 137 tau 3377: 6 found, 120 random (0 redraws), 157 s
+  [worker] date 136 tau 3356: 8 found, 160 random (0 redraws), 162 s
+  [worker] date 134 tau 3314: 8 found, 160 random (0 redraws), 170 s
+  [worker] date 138 tau 3398: 9 found, 180 random (0 redraws), 164 s
+  [worker] date 139 tau 3419: 10 found, 200 random (0 redraws), 165 s
+  [worker] date 140 tau 3440: 8 found, 160 random (0 redraws), 171 s
+  140/228 dates done
+  [worker] date 141 tau 3461: 5 found, 100 random (0 redraws), 168 s
+  [worker] date 142 tau 3482: 4 found, 80 random (0 redraws), 165 s
+  [worker] date 143 tau 3503: 8 found, 160 random (0 redraws), 171 s
+  [worker] date 149 tau 3629: 9 found, 180 random (0 redraws), 153 s
+  [worker] date 145 tau 3545: 7 found, 140 random (0 redraws), 166 s
+  [worker] date 144 tau 3524: 6 found, 120 random (0 redraws), 179 s
+  [worker] date 148 tau 3608: 8 found, 160 random (0 redraws), 169 s
+  [worker] date 147 tau 3587: 5 found, 100 random (0 redraws), 171 s
+  [worker] date 150 tau 3650: 7 found, 140 random (0 redraws), 172 s
+  [worker] date 146 tau 3566: 5 found, 100 random (0 redraws), 179 s
+  [worker] date 151 tau 3671: 3 found, 60 random (0 redraws), 167 s
+  [worker] date 152 tau 3692: 7 found, 140 random (0 redraws), 166 s
+  [worker] date 156 tau 3776: 7 found, 140 random (0 redraws), 162 s
+  [worker] date 154 tau 3734: 7 found, 140 random (0 redraws), 169 s
+  [worker] date 153 tau 3713: 4 found, 80 random (0 redraws), 176 s
+  [worker] date 157 tau 3797: 10 found, 200 random (0 redraws), 176 s
+  [worker] date 155 tau 3755: 10 found, 200 random (0 redraws), 183 s
+  [worker] date 158 tau 3818: 8 found, 160 random (2 redraws), 177 s
+  [worker] date 159 tau 3839: 4 found, 80 random (0 redraws), 168 s
+  [worker] date 160 tau 3860: 6 found, 120 random (0 redraws), 167 s
+  160/228 dates done
+  [worker] date 161 tau 3881: 6 found, 120 random (0 redraws), 178 s
+  [worker] date 162 tau 3902: 4 found, 80 random (0 redraws), 176 s
+  [worker] date 166 tau 3986: 6 found, 120 random (1 redraws), 165 s
+  [worker] date 164 tau 3944: 6 found, 120 random (0 redraws), 175 s
+  [worker] date 163 tau 3923: 2 found, 40 random (0 redraws), 178 s
+  [worker] date 167 tau 4007: 6 found, 120 random (0 redraws), 174 s
+  [worker] date 165 tau 3965: 8 found, 160 random (0 redraws), 182 s
+  [worker] date 173 tau 4133: 4 found, 80 random (1 redraws), 143 s
+  [worker] date 168 tau 4028: 2 found, 40 random (0 redraws), 173 s
+  [worker] date 170 tau 4070: 1 found, 20 random (0 redraws), 168 s
+  [worker] date 171 tau 4091: 5 found, 100 random (0 redraws), 176 s
+  [worker] date 169 tau 4049: 4 found, 80 random (0 redraws), 180 s
+  [worker] date 172 tau 4112: 6 found, 120 random (2 redraws), 172 s
+  [worker] date 176 tau 4196: 9 found, 180 random (3 redraws), 147 s
+  [worker] date 177 tau 4217: 7 found, 140 random (0 redraws), 150 s
+  [worker] date 175 tau 4175: 3 found, 60 random (0 redraws), 163 s
+  [worker] date 174 tau 4154: 2 found, 40 random (0 redraws), 169 s
+  [worker] date 180 tau 4280: 2 found, 40 random (0 redraws), 132 s
+  [worker] date 178 tau 4238: 7 found, 140 random (4 redraws), 168 s
+  [worker] date 179 tau 4259: 7 found, 140 random (4 redraws), 173 s
+  180/228 dates done
+  [worker] date 181 tau 4301: 4 found, 80 random (0 redraws), 144 s
+  [worker] date 182 tau 4322: 7 found, 140 random (0 redraws), 148 s
+  [worker] date 189 tau 4469: 2 found, 40 random (0 redraws), 143 s
+  [worker] date 190 tau 4490: 9 found, 180 random (0 redraws), 145 s
+  [worker] date 184 tau 4364: 4 found, 80 random (1 redraws), 159 s
+  [worker] date 185 tau 4385: 9 found, 180 random (0 redraws), 164 s
+  [worker] date 183 tau 4343: 3 found, 60 random (0 redraws), 172 s
+  [worker] date 186 tau 4406: 9 found, 180 random (1 redraws), 162 s
+  [worker] date 187 tau 4427: 7 found, 140 random (3 redraws), 166 s
+  [worker] date 191 tau 4511: 10 found, 200 random (2 redraws), 157 s
+  [worker] date 188 tau 4448: 6 found, 120 random (0 redraws), 171 s
+  [worker] date 193 tau 4553: 5 found, 100 random (4 redraws), 154 s
+  [worker] date 192 tau 4532: 8 found, 160 random (4 redraws), 164 s
+  [worker] date 194 tau 4574: 4 found, 80 random (0 redraws), 155 s
+  [worker] date 195 tau 4595: 6 found, 120 random (0 redraws), 163 s
+  [worker] date 196 tau 4616: 8 found, 160 random (5 redraws), 161 s
+  [worker] date 197 tau 4637: 6 found, 120 random (0 redraws), 161 s
+  [worker] date 198 tau 4658: 9 found, 180 random (3 redraws), 163 s
+  [worker] date 199 tau 4679: 5 found, 100 random (1 redraws), 156 s
+  [worker] date 200 tau 4700: 5 found, 100 random (0 redraws), 164 s
+  200/228 dates done
+  [worker] date 205 tau 4805: 6 found, 120 random (0 redraws), 127 s
+  [worker] date 210 tau 4910: 1 found, 20 random (1 redraws), 110 s
+  [worker] date 208 tau 4868: 3 found, 60 random (0 redraws), 121 s
+  [worker] date 204 tau 4784: 6 found, 120 random (0 redraws), 141 s
+  [worker] date 207 tau 4847: 4 found, 80 random (1 redraws), 130 s
+  [worker] date 201 tau 4721: 7 found, 140 random (2 redraws), 167 s
+  [worker] date 202 tau 4742: 5 found, 100 random (1 redraws), 160 s
+  [worker] date 203 tau 4763: 9 found, 180 random (0 redraws), 152 s
+  [worker] date 209 tau 4889: 1 found, 20 random (3 redraws), 131 s
+  [worker] date 206 tau 4826: 2 found, 40 random (0 redraws), 145 s
+  [worker] date 211 tau 4931: 9 found, 180 random (0 redraws), 146 s
+  [worker] date 212 tau 4952: 5 found, 100 random (2 redraws), 145 s
+  [worker] date 213 tau 4973: 2 found, 40 random (0 redraws), 145 s
+  [worker] date 214 tau 4994: 1 found, 20 random (0 redraws), 147 s
+  [worker] date 216 tau 5036: 5 found, 100 random (0 redraws), 138 s
+  [worker] date 215 tau 5015: 1 found, 20 random (0 redraws), 148 s
+  [worker] date 218 tau 5078: 8 found, 160 random (0 redraws), 144 s
+  [worker] date 217 tau 5057: 7 found, 140 random (0 redraws), 149 s
+  [worker] date 219 tau 5099: 7 found, 140 random (0 redraws), 144 s
+  [worker] date 220 tau 5120: 4 found, 80 random (0 redraws), 130 s
+  220/228 dates done
+  [worker] date 222 tau 5162: 5 found, 100 random (1 redraws), 104 s
+  [worker] date 221 tau 5141: 5 found, 100 random (0 redraws), 107 s
+  [worker] date 223 tau 5183: 8 found, 160 random (0 redraws), 106 s
+  [worker] date 224 tau 5204: 10 found, 200 random (1 redraws), 100 s
+  [worker] date 225 tau 5225: 9 found, 180 random (3 redraws), 100 s
+  [worker] date 226 tau 5246: 9 found, 180 random (1 redraws), 100 s
+  [worker] date 227 tau 5267: 9 found, 180 random (0 redraws), 101 s
+  [worker] date 228 tau 5288: 5 found, 100 random (0 redraws), 98 s
+  228/228 dates done
+all dates: 32.3 min; seconds per date: median 169, max 226
+          block                    config           variant    period                                                     measure      value
+           book                     found         b_2bp_0.5       all                                                      Sharpe     0.0605
+           book                     found         b_2bp_0.5       all                                           mean daily return     0.0000
+           book                     found         b_2bp_0.5       all                                    Newey-West t of the mean     0.3121
+           book                     found         b_2bp_0.5       all                                                        days  4913.0000
+           book                    random         b_2bp_0.5       all                                                      Sharpe     0.0753
+           book                    random         b_2bp_0.5       all                                           mean daily return     0.0000
+           book                    random         b_2bp_0.5       all                                    Newey-West t of the mean     0.4590
+           book                    random         b_2bp_0.5       all                                                        days  4913.0000
+           book                     found         b_2bp_0.5       all percentile of the Sharpe among the 20 in-place random books    45.0000
+           book                     place         b_2bp_0.5       all              Sharpe of the 20 in-place random books, median     0.0718
+           book                     place         b_2bp_0.5       all                 Sharpe of the 20 in-place random books, min    -0.0005
+           book                     place         b_2bp_0.5       all                 Sharpe of the 20 in-place random books, max     0.1870
+           book                     found         b_2bp_0.5 2007-2016                                                      Sharpe     0.0329
+           book                     found         b_2bp_0.5 2007-2016                                           mean daily return     0.0000
+           book                     found         b_2bp_0.5 2007-2016                                    Newey-West t of the mean     0.1240
+           book                     found         b_2bp_0.5 2007-2016                                                        days  2609.0000
+           book                    random         b_2bp_0.5 2007-2016                                                      Sharpe     0.2300
+           book                    random         b_2bp_0.5 2007-2016                                           mean daily return     0.0001
+           book                    random         b_2bp_0.5 2007-2016                                    Newey-West t of the mean     1.1191
+           book                    random         b_2bp_0.5 2007-2016                                                        days  2609.0000
+           book                     found         b_2bp_0.5 2007-2016 percentile of the Sharpe among the 20 in-place random books     0.0000
+           book                     place         b_2bp_0.5 2007-2016              Sharpe of the 20 in-place random books, median     0.2152
+           book                     place         b_2bp_0.5 2007-2016                 Sharpe of the 20 in-place random books, min     0.1082
+           book                     place         b_2bp_0.5 2007-2016                 Sharpe of the 20 in-place random books, max     0.3837
+           book                     found         b_2bp_0.5 2017-2025                                                      Sharpe     0.1034
+           book                     found         b_2bp_0.5 2017-2025                                           mean daily return     0.0001
+           book                     found         b_2bp_0.5 2017-2025                                    Newey-West t of the mean     0.3647
+           book                     found         b_2bp_0.5 2017-2025                                                        days  2304.0000
+           book                    random         b_2bp_0.5 2017-2025                                                      Sharpe    -0.1308
+           book                    random         b_2bp_0.5 2017-2025                                           mean daily return    -0.0001
+           book                    random         b_2bp_0.5 2017-2025                                    Newey-West t of the mean    -0.4894
+           book                    random         b_2bp_0.5 2017-2025                                                        days  2304.0000
+           book                     found         b_2bp_0.5 2017-2025 percentile of the Sharpe among the 20 in-place random books   100.0000
+           book                     place         b_2bp_0.5 2017-2025              Sharpe of the 20 in-place random books, median    -0.1204
+           book                     place         b_2bp_0.5 2017-2025                 Sharpe of the 20 in-place random books, min    -0.3007
+           book                     place         b_2bp_0.5 2017-2025                 Sharpe of the 20 in-place random books, max    -0.0172
+           book                     found           b_gross       all                                                      Sharpe     0.1711
+           book                     found           b_gross       all                                           mean daily return     0.0001
+           book                     found           b_gross       all                                    Newey-West t of the mean     0.8842
+           book                     found           b_gross       all                                                        days  4913.0000
+           book                    random           b_gross       all                                                      Sharpe     0.2021
+           book                    random           b_gross       all                                           mean daily return     0.0001
+           book                    random           b_gross       all                                    Newey-West t of the mean     1.2356
+           book                    random           b_gross       all                                                        days  4913.0000
+           book                     found           b_gross       all percentile of the Sharpe among the 20 in-place random books    30.0000
+           book                     place           b_gross       all              Sharpe of the 20 in-place random books, median     0.1984
+           book                     place           b_gross       all                 Sharpe of the 20 in-place random books, min     0.1141
+           book                     place           b_gross       all                 Sharpe of the 20 in-place random books, max     0.3128
+           book                     found           b_gross 2007-2016                                                      Sharpe     0.1310
+           book                     found           b_gross 2007-2016                                           mean daily return     0.0001
+           book                     found           b_gross 2007-2016                                    Newey-West t of the mean     0.4938
+           book                     found           b_gross 2007-2016                                                        days  2609.0000
+           book                    random           b_gross 2007-2016                                                      Sharpe     0.3474
+           book                    random           b_gross 2007-2016                                           mean daily return     0.0002
+           book                    random           b_gross 2007-2016                                    Newey-West t of the mean     1.6940
+           book                    random           b_gross 2007-2016                                                        days  2609.0000
+           book                     found           b_gross 2007-2016 percentile of the Sharpe among the 20 in-place random books     0.0000
+           book                     place           b_gross 2007-2016              Sharpe of the 20 in-place random books, median     0.3288
+           book                     place           b_gross 2007-2016                 Sharpe of the 20 in-place random books, min     0.2194
+           book                     place           b_gross 2007-2016                 Sharpe of the 20 in-place random books, max     0.5023
+           book                     found           b_gross 2017-2025                                                      Sharpe     0.2355
+           book                     found           b_gross 2017-2025                                           mean daily return     0.0001
+           book                     found           b_gross 2017-2025                                    Newey-West t of the mean     0.8325
+           book                     found           b_gross 2017-2025                                                        days  2304.0000
+           book                    random           b_gross 2017-2025                                                      Sharpe     0.0094
+           book                    random           b_gross 2017-2025                                           mean daily return     0.0000
+           book                    random           b_gross 2017-2025                                    Newey-West t of the mean     0.0351
+           book                    random           b_gross 2017-2025                                                        days  2304.0000
+           book                     found           b_gross 2017-2025 percentile of the Sharpe among the 20 in-place random books   100.0000
+           book                     place           b_gross 2017-2025              Sharpe of the 20 in-place random books, median     0.0269
+           book                     place           b_gross 2017-2025                 Sharpe of the 20 in-place random books, min    -0.1694
+           book                     place           b_gross 2017-2025                 Sharpe of the 20 in-place random books, max     0.1312
+           book                     found         b_0bp_0.5       all                                                      Sharpe     0.1585
+           book                     found         b_0bp_0.5       all                                           mean daily return     0.0001
+           book                     found         b_0bp_0.5       all                                    Newey-West t of the mean     0.8189
+           book                     found         b_0bp_0.5       all                                                        days  4913.0000
+           book                    random         b_0bp_0.5       all                                                      Sharpe     0.1860
+           book                    random         b_0bp_0.5       all                                           mean daily return     0.0001
+           book                    random         b_0bp_0.5       all                                    Newey-West t of the mean     1.1371
+           book                    random         b_0bp_0.5       all                                                        days  4913.0000
+           book                     found         b_0bp_0.5       all percentile of the Sharpe among the 20 in-place random books    30.0000
+           book                     place         b_0bp_0.5       all              Sharpe of the 20 in-place random books, median     0.1827
+           book                     place         b_0bp_0.5       all                 Sharpe of the 20 in-place random books, min     0.1002
+           book                     place         b_0bp_0.5       all                 Sharpe of the 20 in-place random books, max     0.2977
+           book                     found         b_0bp_0.5 2007-2016                                                      Sharpe     0.1199
+           book                     found         b_0bp_0.5 2007-2016                                           mean daily return     0.0001
+           book                     found         b_0bp_0.5 2007-2016                                    Newey-West t of the mean     0.4519
+           book                     found         b_0bp_0.5 2007-2016                                                        days  2609.0000
+           book                    random         b_0bp_0.5 2007-2016                                                      Sharpe     0.3327
+           book                    random         b_0bp_0.5 2007-2016                                           mean daily return     0.0002
+           book                    random         b_0bp_0.5 2007-2016                                    Newey-West t of the mean     1.6212
+           book                    random         b_0bp_0.5 2007-2016                                                        days  2609.0000
+           book                     found         b_0bp_0.5 2007-2016 percentile of the Sharpe among the 20 in-place random books     0.0000
+           book                     place         b_0bp_0.5 2007-2016              Sharpe of the 20 in-place random books, median     0.3153
+           book                     place         b_0bp_0.5 2007-2016                 Sharpe of the 20 in-place random books, min     0.2064
+           book                     place         b_0bp_0.5 2007-2016                 Sharpe of the 20 in-place random books, max     0.4887
+           book                     found         b_0bp_0.5 2017-2025                                                      Sharpe     0.2204
+           book                     found         b_0bp_0.5 2017-2025                                           mean daily return     0.0001
+           book                     found         b_0bp_0.5 2017-2025                                    Newey-West t of the mean     0.7785
+           book                     found         b_0bp_0.5 2017-2025                                                        days  2304.0000
+           book                    random         b_0bp_0.5 2017-2025                                                      Sharpe    -0.0085
+           book                    random         b_0bp_0.5 2017-2025                                           mean daily return    -0.0000
+           book                    random         b_0bp_0.5 2017-2025                                    Newey-West t of the mean    -0.0320
+           book                    random         b_0bp_0.5 2017-2025                                                        days  2304.0000
+           book                     found         b_0bp_0.5 2017-2025 percentile of the Sharpe among the 20 in-place random books   100.0000
+           book                     place         b_0bp_0.5 2017-2025              Sharpe of the 20 in-place random books, median     0.0068
+           book                     place         b_0bp_0.5 2017-2025                 Sharpe of the 20 in-place random books, min    -0.1865
+           book                     place         b_0bp_0.5 2017-2025                 Sharpe of the 20 in-place random books, max     0.1124
+           book                     found         b_5bp_0.5       all                                                      Sharpe    -0.0838
+           book                     found         b_5bp_0.5       all                                           mean daily return    -0.0001
+           book                     found         b_5bp_0.5       all                                    Newey-West t of the mean    -0.4318
+           book                     found         b_5bp_0.5       all                                                        days  4913.0000
+           book                    random         b_5bp_0.5       all                                                      Sharpe    -0.0912
+           book                    random         b_5bp_0.5       all                                           mean daily return    -0.0000
+           book                    random         b_5bp_0.5       all                                    Newey-West t of the mean    -0.5545
+           book                    random         b_5bp_0.5       all                                                        days  4913.0000
+           book                     found         b_5bp_0.5       all percentile of the Sharpe among the 20 in-place random books    60.0000
+           book                     place         b_5bp_0.5       all              Sharpe of the 20 in-place random books, median    -0.0956
+           book                     place         b_5bp_0.5       all                 Sharpe of the 20 in-place random books, min    -0.1611
+           book                     place         b_5bp_0.5       all                 Sharpe of the 20 in-place random books, max     0.0204
+           book                     found         b_5bp_0.5 2007-2016                                                      Sharpe    -0.0975
+           book                     found         b_5bp_0.5 2007-2016                                           mean daily return    -0.0001
+           book                     found         b_5bp_0.5 2007-2016                                    Newey-West t of the mean    -0.3665
+           book                     found         b_5bp_0.5 2007-2016                                                        days  2609.0000
+           book                    random         b_5bp_0.5 2007-2016                                                      Sharpe     0.0758
+           book                    random         b_5bp_0.5 2007-2016                                           mean daily return     0.0000
+           book                    random         b_5bp_0.5 2007-2016                                    Newey-West t of the mean     0.3684
+           book                    random         b_5bp_0.5 2007-2016                                                        days  2609.0000
+           book                     found         b_5bp_0.5 2007-2016 percentile of the Sharpe among the 20 in-place random books     0.0000
+           book                     place         b_5bp_0.5 2007-2016              Sharpe of the 20 in-place random books, median     0.0639
+           book                     place         b_5bp_0.5 2007-2016                 Sharpe of the 20 in-place random books, min    -0.0360
+           book                     place         b_5bp_0.5 2007-2016                 Sharpe of the 20 in-place random books, max     0.2262
+           book                     found         b_5bp_0.5 2017-2025                                                      Sharpe    -0.0653
+           book                     found         b_5bp_0.5 2017-2025                                           mean daily return    -0.0000
+           book                     found         b_5bp_0.5 2017-2025                                    Newey-West t of the mean    -0.2297
+           book                     found         b_5bp_0.5 2017-2025                                                        days  2304.0000
+           book                    random         b_5bp_0.5 2017-2025                                                      Sharpe    -0.3152
+           book                    random         b_5bp_0.5 2017-2025                                           mean daily return    -0.0002
+           book                    random         b_5bp_0.5 2017-2025                                    Newey-West t of the mean    -1.1729
+           book                    random         b_5bp_0.5 2017-2025                                                        days  2304.0000
+           book                     found         b_5bp_0.5 2017-2025 percentile of the Sharpe among the 20 in-place random books   100.0000
+           book                     place         b_5bp_0.5 2017-2025              Sharpe of the 20 in-place random books, median    -0.3083
+           book                     place         b_5bp_0.5 2017-2025                 Sharpe of the 20 in-place random books, min    -0.4739
+           book                     place         b_5bp_0.5 2017-2025                 Sharpe of the 20 in-place random books, max    -0.2161
+           book                     found         b_2bp_2.5       all                                                      Sharpe     0.0094
+           book                     found         b_2bp_2.5       all                                           mean daily return     0.0000
+           book                     found         b_2bp_2.5       all                                    Newey-West t of the mean     0.0482
+           book                     found         b_2bp_2.5       all                                                        days  4913.0000
+           book                    random         b_2bp_2.5       all                                                      Sharpe     0.0140
+           book                    random         b_2bp_2.5       all                                           mean daily return     0.0000
+           book                    random         b_2bp_2.5       all                                    Newey-West t of the mean     0.0853
+           book                    random         b_2bp_2.5       all                                                        days  4913.0000
+           book                     found         b_2bp_2.5       all percentile of the Sharpe among the 20 in-place random books    50.0000
+           book                     place         b_2bp_2.5       all              Sharpe of the 20 in-place random books, median     0.0093
+           book                     place         b_2bp_2.5       all                 Sharpe of the 20 in-place random books, min    -0.0609
+           book                     place         b_2bp_2.5       all                 Sharpe of the 20 in-place random books, max     0.1263
+           book                     found         b_2bp_2.5 2007-2016                                                      Sharpe    -0.0115
+           book                     found         b_2bp_2.5 2007-2016                                           mean daily return    -0.0000
+           book                     found         b_2bp_2.5 2007-2016                                    Newey-West t of the mean    -0.0434
+           book                     found         b_2bp_2.5 2007-2016                                                        days  2609.0000
+           book                    random         b_2bp_2.5 2007-2016                                                      Sharpe     0.1750
+           book                    random         b_2bp_2.5 2007-2016                                           mean daily return     0.0001
+           book                    random         b_2bp_2.5 2007-2016                                    Newey-West t of the mean     0.8509
+           book                    random         b_2bp_2.5 2007-2016                                                        days  2609.0000
+           book                     found         b_2bp_2.5 2007-2016 percentile of the Sharpe among the 20 in-place random books     0.0000
+           book                     place         b_2bp_2.5 2007-2016              Sharpe of the 20 in-place random books, median     0.1609
+           book                     place         b_2bp_2.5 2007-2016                 Sharpe of the 20 in-place random books, min     0.0561
+           book                     place         b_2bp_2.5 2007-2016                 Sharpe of the 20 in-place random books, max     0.3291
+           book                     found         b_2bp_2.5 2017-2025                                                      Sharpe     0.0410
+           book                     found         b_2bp_2.5 2017-2025                                           mean daily return     0.0000
+           book                     found         b_2bp_2.5 2017-2025                                    Newey-West t of the mean     0.1441
+           book                     found         b_2bp_2.5 2017-2025                                                        days  2304.0000
+           book                    random         b_2bp_2.5 2017-2025                                                      Sharpe    -0.2012
+           book                    random         b_2bp_2.5 2017-2025                                           mean daily return    -0.0001
+           book                    random         b_2bp_2.5 2017-2025                                    Newey-West t of the mean    -0.7519
+           book                    random         b_2bp_2.5 2017-2025                                                        days  2304.0000
+           book                     found         b_2bp_2.5 2017-2025 percentile of the Sharpe among the 20 in-place random books   100.0000
+           book                     place         b_2bp_2.5 2017-2025              Sharpe of the 20 in-place random books, median    -0.1952
+           book                     place         b_2bp_2.5 2017-2025                 Sharpe of the 20 in-place random books, min    -0.3645
+           book                     place         b_2bp_2.5 2017-2025                 Sharpe of the 20 in-place random books, max    -0.0966
+           book                     found         a_2bp_0.5       all                                                      Sharpe     0.6420
+           book                     found         a_2bp_0.5       all                                           mean daily return     0.0005
+           book                     found         a_2bp_0.5       all                                    Newey-West t of the mean     3.5034
+           book                     found         a_2bp_0.5       all                                                        days  4913.0000
+           book                    random         a_2bp_0.5       all                                                      Sharpe     0.4429
+           book                    random         a_2bp_0.5       all                                           mean daily return     0.0003
+           book                    random         a_2bp_0.5       all                                    Newey-West t of the mean     3.5865
+           book                    random         a_2bp_0.5       all                                                        days  4913.0000
+           book                     found         a_2bp_0.5       all percentile of the Sharpe among the 20 in-place random books   100.0000
+           book                     place         a_2bp_0.5       all              Sharpe of the 20 in-place random books, median     0.4289
+           book                     place         a_2bp_0.5       all                 Sharpe of the 20 in-place random books, min     0.3340
+           book                     place         a_2bp_0.5       all                 Sharpe of the 20 in-place random books, max     0.5417
+           book                     found         a_2bp_0.5 2007-2016                                                      Sharpe     0.6985
+           book                     found         a_2bp_0.5 2007-2016                                           mean daily return     0.0007
+           book                     found         a_2bp_0.5 2007-2016                                    Newey-West t of the mean     3.1988
+           book                     found         a_2bp_0.5 2007-2016                                                        days  2609.0000
+           book                    random         a_2bp_0.5 2007-2016                                                      Sharpe     0.6350
+           book                    random         a_2bp_0.5 2007-2016                                           mean daily return     0.0004
+           book                    random         a_2bp_0.5 2007-2016                                    Newey-West t of the mean     3.5661
+           book                    random         a_2bp_0.5 2007-2016                                                        days  2609.0000
+           book                     found         a_2bp_0.5 2007-2016 percentile of the Sharpe among the 20 in-place random books    85.0000
+           book                     place         a_2bp_0.5 2007-2016              Sharpe of the 20 in-place random books, median     0.6097
+           book                     place         a_2bp_0.5 2007-2016                 Sharpe of the 20 in-place random books, min     0.4407
+           book                     place         a_2bp_0.5 2007-2016                 Sharpe of the 20 in-place random books, max     0.7968
+           book                     found         a_2bp_0.5 2017-2025                                                      Sharpe     0.5903
+           book                     found         a_2bp_0.5 2017-2025                                           mean daily return     0.0004
+           book                     found         a_2bp_0.5 2017-2025                                    Newey-West t of the mean     1.6692
+           book                     found         a_2bp_0.5 2017-2025                                                        days  2304.0000
+           book                    random         a_2bp_0.5 2017-2025                                                      Sharpe     0.1933
+           book                    random         a_2bp_0.5 2017-2025                                           mean daily return     0.0001
+           book                    random         a_2bp_0.5 2017-2025                                    Newey-West t of the mean     1.2022
+           book                    random         a_2bp_0.5 2017-2025                                                        days  2304.0000
+           book                     found         a_2bp_0.5 2017-2025 percentile of the Sharpe among the 20 in-place random books   100.0000
+           book                     place         a_2bp_0.5 2017-2025              Sharpe of the 20 in-place random books, median     0.2038
+           book                     place         a_2bp_0.5 2017-2025                 Sharpe of the 20 in-place random books, min     0.0142
+           book                     place         a_2bp_0.5 2017-2025                 Sharpe of the 20 in-place random books, max     0.3037
+           book                     found           a_gross       all                                                      Sharpe     0.7352
+           book                     found           a_gross       all                                           mean daily return     0.0006
+           book                     found           a_gross       all                                    Newey-West t of the mean     3.9957
+           book                     found           a_gross       all                                                        days  4913.0000
+           book                    random           a_gross       all                                                      Sharpe     0.5594
+           book                    random           a_gross       all                                           mean daily return     0.0003
+           book                    random           a_gross       all                                    Newey-West t of the mean     4.5139
+           book                    random           a_gross       all                                                        days  4913.0000
+           book                     found           a_gross       all percentile of the Sharpe among the 20 in-place random books   100.0000
+           book                     place           a_gross       all              Sharpe of the 20 in-place random books, median     0.5453
+           book                     place           a_gross       all                 Sharpe of the 20 in-place random books, min     0.4465
+           book                     place           a_gross       all                 Sharpe of the 20 in-place random books, max     0.6496
+           book                     found           a_gross 2007-2016                                                      Sharpe     0.7770
+           book                     found           a_gross 2007-2016                                           mean daily return     0.0008
+           book                     found           a_gross 2007-2016                                    Newey-West t of the mean     3.5442
+           book                     found           a_gross 2007-2016                                                        days  2609.0000
+           book                    random           a_gross 2007-2016                                                      Sharpe     0.7441
+           book                    random           a_gross 2007-2016                                           mean daily return     0.0005
+           book                    random           a_gross 2007-2016                                    Newey-West t of the mean     4.1610
+           book                    random           a_gross 2007-2016                                                        days  2609.0000
+           book                     found           a_gross 2007-2016 percentile of the Sharpe among the 20 in-place random books    80.0000
+           book                     place           a_gross 2007-2016              Sharpe of the 20 in-place random books, median     0.7134
+           book                     place           a_gross 2007-2016                 Sharpe of the 20 in-place random books, min     0.5380
+           book                     place           a_gross 2007-2016                 Sharpe of the 20 in-place random books, max     0.8998
+           book                     found           a_gross 2017-2025                                                      Sharpe     0.7187
+           book                     found           a_gross 2017-2025                                           mean daily return     0.0004
+           book                     found           a_gross 2017-2025                                    Newey-West t of the mean     2.0247
+           book                     found           a_gross 2017-2025                                                        days  2304.0000
+           book                    random           a_gross 2017-2025                                                      Sharpe     0.3216
+           book                    random           a_gross 2017-2025                                           mean daily return     0.0002
+           book                    random           a_gross 2017-2025                                    Newey-West t of the mean     1.9911
+           book                    random           a_gross 2017-2025                                                        days  2304.0000
+           book                     found           a_gross 2017-2025 percentile of the Sharpe among the 20 in-place random books   100.0000
+           book                     place           a_gross 2017-2025              Sharpe of the 20 in-place random books, median     0.3242
+           book                     place           a_gross 2017-2025                 Sharpe of the 20 in-place random books, min     0.1472
+           book                     place           a_gross 2017-2025                 Sharpe of the 20 in-place random books, max     0.4593
+           book                     found         a_0bp_0.5       all                                                      Sharpe     0.7243
+           book                     found         a_0bp_0.5       all                                           mean daily return     0.0006
+           book                     found         a_0bp_0.5       all                                    Newey-West t of the mean     3.9349
+           book                     found         a_0bp_0.5       all                                                        days  4913.0000
+           book                    random         a_0bp_0.5       all                                                      Sharpe     0.5451
+           book                    random         a_0bp_0.5       all                                           mean daily return     0.0003
+           book                    random         a_0bp_0.5       all                                    Newey-West t of the mean     4.3968
+           book                    random         a_0bp_0.5       all                                                        days  4913.0000
+           book                     found         a_0bp_0.5       all percentile of the Sharpe among the 20 in-place random books   100.0000
+           book                     place         a_0bp_0.5       all              Sharpe of the 20 in-place random books, median     0.5304
+           book                     place         a_0bp_0.5       all                 Sharpe of the 20 in-place random books, min     0.4336
+           book                     place         a_0bp_0.5       all                 Sharpe of the 20 in-place random books, max     0.6365
+           book                     found         a_0bp_0.5 2007-2016                                                      Sharpe     0.7681
+           book                     found         a_0bp_0.5 2007-2016                                           mean daily return     0.0008
+           book                     found         a_0bp_0.5 2007-2016                                    Newey-West t of the mean     3.5027
+           book                     found         a_0bp_0.5 2007-2016                                                        days  2609.0000
+           book                    random         a_0bp_0.5 2007-2016                                                      Sharpe     0.7312
+           book                    random         a_0bp_0.5 2007-2016                                           mean daily return     0.0005
+           book                    random         a_0bp_0.5 2007-2016                                    Newey-West t of the mean     4.0868
+           book                    random         a_0bp_0.5 2007-2016                                                        days  2609.0000
+           book                     found         a_0bp_0.5 2007-2016 percentile of the Sharpe among the 20 in-place random books    80.0000
+           book                     place         a_0bp_0.5 2007-2016              Sharpe of the 20 in-place random books, median     0.7013
+           book                     place         a_0bp_0.5 2007-2016                 Sharpe of the 20 in-place random books, min     0.5264
+           book                     place         a_0bp_0.5 2007-2016                 Sharpe of the 20 in-place random books, max     0.8879
+           book                     found         a_0bp_0.5 2017-2025                                                      Sharpe     0.7031
+           book                     found         a_0bp_0.5 2017-2025                                           mean daily return     0.0004
+           book                     found         a_0bp_0.5 2017-2025                                    Newey-West t of the mean     1.9798
+           book                     found         a_0bp_0.5 2017-2025                                                        days  2304.0000
+           book                    random         a_0bp_0.5 2017-2025                                                      Sharpe     0.3054
+           book                    random         a_0bp_0.5 2017-2025                                           mean daily return     0.0002
+           book                    random         a_0bp_0.5 2017-2025                                    Newey-West t of the mean     1.8908
+           book                    random         a_0bp_0.5 2017-2025                                                        days  2304.0000
+           book                     found         a_0bp_0.5 2017-2025 percentile of the Sharpe among the 20 in-place random books   100.0000
+           book                     place         a_0bp_0.5 2017-2025              Sharpe of the 20 in-place random books, median     0.3075
+           book                     place         a_0bp_0.5 2017-2025                 Sharpe of the 20 in-place random books, min     0.1302
+           book                     place         a_0bp_0.5 2017-2025                 Sharpe of the 20 in-place random books, max     0.4418
+           book                     found         a_5bp_0.5       all                                                      Sharpe     0.5181
+           book                     found         a_5bp_0.5       all                                           mean daily return     0.0004
+           book                     found         a_5bp_0.5       all                                    Newey-West t of the mean     2.8450
+           book                     found         a_5bp_0.5       all                                                        days  4913.0000
+           book                    random         a_5bp_0.5       all                                                      Sharpe     0.2869
+           book                    random         a_5bp_0.5       all                                           mean daily return     0.0002
+           book                    random         a_5bp_0.5       all                                    Newey-West t of the mean     2.3393
+           book                    random         a_5bp_0.5       all                                                        days  4913.0000
+           book                     found         a_5bp_0.5       all percentile of the Sharpe among the 20 in-place random books   100.0000
+           book                     place         a_5bp_0.5       all              Sharpe of the 20 in-place random books, median     0.2707
+           book                     place         a_5bp_0.5       all                 Sharpe of the 20 in-place random books, min     0.1849
+           book                     place         a_5bp_0.5       all                 Sharpe of the 20 in-place random books, max     0.3990
+           book                     found         a_5bp_0.5 2007-2016                                                      Sharpe     0.5937
+           book                     found         a_5bp_0.5 2007-2016                                           mean daily return     0.0006
+           book                     found         a_5bp_0.5 2007-2016                                    Newey-West t of the mean     2.7363
+           book                     found         a_5bp_0.5 2007-2016                                                        days  2609.0000
+           book                    random         a_5bp_0.5 2007-2016                                                      Sharpe     0.4909
+           book                    random         a_5bp_0.5 2007-2016                                           mean daily return     0.0003
+           book                    random         a_5bp_0.5 2007-2016                                    Newey-West t of the mean     2.7720
+           book                    random         a_5bp_0.5 2007-2016                                                        days  2609.0000
+           book                     found         a_5bp_0.5 2007-2016 percentile of the Sharpe among the 20 in-place random books    85.0000
+           book                     place         a_5bp_0.5 2007-2016              Sharpe of the 20 in-place random books, median     0.4793
+           book                     place         a_5bp_0.5 2007-2016                 Sharpe of the 20 in-place random books, min     0.3120
+           book                     place         a_5bp_0.5 2007-2016                 Sharpe of the 20 in-place random books, max     0.6597
+           book                     found         a_5bp_0.5 2017-2025                                                      Sharpe     0.4196
+           book                     found         a_5bp_0.5 2017-2025                                           mean daily return     0.0003
+           book                     found         a_5bp_0.5 2017-2025                                    Newey-West t of the mean     1.1941
+           book                     found         a_5bp_0.5 2017-2025                                                        days  2304.0000
+           book                    random         a_5bp_0.5 2017-2025                                                      Sharpe     0.0204
+           book                    random         a_5bp_0.5 2017-2025                                           mean daily return     0.0000
+           book                    random         a_5bp_0.5 2017-2025                                    Newey-West t of the mean     0.1279
+           book                    random         a_5bp_0.5 2017-2025                                                        days  2304.0000
+           book                     found         a_5bp_0.5 2017-2025 percentile of the Sharpe among the 20 in-place random books   100.0000
+           book                     place         a_5bp_0.5 2017-2025              Sharpe of the 20 in-place random books, median     0.0274
+           book                     place         a_5bp_0.5 2017-2025                 Sharpe of the 20 in-place random books, min    -0.1602
+           book                     place         a_5bp_0.5 2017-2025                 Sharpe of the 20 in-place random books, max     0.1204
+           book                     found         a_2bp_2.5       all                                                      Sharpe     0.5981
+           book                     found         a_2bp_2.5       all                                           mean daily return     0.0005
+           book                     found         a_2bp_2.5       all                                    Newey-West t of the mean     3.2584
+           book                     found         a_2bp_2.5       all                                                        days  4913.0000
+           book                    random         a_2bp_2.5       all                                                      Sharpe     0.3852
+           book                    random         a_2bp_2.5       all                                           mean daily return     0.0002
+           book                    random         a_2bp_2.5       all                                    Newey-West t of the mean     3.1133
+           book                    random         a_2bp_2.5       all                                                        days  4913.0000
+           book                     found         a_2bp_2.5       all percentile of the Sharpe among the 20 in-place random books   100.0000
+           book                     place         a_2bp_2.5       all              Sharpe of the 20 in-place random books, median     0.3686
+           book                     place         a_2bp_2.5       all                 Sharpe of the 20 in-place random books, min     0.2785
+           book                     place         a_2bp_2.5       all                 Sharpe of the 20 in-place random books, max     0.4908
+           book                     found         a_2bp_2.5 2007-2016                                                      Sharpe     0.6628
+           book                     found         a_2bp_2.5 2007-2016                                           mean daily return     0.0007
+           book                     found         a_2bp_2.5 2007-2016                                    Newey-West t of the mean     3.0321
+           book                     found         a_2bp_2.5 2007-2016                                                        days  2609.0000
+           book                    random         a_2bp_2.5 2007-2016                                                      Sharpe     0.5833
+           book                    random         a_2bp_2.5 2007-2016                                           mean daily return     0.0004
+           book                    random         a_2bp_2.5 2007-2016                                    Newey-West t of the mean     3.2692
+           book                    random         a_2bp_2.5 2007-2016                                                        days  2609.0000
+           book                     found         a_2bp_2.5 2007-2016 percentile of the Sharpe among the 20 in-place random books    85.0000
+           book                     place         a_2bp_2.5 2007-2016              Sharpe of the 20 in-place random books, median     0.5627
+           book                     place         a_2bp_2.5 2007-2016                 Sharpe of the 20 in-place random books, min     0.3942
+           book                     place         a_2bp_2.5 2007-2016                 Sharpe of the 20 in-place random books, max     0.7492
+           book                     found         a_2bp_2.5 2017-2025                                                      Sharpe     0.5270
+           book                     found         a_2bp_2.5 2017-2025                                           mean daily return     0.0003
+           book                     found         a_2bp_2.5 2017-2025                                    Newey-West t of the mean     1.4873
+           book                     found         a_2bp_2.5 2017-2025                                                        days  2304.0000
+           book                    random         a_2bp_2.5 2017-2025                                                      Sharpe     0.1274
+           book                    random         a_2bp_2.5 2017-2025                                           mean daily return     0.0001
+           book                    random         a_2bp_2.5 2017-2025                                    Newey-West t of the mean     0.7911
+           book                    random         a_2bp_2.5 2017-2025                                                        days  2304.0000
+           book                     found         a_2bp_2.5 2017-2025 percentile of the Sharpe among the 20 in-place random books   100.0000
+           book                     place         a_2bp_2.5 2017-2025              Sharpe of the 20 in-place random books, median     0.1397
+           book                     place         a_2bp_2.5 2017-2025                 Sharpe of the 20 in-place random books, min    -0.0537
+           book                     place         a_2bp_2.5 2017-2025                 Sharpe of the 20 in-place random books, max     0.2330
+        baskets                     found                         all                                                     baskets  1112.0000
+        baskets                     found                         all                                   assets per basket, median     4.0000
+        baskets                     found                         all                                      assets per basket, min     1.0000
+        baskets                     found                         all                                      assets per basket, max    10.0000
+        baskets                     found                         all                     assets above 5% of the leverage, median     4.0000
+        baskets                     found         b_2bp_0.5       all                              share with positive net profit     0.5665
+        baskets                     found         b_2bp_0.5       all                                      mean Sharpe per basket     0.1995
+        baskets                     found         b_2bp_0.5       all                                    median Sharpe per basket     0.2191
+        baskets                     found         b_2bp_0.5       all                                            share liquidated     0.0144
+        baskets                     found         b_2bp_0.5       all                                   leverage at entry, median     0.6288
+        baskets                     found         b_2bp_0.5       all                         turnover over the life / C0, median    46.3379
+        baskets                     found           b_gross       all                              share with positive net profit     0.6061
+        baskets                     found           b_gross       all                                      mean Sharpe per basket     0.3258
+        baskets                     found           b_gross       all                                    median Sharpe per basket     0.3500
+        baskets                     found           b_gross       all                                            share liquidated     0.0135
+        baskets                     found           b_gross       all                                   leverage at entry, median     0.6288
+        baskets                     found           b_gross       all                         turnover over the life / C0, median    46.3379
+        baskets                     found         b_0bp_0.5       all                              share with positive net profit     0.6016
+        baskets                     found         b_0bp_0.5       all                                      mean Sharpe per basket     0.3107
+        baskets                     found         b_0bp_0.5       all                                    median Sharpe per basket     0.3376
+        baskets                     found         b_0bp_0.5       all                                            share liquidated     0.0135
+        baskets                     found         b_0bp_0.5       all                                   leverage at entry, median     0.6288
+        baskets                     found         b_0bp_0.5       all                         turnover over the life / C0, median    46.3379
+        baskets                     found         b_5bp_0.5       all                              share with positive net profit     0.5180
+        baskets                     found         b_5bp_0.5       all                                      mean Sharpe per basket     0.0338
+        baskets                     found         b_5bp_0.5       all                                    median Sharpe per basket     0.0594
+        baskets                     found         b_5bp_0.5       all                                            share liquidated     0.0144
+        baskets                     found         b_5bp_0.5       all                                   leverage at entry, median     0.6288
+        baskets                     found         b_5bp_0.5       all                         turnover over the life / C0, median    46.3379
+        baskets                     found         b_2bp_2.5       all                              share with positive net profit     0.5504
+        baskets                     found         b_2bp_2.5       all                                      mean Sharpe per basket     0.1388
+        baskets                     found         b_2bp_2.5       all                                    median Sharpe per basket     0.1579
+        baskets                     found         b_2bp_2.5       all                                            share liquidated     0.0144
+        baskets                     found         b_2bp_2.5       all                                   leverage at entry, median     0.6288
+        baskets                     found         b_2bp_2.5       all                         turnover over the life / C0, median    46.3379
+        baskets                     found         a_2bp_0.5       all                              share with positive net profit     0.6556
+        baskets                     found         a_2bp_0.5       all                                      mean Sharpe per basket     0.4562
+        baskets                     found         a_2bp_0.5       all                                    median Sharpe per basket     0.5382
+        baskets                     found         a_2bp_0.5       all                                            share liquidated     0.0054
+        baskets                     found         a_2bp_0.5       all                                   leverage at entry, median     0.6254
+        baskets                     found         a_2bp_0.5       all                         turnover over the life / C0, median    46.5944
+        baskets                     found           a_gross       all                              share with positive net profit     0.6799
+        baskets                     found           a_gross       all                                      mean Sharpe per basket     0.5793
+        baskets                     found           a_gross       all                                    median Sharpe per basket     0.6604
+        baskets                     found           a_gross       all                                            share liquidated     0.0054
+        baskets                     found           a_gross       all                                   leverage at entry, median     0.6254
+        baskets                     found           a_gross       all                         turnover over the life / C0, median    46.5944
+        baskets                     found         a_0bp_0.5       all                              share with positive net profit     0.6781
+        baskets                     found         a_0bp_0.5       all                                      mean Sharpe per basket     0.5641
+        baskets                     found         a_0bp_0.5       all                                    median Sharpe per basket     0.6490
+        baskets                     found         a_0bp_0.5       all                                            share liquidated     0.0054
+        baskets                     found         a_0bp_0.5       all                                   leverage at entry, median     0.6254
+        baskets                     found         a_0bp_0.5       all                         turnover over the life / C0, median    46.5944
+        baskets                     found         a_5bp_0.5       all                              share with positive net profit     0.6178
+        baskets                     found         a_5bp_0.5       all                                      mean Sharpe per basket     0.2934
+        baskets                     found         a_5bp_0.5       all                                    median Sharpe per basket     0.3679
+        baskets                     found         a_5bp_0.5       all                                            share liquidated     0.0054
+        baskets                     found         a_5bp_0.5       all                                   leverage at entry, median     0.6254
+        baskets                     found         a_5bp_0.5       all                         turnover over the life / C0, median    46.5944
+        baskets                     found         a_2bp_2.5       all                              share with positive net profit     0.6394
+        baskets                     found         a_2bp_2.5       all                                      mean Sharpe per basket     0.3955
+        baskets                     found         a_2bp_2.5       all                                    median Sharpe per basket     0.4762
+        baskets                     found         a_2bp_2.5       all                                            share liquidated     0.0054
+        baskets                     found         a_2bp_2.5       all                                   leverage at entry, median     0.6254
+        baskets                     found         a_2bp_2.5       all                         turnover over the life / C0, median    46.5944
+      in vs out                     found         a_2bp_0.5       all            median Sharpe per basket in sample (days 21-520)     2.3171
+      in vs out                     found           a_gross       all            median Sharpe per basket in sample (days 21-520)     2.4557
+      in vs out                     found         a_2bp_0.5       all                      median Sharpe per basket out of sample     0.5382
+      in vs out                     found         b_2bp_0.5       all            median Sharpe per basket in sample (days 21-520)     1.1543
+      in vs out                     found           b_gross       all            median Sharpe per basket in sample (days 21-520)     1.3054
+      in vs out                     found         b_2bp_0.5       all                      median Sharpe per basket out of sample     0.2191
+    persistence                     found                         all                                 median oos_vr5 (days 0-124)     0.8677
+    persistence                     found                         all                                median oos_vr10 (days 0-124)     0.7892
+    persistence                     found                         all                                median oos_vr20 (days 0-124)     0.6370
+    persistence                     found                         all                                median oos_phi2 (days 0-124)     0.9260
+    persistence                     found                         all                           median oos_half_life (days 0-124)    18.0281
+    persistence                     found                         all                                     share with oos_phi2 > 1     0.0531
+           band                     found                         all               max |p - mu| in sample (<= 1 by construction)     1.0000
+           band                     found                         all            median of max |p - mu| out of sample, days 0-123     1.4567
+        baskets                    random                         all                                                     baskets 22240.0000
+        baskets                    random                         all                                   assets per basket, median     4.0000
+        baskets                    random                         all                                      assets per basket, min     1.0000
+        baskets                    random                         all                                      assets per basket, max    10.0000
+        baskets                    random                         all                     assets above 5% of the leverage, median     4.0000
+        baskets                    random         b_2bp_0.5       all                              share with positive net profit     0.5871
+        baskets                    random         b_2bp_0.5       all                                      mean Sharpe per basket     0.2458
+        baskets                    random         b_2bp_0.5       all                                    median Sharpe per basket     0.2526
+        baskets                    random         b_2bp_0.5       all                                            share liquidated     0.0156
+        baskets                    random         b_2bp_0.5       all                                   leverage at entry, median     0.6091
+        baskets                    random         b_2bp_0.5       all                         turnover over the life / C0, median    42.2511
+        baskets                    random           b_gross       all                              share with positive net profit     0.6263
+        baskets                    random           b_gross       all                                      mean Sharpe per basket     0.3731
+        baskets                    random           b_gross       all                                    median Sharpe per basket     0.3755
+        baskets                    random           b_gross       all                                            share liquidated     0.0152
+        baskets                    random           b_gross       all                                   leverage at entry, median     0.6091
+        baskets                    random           b_gross       all                         turnover over the life / C0, median    42.2573
+        baskets                    random         b_0bp_0.5       all                              share with positive net profit     0.6218
+        baskets                    random         b_0bp_0.5       all                                      mean Sharpe per basket     0.3575
+        baskets                    random         b_0bp_0.5       all                                    median Sharpe per basket     0.3603
+        baskets                    random         b_0bp_0.5       all                                            share liquidated     0.0152
+        baskets                    random         b_0bp_0.5       all                                   leverage at entry, median     0.6091
+        baskets                    random         b_0bp_0.5       all                         turnover over the life / C0, median    42.2556
+        baskets                    random         b_5bp_0.5       all                              share with positive net profit     0.5314
+        baskets                    random         b_5bp_0.5       all                                      mean Sharpe per basket     0.0784
+        baskets                    random         b_5bp_0.5       all                                    median Sharpe per basket     0.0916
+        baskets                    random         b_5bp_0.5       all                                            share liquidated     0.0159
+        baskets                    random         b_5bp_0.5       all                                   leverage at entry, median     0.6091
+        baskets                    random         b_5bp_0.5       all                         turnover over the life / C0, median    42.2487
+        baskets                    random         b_2bp_2.5       all                              share with positive net profit     0.5663
+        baskets                    random         b_2bp_2.5       all                                      mean Sharpe per basket     0.1835
+        baskets                    random         b_2bp_2.5       all                                    median Sharpe per basket     0.1927
+        baskets                    random         b_2bp_2.5       all                                            share liquidated     0.0157
+        baskets                    random         b_2bp_2.5       all                                   leverage at entry, median     0.6091
+        baskets                    random         b_2bp_2.5       all                         turnover over the life / C0, median    42.2501
+        baskets                    random         a_2bp_0.5       all                              share with positive net profit     0.6384
+        baskets                    random         a_2bp_0.5       all                                      mean Sharpe per basket     0.3898
+        baskets                    random         a_2bp_0.5       all                                    median Sharpe per basket     0.4141
+        baskets                    random         a_2bp_0.5       all                                            share liquidated     0.0092
+        baskets                    random         a_2bp_0.5       all                                   leverage at entry, median     0.6095
+        baskets                    random         a_2bp_0.5       all                         turnover over the life / C0, median    42.3484
+        baskets                    random           a_gross       all                              share with positive net profit     0.6771
+        baskets                    random           a_gross       all                                      mean Sharpe per basket     0.5142
+        baskets                    random           a_gross       all                                    median Sharpe per basket     0.5343
+        baskets                    random           a_gross       all                                            share liquidated     0.0090
+        baskets                    random           a_gross       all                                   leverage at entry, median     0.6095
+        baskets                    random           a_gross       all                         turnover over the life / C0, median    42.3530
+        baskets                    random         a_0bp_0.5       all                              share with positive net profit     0.6723
+        baskets                    random         a_0bp_0.5       all                                      mean Sharpe per basket     0.4987
+        baskets                    random         a_0bp_0.5       all                                    median Sharpe per basket     0.5190
+        baskets                    random         a_0bp_0.5       all                                            share liquidated     0.0090
+        baskets                    random         a_0bp_0.5       all                                   leverage at entry, median     0.6095
+        baskets                    random         a_0bp_0.5       all                         turnover over the life / C0, median    42.3530
+        baskets                    random         a_5bp_0.5       all                              share with positive net profit     0.5861
+        baskets                    random         a_5bp_0.5       all                                      mean Sharpe per basket     0.2254
+        baskets                    random         a_5bp_0.5       all                                    median Sharpe per basket     0.2563
+        baskets                    random         a_5bp_0.5       all                                            share liquidated     0.0096
+        baskets                    random         a_5bp_0.5       all                                   leverage at entry, median     0.6095
+        baskets                    random         a_5bp_0.5       all                         turnover over the life / C0, median    42.3435
+        baskets                    random         a_2bp_2.5       all                              share with positive net profit     0.6183
+        baskets                    random         a_2bp_2.5       all                                      mean Sharpe per basket     0.3275
+        baskets                    random         a_2bp_2.5       all                                    median Sharpe per basket     0.3549
+        baskets                    random         a_2bp_2.5       all                                            share liquidated     0.0094
+        baskets                    random         a_2bp_2.5       all                                   leverage at entry, median     0.6095
+        baskets                    random         a_2bp_2.5       all                         turnover over the life / C0, median    42.3465
+      in vs out                    random         a_2bp_0.5       all            median Sharpe per basket in sample (days 21-520)     0.8493
+      in vs out                    random           a_gross       all            median Sharpe per basket in sample (days 21-520)     0.9857
+      in vs out                    random         a_2bp_0.5       all                      median Sharpe per basket out of sample     0.4141
+      in vs out                    random         b_2bp_0.5       all            median Sharpe per basket in sample (days 21-520)     0.6039
+      in vs out                    random           b_gross       all            median Sharpe per basket in sample (days 21-520)     0.7375
+      in vs out                    random         b_2bp_0.5       all                      median Sharpe per basket out of sample     0.2526
+    persistence                    random                         all                                 median oos_vr5 (days 0-124)     0.9068
+    persistence                    random                         all                                median oos_vr10 (days 0-124)     0.8101
+    persistence                    random                         all                                median oos_vr20 (days 0-124)     0.6705
+    persistence                    random                         all                                median oos_phi2 (days 0-124)     0.9233
+    persistence                    random                         all                           median oos_half_life (days 0-124)    17.3821
+    persistence                    random                         all                                     share with oos_phi2 > 1     0.0349
+           band                    random                         all               max |p - mu| in sample (<= 1 by construction)     1.0000
+           band                    random                         all            median of max |p - mu| out of sample, days 0-123     1.2896
+         search                     found                         all                                                       dates   228.0000
+         search                     found                         all                                  dates with no found basket     1.0000
+         search                     found                         all                            initialisations giving no basket    47.0000
+         search                     found                         all                                   duplicate initialisations  1121.0000
+         search                    random                         all                                 random supports drawn again   148.0000
+exp34 reference residual reversal 20 days a (exp34 'paper') 2017-2025                                          net Sharpe at 2 bp     0.2884
+exp34 reference residual reversal 20 days b (exp34 'delay') 2017-2025                                          net Sharpe at 2 bp     0.0388
+exp34 reference            CNN with costs a (exp34 'paper') 2017-2025                                          net Sharpe at 2 bp     0.4732
+exp34 reference            CNN with costs b (exp34 'delay') 2017-2025                                          net Sharpe at 2 bp     0.3942
+                                                                                                                item   value  mean_diff        se      t  days holds
+main test: mean daily net return, found book minus random book (b, 2 bp, 0.5% borrow), Newey-West 21 lags, two-sided  0.9864  1.557e-06 9.108e-05 0.0171  4913   NaN
+                                reading rule: p >= 0.05: the choice of the assets is not distinguishable from chance     NaN        NaN       NaN    NaN   NaN   NaN
+                          reading rule, no test: net Sharpe of the found book / of the random book (the rule itself) 0.06049    0.07526       NaN    NaN   NaN   NaN
+                                                                    prediction 1: median assets per basket in [3, 8]       4        NaN       NaN    NaN   NaN  True
+                             prediction 2: share of baskets with positive net profit (b, main costs) in [0.45, 0.65]  0.5665        NaN       NaN    NaN   NaN  True
+                                          prediction 3: net Sharpe of the found book (b, main costs) in [-0.5, +0.8] 0.06049        NaN       NaN    NaN   NaN  True
+                                                                                    prediction 4: main test p > 0.05  0.9864        NaN       NaN    NaN   NaN  True
+                                            prediction 5: median in-sample Sharpe per basket above 2 (b, main costs)   1.154        NaN       NaN    NaN   NaN False
+   prediction 6: median out-of-sample VR(20) of the found baskets in [0.80, 1.00] and within 0.05 of the random ones   0.637    -0.0335       NaN    NaN   NaN False
+md5 results/baskets.csv: e8fc6839837f004f591861622b104fce (1.5 MB)
+md5 results/book_daily.parquet: 782fed6ff8245e07e2de8c32f33474e2 (10.5 MB)
+md5 results/check_band_sim.csv: 5c09a807f9b0a7b87da9b795b4390c97 (0.0 MB)
+md5 results/check_data.csv: 23334b8b0b6ed3352b008d24dbc7face (0.0 MB)
+md5 results/check_inits.csv: eede8d58d62b811a7ee9c2e781a1a648 (0.0 MB)
+md5 results/check_lp.csv: 59481959d713935bc3cd3ee0fa5aa2e8 (0.0 MB)
+md5 results/check_misc.csv: 60eea8635937c5024d7b1803c6a06e06 (0.0 MB)
+md5 results/check_sim.csv: 73b2310666bde5c8dec230defca811c0 (0.0 MB)
+md5 results/check_sim_diagnosis.csv: 7854f97b5f7295730818543a0547339e (0.0 MB)
+md5 results/inits.csv: 6345bd0ca660c9eaddb8d20123c5c509 (0.1 MB)
+md5 results/random_baskets.parquet: 4990bba97ab458cfa91534af5b6529da (14.4 MB)
+md5 results/summary.csv: c25af21fc67f68a55993f83263851fef (0.0 MB)
+md5 results/tests.csv: e137c2b64909e1240ce41dbb88e78eb4 (0.0 MB)
+done in 32.4 min
