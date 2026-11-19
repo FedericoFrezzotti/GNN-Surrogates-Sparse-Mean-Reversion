@@ -1,0 +1,11 @@
+check,value,ok
+md5 of the five expected files,all as expected,True
+closed-market days = panel days without any Yahoo row,True,True
+"exp42's window: same days, same shares (< 1e-12), same accepted stocks","{'days': 2256, 'exp42_days': 2256, 'max_abs_share_diff': 1.1102230246251565e-16, 'same_accepted': True}",True
+stocks not accepted (exp42's limit of 17 not applied),26,True
+"c_yahoo16: non-accepted stocks with share >= 0.9 are 16, all NASDAQ (UW)",16 [np.str_('UW')],True
+opens replaced <= 0.5% of the accepted stock-days,0 (0.0000%),True
+search dates whose day 145 is a closed day (life extended to the next market day),"9 of 227, extension [1] days",True
+reproduction of exp45 (check_reproduction.csv),33 / 33,True
+"(c) and b_closed vs the day-by-day loop, < 1e-10","1.60e-12; 1800 runs, 776 liquidated, 35 liquidated before a closed day, 1098 extended",True
+predicted time of --run <= 2.0 h,0.043 h ((a)+(b) on every basket 9 s),True

@@ -1,0 +1,12 @@
+file,md5,expected,ok
+data/prices.pkl,2fb87fd16ef464d635b294966ded15e4,2fb87fd16ef464d635b294966ded15e4,True
+extra/exp45_moving_band/results/baskets.csv,e8fc6839837f004f591861622b104fce,e8fc6839837f004f591861622b104fce,True
+extra/exp45_moving_band/results/random_baskets.parquet,4990bba97ab458cfa91534af5b6529da,4990bba97ab458cfa91534af5b6529da,True
+extra/exp45_moving_band/results/book_daily.parquet,782fed6ff8245e07e2de8c32f33474e2,782fed6ff8245e07e2de8c32f33474e2,True
+extra/exp42_open_execution/data/yahoo_ohlc_2026-11-15.parquet,6c8fe42cad550ba3f37ab147eb415fa7,6c8fe42cad550ba3f37ab147eb415fa7,True
+extra/exp45_moving_band/exp45_moving_band.py,ab815df1691dc106967f44be9c1ec2c7,,True
+extra/exp45_moving_band/results/tests.csv,e137c2b64909e1240ce41dbb88e78eb4,,True
+extra/exp45_moving_band/results/posthoc_diff.csv,7f2cc13847ca4befa64da2c8c8aaa804,,True
+extra/exp42_open_execution/results/data_check.csv,eb589f489878f1b50c577797ef01dc07,,True
+extra/exp42_open_execution/results/summary.csv,bb5c27c7cb243e532cef34303747483c,,True
+config.py,7890ed88b04c3148ef232611adce1989,,True

@@ -1,0 +1,775 @@
+block,config,variant,period,measure,value,descriptive_extra
+book,found,c_2bp_0.5,all,Sharpe,0.3697943424387235,False
+book,found,c_2bp_0.5,all,mean daily return,0.0002946244911318901,False
+book,found,c_2bp_0.5,all,Newey-West t of the mean,2.3499489469393047,False
+book,found,c_2bp_0.5,all,days,4913.0,False
+book,random,c_2bp_0.5,all,Sharpe,0.2675620121540619,False
+book,random,c_2bp_0.5,all,mean daily return,0.00014723903141699224,False
+book,random,c_2bp_0.5,all,Newey-West t of the mean,1.6822741868944247,False
+book,random,c_2bp_0.5,all,days,4913.0,False
+book,found,c_2bp_0.5,all,percentile of the Sharpe among the 20 in-place random books,95.0,False
+book,place,c_2bp_0.5,all,"Sharpe of the 20 in-place random books, median",0.25736336820199546,False
+book,place,c_2bp_0.5,all,"Sharpe of the 20 in-place random books, min",0.16426217397026277,False
+book,place,c_2bp_0.5,all,"Sharpe of the 20 in-place random books, max",0.3829449147632723,False
+difference,found - random,c_2bp_0.5,all,mean daily return difference,0.00014738545971489784,False
+difference,found - random,c_2bp_0.5,all,Newey-West se,0.00010003998413374072,False
+difference,found - random,c_2bp_0.5,all,Newey-West t,1.4732655246912298,False
+difference,found - random,c_2bp_0.5,all,"p, two-sided",0.14074352847173335,False
+difference,found - random,c_2bp_0.5,all,daily correlation of the two books,0.7823556910594562,False
+book,found,c_2bp_0.5,2007-2016,Sharpe,0.3916220955522494,False
+book,found,c_2bp_0.5,2007-2016,mean daily return,0.00036783957072821497,False
+book,found,c_2bp_0.5,2007-2016,Newey-West t of the mean,1.9393764356113492,False
+book,found,c_2bp_0.5,2007-2016,days,2609.0,False
+book,random,c_2bp_0.5,2007-2016,Sharpe,0.47454447917208525,False
+book,random,c_2bp_0.5,2007-2016,mean daily return,0.0003082930163298156,False
+book,random,c_2bp_0.5,2007-2016,Newey-West t of the mean,2.5937188723999482,False
+book,random,c_2bp_0.5,2007-2016,days,2609.0,False
+book,found,c_2bp_0.5,2007-2016,percentile of the Sharpe among the 20 in-place random books,15.0,False
+book,place,c_2bp_0.5,2007-2016,"Sharpe of the 20 in-place random books, median",0.44813847272735696,False
+book,place,c_2bp_0.5,2007-2016,"Sharpe of the 20 in-place random books, min",0.3215815714708779,False
+book,place,c_2bp_0.5,2007-2016,"Sharpe of the 20 in-place random books, max",0.6348561839996395,False
+difference,found - random,c_2bp_0.5,2007-2016,mean daily return difference,5.954655439839937e-05,False
+difference,found - random,c_2bp_0.5,2007-2016,Newey-West se,0.00011745610981747205,False
+difference,found - random,c_2bp_0.5,2007-2016,Newey-West t,0.5069685560924443,False
+difference,found - random,c_2bp_0.5,2007-2016,"p, two-sided",0.612219742064328,False
+difference,found - random,c_2bp_0.5,2007-2016,daily correlation of the two books,0.8210766545976449,False
+book,found,c_2bp_0.5,2017-2025,Sharpe,0.35545739342812416,False
+book,found,c_2bp_0.5,2017-2025,mean daily return,0.0002117173111549753,False
+book,found,c_2bp_0.5,2017-2025,Newey-West t of the mean,1.3329728059489123,False
+book,found,c_2bp_0.5,2017-2025,days,2304.0,False
+book,random,c_2bp_0.5,2017-2025,Sharpe,-0.08579979533288554,False
+book,random,c_2bp_0.5,2017-2025,mean daily return,-3.5135033963891536e-05,False
+book,random,c_2bp_0.5,2017-2025,Newey-West t of the mean,-0.27676163445623436,False
+book,random,c_2bp_0.5,2017-2025,days,2304.0,False
+book,found,c_2bp_0.5,2017-2025,percentile of the Sharpe among the 20 in-place random books,100.0,False
+book,place,c_2bp_0.5,2017-2025,"Sharpe of the 20 in-place random books, median",-0.08004022893670401,False
+book,place,c_2bp_0.5,2017-2025,"Sharpe of the 20 in-place random books, min",-0.32029207282148714,False
+book,place,c_2bp_0.5,2017-2025,"Sharpe of the 20 in-place random books, max",0.06237126894649369,False
+difference,found - random,c_2bp_0.5,2017-2025,mean daily return difference,0.00024685234511886685,False
+difference,found - random,c_2bp_0.5,2017-2025,Newey-West se,0.00016624405370254522,False
+difference,found - random,c_2bp_0.5,2017-2025,Newey-West t,1.484879246030365,False
+difference,found - random,c_2bp_0.5,2017-2025,"p, two-sided",0.1377126718398873,False
+difference,found - random,c_2bp_0.5,2017-2025,daily correlation of the two books,0.672834940305478,False
+book,found,c_gross,all,Sharpe,0.4643280493242514,False
+book,found,c_gross,all,mean daily return,0.0003701791284025601,False
+book,found,c_gross,all,Newey-West t of the mean,2.9467303291680547,False
+book,found,c_gross,all,days,4913.0,False
+book,random,c_gross,all,Sharpe,0.3936550306711212,False
+book,random,c_gross,all,mean daily return,0.0002170174720579037,False
+book,random,c_gross,all,Newey-West t of the mean,2.4828898174445473,False
+book,random,c_gross,all,days,4913.0,False
+book,found,c_gross,all,percentile of the Sharpe among the 20 in-place random books,85.0,False
+book,place,c_gross,all,"Sharpe of the 20 in-place random books, median",0.38146907889113524,False
+book,place,c_gross,all,"Sharpe of the 20 in-place random books, min",0.2777438694881205,False
+book,place,c_gross,all,"Sharpe of the 20 in-place random books, max",0.507211691818686,False
+difference,found - random,c_gross,all,mean daily return difference,0.0001531616563446564,False
+difference,found - random,c_gross,all,Newey-West se,9.991587965628552e-05,False
+difference,found - random,c_gross,all,Newey-West t,1.5329060492840418,False
+difference,found - random,c_gross,all,"p, two-sided",0.12536340542851754,False
+difference,found - random,c_gross,all,daily correlation of the two books,0.7821875855327486,False
+book,found,c_gross,2007-2016,Sharpe,0.47419202250510883,False
+book,found,c_gross,2007-2016,mean daily return,0.00044568040388273574,False
+book,found,c_gross,2007-2016,Newey-West t of the mean,2.3450367477495337,False
+book,found,c_gross,2007-2016,days,2609.0,False
+book,random,c_gross,2007-2016,Sharpe,0.5791911409244372,False
+book,random,c_gross,2007-2016,mean daily return,0.0003770199359189538,False
+book,random,c_gross,2007-2016,Newey-West t of the mean,3.160551109191739,False
+book,random,c_gross,2007-2016,days,2609.0,False
+book,found,c_gross,2007-2016,percentile of the Sharpe among the 20 in-place random books,15.0,False
+book,place,c_gross,2007-2016,"Sharpe of the 20 in-place random books, median",0.5554970829789939,False
+book,place,c_gross,2007-2016,"Sharpe of the 20 in-place random books, min",0.4129596526727487,False
+book,place,c_gross,2007-2016,"Sharpe of the 20 in-place random books, max",0.7368625759005106,False
+difference,found - random,c_gross,2007-2016,mean daily return difference,6.866046796378198e-05,False
+difference,found - random,c_gross,2007-2016,Newey-West se,0.00011756238275221268,False
+difference,found - random,c_gross,2007-2016,Newey-West t,0.584034334422247,False
+difference,found - random,c_gross,2007-2016,"p, two-sided",0.5592477220460632,False
+difference,found - random,c_gross,2007-2016,daily correlation of the two books,0.8207824226339555,False
+book,found,c_gross,2017-2025,Sharpe,0.47765607843021873,False
+book,found,c_gross,2017-2025,mean daily return,0.0002846831094234896,False
+book,found,c_gross,2017-2025,Newey-West t of the mean,1.7892275749275834,False
+book,found,c_gross,2017-2025,days,2304.0,False
+book,random,c_gross,2017-2025,Sharpe,0.087391980017791,False
+book,random,c_gross,2017-2025,mean daily return,3.5834126479136513e-05,False
+book,random,c_gross,2017-2025,Newey-West t of the mean,0.28418831618895907,False
+book,random,c_gross,2017-2025,days,2304.0,False
+book,found,c_gross,2017-2025,percentile of the Sharpe among the 20 in-place random books,100.0,False
+book,place,c_gross,2017-2025,"Sharpe of the 20 in-place random books, median",0.08753235006709055,False
+book,place,c_gross,2017-2025,"Sharpe of the 20 in-place random books, min",-0.1701719723555711,False
+book,place,c_gross,2017-2025,"Sharpe of the 20 in-place random books, max",0.23615066705700202,False
+difference,found - random,c_gross,2017-2025,mean daily return difference,0.00024884898294435316,False
+difference,found - random,c_gross,2017-2025,Newey-West se,0.00016584785971650578,False
+difference,found - random,c_gross,2017-2025,Newey-West t,1.5004654468844305,False
+difference,found - random,c_gross,2017-2025,"p, two-sided",0.13363095306145495,False
+difference,found - random,c_gross,2017-2025,daily correlation of the two books,0.6729385058835783,False
+book,found,c_5bp_0.5,all,Sharpe,0.2410246129879268,False
+book,found,c_5bp_0.5,all,mean daily return,0.00019185934425955723,False
+book,found,c_5bp_0.5,all,Newey-West t of the mean,1.5358458169371403,False
+book,found,c_5bp_0.5,all,days,4913.0,False
+book,random,c_5bp_0.5,all,Sharpe,0.1032729247521525,False
+book,random,c_5bp_0.5,all,mean daily return,5.670275909129047e-05,False
+book,random,c_5bp_0.5,all,Newey-West t of the mean,0.6500903731771941,False
+book,random,c_5bp_0.5,all,days,4913.0,False
+book,found,c_5bp_0.5,all,percentile of the Sharpe among the 20 in-place random books,100.0,False
+book,place,c_5bp_0.5,all,"Sharpe of the 20 in-place random books, median",0.09389183310196154,False
+book,place,c_5bp_0.5,all,"Sharpe of the 20 in-place random books, min",-0.005981268622913573,False
+book,place,c_5bp_0.5,all,"Sharpe of the 20 in-place random books, max",0.2185374219216035,False
+difference,found - random,c_5bp_0.5,all,mean daily return difference,0.00013515658516826673,False
+difference,found - random,c_5bp_0.5,all,Newey-West se,9.972596096494691e-05,False
+difference,found - random,c_5bp_0.5,all,Newey-West t,1.3552798474990226,False
+difference,found - random,c_5bp_0.5,all,"p, two-sided",0.17539072953789223,False
+difference,found - random,c_5bp_0.5,all,daily correlation of the two books,0.7827124561696628,False
+book,found,c_5bp_0.5,2007-2016,Sharpe,0.2816968769417432,False
+book,found,c_5bp_0.5,2007-2016,mean daily return,0.00026432885843583086,False
+book,found,c_5bp_0.5,2007-2016,Newey-West t of the mean,1.3981804181012258,False
+book,found,c_5bp_0.5,2007-2016,days,2609.0,False
+book,random,c_5bp_0.5,2007-2016,Sharpe,0.3359242403270196,False
+book,random,c_5bp_0.5,2007-2016,mean daily return,0.00021802058413829267,False
+book,random,c_5bp_0.5,2007-2016,Newey-West t of the mean,1.8436054706527958,False
+book,random,c_5bp_0.5,2007-2016,days,2609.0,False
+book,found,c_5bp_0.5,2007-2016,percentile of the Sharpe among the 20 in-place random books,15.0,False
+book,place,c_5bp_0.5,2007-2016,"Sharpe of the 20 in-place random books, median",0.30864871204711775,False
+book,place,c_5bp_0.5,2007-2016,"Sharpe of the 20 in-place random books, min",0.19380900006153481,False
+book,place,c_5bp_0.5,2007-2016,"Sharpe of the 20 in-place random books, max",0.4992874398494846,False
+difference,found - random,c_5bp_0.5,2007-2016,mean daily return difference,4.630827429753823e-05,False
+difference,found - random,c_5bp_0.5,2007-2016,Newey-West se,0.00011727613839843465,False
+difference,found - random,c_5bp_0.5,2007-2016,Newey-West t,0.3948652720829725,False
+difference,found - random,c_5bp_0.5,2007-2016,"p, two-sided",0.692974610553104,False
+difference,found - random,c_5bp_0.5,2007-2016,daily correlation of the two books,0.821207370017952,False
+book,found,c_5bp_0.5,2017-2025,Sharpe,0.18445416335686604,False
+book,found,c_5bp_0.5,2017-2025,mean daily return,0.00010979642651394165,False
+book,found,c_5bp_0.5,2017-2025,Newey-West t of the mean,0.6942162810204621,False
+book,found,c_5bp_0.5,2017-2025,days,2304.0,False
+book,random,c_5bp_0.5,2017-2025,Sharpe,-0.30943710954152126,False
+book,random,c_5bp_0.5,2017-2025,mean daily return,-0.00012597007317764568,False
+book,random,c_5bp_0.5,2017-2025,Newey-West t of the mean,-0.9940608967452765,False
+book,random,c_5bp_0.5,2017-2025,days,2304.0,False
+book,found,c_5bp_0.5,2017-2025,percentile of the Sharpe among the 20 in-place random books,100.0,False
+book,place,c_5bp_0.5,2017-2025,"Sharpe of the 20 in-place random books, median",-0.2862666552934748,False
+book,place,c_5bp_0.5,2017-2025,"Sharpe of the 20 in-place random books, min",-0.5156521375269754,False
+book,place,c_5bp_0.5,2017-2025,"Sharpe of the 20 in-place random books, max",-0.1423412427186899,False
+difference,found - random,c_5bp_0.5,2017-2025,mean daily return difference,0.00023576649969158725,False
+difference,found - random,c_5bp_0.5,2017-2025,Newey-West se,0.0001655366400481584,False
+difference,found - random,c_5bp_0.5,2017-2025,Newey-West t,1.4242556791233494,False
+difference,found - random,c_5bp_0.5,2017-2025,"p, two-sided",0.1545079520357123,False
+difference,found - random,c_5bp_0.5,2017-2025,daily correlation of the two books,0.6733698436834061,False
+book,found,c_2bp_2.5,all,Sharpe,0.32418637208354545,False
+book,found,c_2bp_2.5,all,mean daily return,0.00025833001782624604,False
+book,found,c_2bp_2.5,all,Newey-West t of the mean,2.055228642693121,False
+book,found,c_2bp_2.5,all,days,4913.0,False
+book,random,c_2bp_2.5,all,Sharpe,0.20613157916051678,False
+book,random,c_2bp_2.5,all,mean daily return,0.00011338619632243455,False
+book,random,c_2bp_2.5,all,Newey-West t of the mean,1.294905014056069,False
+book,random,c_2bp_2.5,all,days,4913.0,False
+book,found,c_2bp_2.5,all,percentile of the Sharpe among the 20 in-place random books,100.0,False
+book,place,c_2bp_2.5,all,"Sharpe of the 20 in-place random books, median",0.1975903394463203,False
+book,place,c_2bp_2.5,all,"Sharpe of the 20 in-place random books, min",0.09617215082777118,False
+book,place,c_2bp_2.5,all,"Sharpe of the 20 in-place random books, max",0.32296773521537503,False
+difference,found - random,c_2bp_2.5,all,mean daily return difference,0.00014494382150381162,False
+difference,found - random,c_2bp_2.5,all,Newey-West se,0.00010047408710894507,False
+difference,found - random,c_2bp_2.5,all,Newey-West t,1.4425990389606382,False
+difference,found - random,c_2bp_2.5,all,"p, two-sided",0.1491972143221498,False
+difference,found - random,c_2bp_2.5,all,daily correlation of the two books,0.7823628809719942,False
+book,found,c_2bp_2.5,2007-2016,Sharpe,0.353956146754582,False
+book,found,c_2bp_2.5,2007-2016,mean daily return,0.00033250480422315635,False
+book,found,c_2bp_2.5,2007-2016,Newey-West t of the mean,1.7502876332154043,False
+book,found,c_2bp_2.5,2007-2016,days,2609.0,False
+book,random,c_2bp_2.5,2007-2016,Sharpe,0.4246494508471167,False
+book,random,c_2bp_2.5,2007-2016,mean daily return,0.0002759009389545606,False
+book,random,c_2bp_2.5,2007-2016,Newey-West t of the mean,2.3176626656883967,False
+book,random,c_2bp_2.5,2007-2016,days,2609.0,False
+book,found,c_2bp_2.5,2007-2016,percentile of the Sharpe among the 20 in-place random books,15.0,False
+book,place,c_2bp_2.5,2007-2016,"Sharpe of the 20 in-place random books, median",0.3953675642480714,False
+book,place,c_2bp_2.5,2007-2016,"Sharpe of the 20 in-place random books, min",0.2776490576644695,False
+book,place,c_2bp_2.5,2007-2016,"Sharpe of the 20 in-place random books, max",0.5877317665712818,False
+difference,found - random,c_2bp_2.5,2007-2016,mean daily return difference,5.660386526859572e-05,False
+difference,found - random,c_2bp_2.5,2007-2016,Newey-West se,0.00011794662720849197,False
+difference,found - random,c_2bp_2.5,2007-2016,Newey-West t,0.47991084279619256,False
+difference,found - random,c_2bp_2.5,2007-2016,"p, two-sided",0.6313310359404616,False
+difference,found - random,c_2bp_2.5,2007-2016,daily correlation of the two books,0.8209975091664826,False
+book,found,c_2bp_2.5,2017-2025,Sharpe,0.29262228993883665,False
+book,found,c_2bp_2.5,2017-2025,mean daily return,0.00017433608652870324,False
+book,found,c_2bp_2.5,2017-2025,Newey-West t of the mean,1.0930010862694366,False
+book,found,c_2bp_2.5,2017-2025,days,2304.0,False
+book,random,c_2bp_2.5,2017-2025,Sharpe,-0.1728312994032712,False
+book,random,c_2bp_2.5,2017-2025,mean daily return,-7.06419996529201e-05,False
+book,random,c_2bp_2.5,2017-2025,Newey-West t of the mean,-0.5570566132849476,False
+book,random,c_2bp_2.5,2017-2025,days,2304.0,False
+book,found,c_2bp_2.5,2017-2025,percentile of the Sharpe among the 20 in-place random books,100.0,False
+book,place,c_2bp_2.5,2017-2025,"Sharpe of the 20 in-place random books, median",-0.16009588182666773,False
+book,place,c_2bp_2.5,2017-2025,"Sharpe of the 20 in-place random books, min",-0.3968990503083197,False
+book,place,c_2bp_2.5,2017-2025,"Sharpe of the 20 in-place random books, max",-0.02285855094641079,False
+difference,found - random,c_2bp_2.5,2017-2025,mean daily return difference,0.00024497808618162333,False
+difference,found - random,c_2bp_2.5,2017-2025,Newey-West se,0.00016698023380074185,False
+difference,found - random,c_2bp_2.5,2017-2025,Newey-West t,1.4671082954282877,False
+difference,found - random,c_2bp_2.5,2017-2025,"p, two-sided",0.1424831381519342,False
+difference,found - random,c_2bp_2.5,2017-2025,daily correlation of the two books,0.6728968228404703,False
+book,found,a_2bp_0.5,all,Sharpe,0.642043725416173,False
+book,found,a_2bp_0.5,all,mean daily return,0.0005382804402452418,False
+book,found,a_2bp_0.5,all,Newey-West t of the mean,3.5033501730442667,False
+book,found,a_2bp_0.5,all,days,4913.0,False
+book,random,a_2bp_0.5,all,Sharpe,0.4428670258311141,False
+book,random,a_2bp_0.5,all,mean daily return,0.00026091105863666276,False
+book,random,a_2bp_0.5,all,Newey-West t of the mean,3.58647727593349,False
+book,random,a_2bp_0.5,all,days,4913.0,False
+book,found,a_2bp_0.5,all,percentile of the Sharpe among the 20 in-place random books,100.0,False
+book,place,a_2bp_0.5,all,"Sharpe of the 20 in-place random books, median",0.42892122330369165,False
+book,place,a_2bp_0.5,all,"Sharpe of the 20 in-place random books, min",0.334006920052583,False
+book,place,a_2bp_0.5,all,"Sharpe of the 20 in-place random books, max",0.541716713755965,False
+difference,found - random,a_2bp_0.5,all,mean daily return difference,0.00027736938160857896,False
+difference,found - random,a_2bp_0.5,all,Newey-West se,0.0001158111280027789,False
+difference,found - random,a_2bp_0.5,all,Newey-West t,2.3950149384774444,False
+difference,found - random,a_2bp_0.5,all,"p, two-sided",0.016656921044045078,False
+difference,found - random,a_2bp_0.5,all,daily correlation of the two books,0.782782754945267,False
+book,found,a_2bp_0.5,2007-2016,Sharpe,0.698453315749146,False
+book,found,a_2bp_0.5,2007-2016,mean daily return,0.0006994041779648898,False
+book,found,a_2bp_0.5,2007-2016,Newey-West t of the mean,3.1987905701595873,False
+book,found,a_2bp_0.5,2007-2016,days,2609.0,False
+book,random,a_2bp_0.5,2007-2016,Sharpe,0.6350211981582717,False
+book,random,a_2bp_0.5,2007-2016,mean daily return,0.00039887754313179145,False
+book,random,a_2bp_0.5,2007-2016,Newey-West t of the mean,3.5661197059663503,False
+book,random,a_2bp_0.5,2007-2016,days,2609.0,False
+book,found,a_2bp_0.5,2007-2016,percentile of the Sharpe among the 20 in-place random books,85.0,False
+book,place,a_2bp_0.5,2007-2016,"Sharpe of the 20 in-place random books, median",0.6096824474787433,False
+book,place,a_2bp_0.5,2007-2016,"Sharpe of the 20 in-place random books, min",0.44071200769575347,False
+book,place,a_2bp_0.5,2007-2016,"Sharpe of the 20 in-place random books, max",0.7967587129094359,False
+difference,found - random,a_2bp_0.5,2007-2016,mean daily return difference,0.0003005266348330984,False
+difference,found - random,a_2bp_0.5,2007-2016,Newey-West se,0.00014107123167641028,False
+difference,found - random,a_2bp_0.5,2007-2016,Newey-West t,2.130318359468552,False
+difference,found - random,a_2bp_0.5,2007-2016,"p, two-sided",0.03323867682446519,False
+difference,found - random,a_2bp_0.5,2007-2016,daily correlation of the two books,0.8348995250788013,False
+book,found,a_2bp_0.5,2017-2025,Sharpe,0.5902607883518641,False
+book,found,a_2bp_0.5,2017-2025,mean daily return,0.0003558273882875325,False
+book,found,a_2bp_0.5,2017-2025,Newey-West t of the mean,1.6692017584235332,False
+book,found,a_2bp_0.5,2017-2025,days,2304.0,False
+book,random,a_2bp_0.5,2017-2025,Sharpe,0.19328883186751786,False
+book,random,a_2bp_0.5,2017-2025,mean daily return,0.00010468078170619804,False
+book,random,a_2bp_0.5,2017-2025,Newey-West t of the mean,1.2021827272651444,False
+book,random,a_2bp_0.5,2017-2025,days,2304.0,False
+book,found,a_2bp_0.5,2017-2025,percentile of the Sharpe among the 20 in-place random books,100.0,False
+book,place,a_2bp_0.5,2017-2025,"Sharpe of the 20 in-place random books, median",0.20383727004273935,False
+book,place,a_2bp_0.5,2017-2025,"Sharpe of the 20 in-place random books, min",0.014164023598757335,False
+book,place,a_2bp_0.5,2017-2025,"Sharpe of the 20 in-place random books, max",0.3037289655232681,False
+difference,found - random,a_2bp_0.5,2017-2025,mean daily return difference,0.00025114660658133464,False
+difference,found - random,a_2bp_0.5,2017-2025,Newey-West se,0.0001882762470943673,False
+difference,found - random,a_2bp_0.5,2017-2025,Newey-West t,1.3339261349067344,False
+difference,found - random,a_2bp_0.5,2017-2025,"p, two-sided",0.18235996128555393,False
+difference,found - random,a_2bp_0.5,2017-2025,daily correlation of the two books,0.7037078939659679,False
+book,found,a_gross,all,Sharpe,0.7351918486093163,False
+book,found,a_gross,all,mean daily return,0.00061693812966576,False
+book,found,a_gross,all,Newey-West t of the mean,3.995686339862959,False
+book,found,a_gross,all,days,4913.0,False
+book,random,a_gross,all,Sharpe,0.5593922108614766,False
+book,random,a_gross,all,mean daily return,0.0003306593322005392,False
+book,random,a_gross,all,Newey-West t of the mean,4.513850006400079,False
+book,random,a_gross,all,days,4913.0,False
+book,found,a_gross,all,percentile of the Sharpe among the 20 in-place random books,100.0,False
+book,place,a_gross,all,"Sharpe of the 20 in-place random books, median",0.5452857920687808,False
+book,place,a_gross,all,"Sharpe of the 20 in-place random books, min",0.4464788946947476,False
+book,place,a_gross,all,"Sharpe of the 20 in-place random books, max",0.6496131360525074,False
+difference,found - random,a_gross,all,mean daily return difference,0.0002862787974652209,False
+difference,found - random,a_gross,all,Newey-West se,0.00011599020691532402,False
+difference,found - random,a_gross,all,Newey-West t,2.4681290350159664,False
+difference,found - random,a_gross,all,"p, two-sided",0.013615953133190823,False
+difference,found - random,a_gross,all,daily correlation of the two books,0.7819405992684579,False
+book,found,a_gross,2007-2016,Sharpe,0.7770099499923715,False
+book,found,a_gross,2007-2016,mean daily return,0.000778704766997818,False
+book,found,a_gross,2007-2016,Newey-West t of the mean,3.5442454987906524,False
+book,found,a_gross,2007-2016,days,2609.0,False
+book,random,a_gross,2007-2016,Sharpe,0.7441151726798642,False
+book,random,a_gross,2007-2016,mean daily return,0.0004677570024295308,False
+book,random,a_gross,2007-2016,Newey-West t of the mean,4.160955666258227,False
+book,random,a_gross,2007-2016,days,2609.0,False
+book,found,a_gross,2007-2016,percentile of the Sharpe among the 20 in-place random books,80.0,False
+book,place,a_gross,2007-2016,"Sharpe of the 20 in-place random books, median",0.7134240794924103,False
+book,place,a_gross,2007-2016,"Sharpe of the 20 in-place random books, min",0.5380171353096088,False
+book,place,a_gross,2007-2016,"Sharpe of the 20 in-place random books, max",0.8998395737519916,False
+difference,found - random,a_gross,2007-2016,mean daily return difference,0.0003109477645682871,False
+difference,found - random,a_gross,2007-2016,Newey-West se,0.00014147686931635797,False
+difference,found - random,a_gross,2007-2016,Newey-West t,2.197869984477628,False
+difference,found - random,a_gross,2007-2016,"p, two-sided",0.028045973027916005,False
+difference,found - random,a_gross,2007-2016,daily correlation of the two books,0.8349346967225796,False
+book,found,a_gross,2017-2025,Sharpe,0.7186632143462073,False
+book,found,a_gross,2017-2025,mean daily return,0.00043375707202715816,False
+book,found,a_gross,2017-2025,Newey-West t of the mean,2.0247288918672375,False
+book,found,a_gross,2017-2025,days,2304.0,False
+book,random,a_gross,2017-2025,Sharpe,0.3215612590439056,False
+book,random,a_gross,2017-2025,mean daily return,0.00017541288184140752,False
+book,random,a_gross,2017-2025,Newey-West t of the mean,1.9910727015874412,False
+book,random,a_gross,2017-2025,days,2304.0,False
+book,found,a_gross,2017-2025,percentile of the Sharpe among the 20 in-place random books,100.0,False
+book,place,a_gross,2017-2025,"Sharpe of the 20 in-place random books, median",0.32417960905407495,False
+book,place,a_gross,2017-2025,"Sharpe of the 20 in-place random books, min",0.14721397160168695,False
+book,place,a_gross,2017-2025,"Sharpe of the 20 in-place random books, max",0.45934317975287237,False
+difference,found - random,a_gross,2017-2025,mean daily return difference,0.0002583441901857507,False
+difference,found - random,a_gross,2017-2025,Newey-West se,0.0001883817854427887,False
+difference,found - random,a_gross,2017-2025,Newey-West t,1.3713862493580065,False
+difference,found - random,a_gross,2017-2025,"p, two-sided",0.17038818220996657,False
+difference,found - random,a_gross,2017-2025,daily correlation of the two books,0.7028152125109959,False
+book,found,b_2bp_0.5,all,Sharpe,0.06048664650155531,False
+book,found,b_2bp_0.5,all,mean daily return,4.286008011627884e-05,False
+book,found,b_2bp_0.5,all,Newey-West t of the mean,0.3121222747698742,False
+book,found,b_2bp_0.5,all,days,4913.0,False
+book,random,b_2bp_0.5,all,Sharpe,0.07526026281698216,False
+book,random,b_2bp_0.5,all,mean daily return,4.1302751353569475e-05,False
+book,random,b_2bp_0.5,all,Newey-West t of the mean,0.45901643251805807,False
+book,random,b_2bp_0.5,all,days,4913.0,False
+book,found,b_2bp_0.5,all,percentile of the Sharpe among the 20 in-place random books,45.0,False
+book,place,b_2bp_0.5,all,"Sharpe of the 20 in-place random books, median",0.07175089324151424,False
+book,place,b_2bp_0.5,all,"Sharpe of the 20 in-place random books, min",-0.000547077352199948,False
+book,place,b_2bp_0.5,all,"Sharpe of the 20 in-place random books, max",0.1870490197047007,False
+difference,found - random,b_2bp_0.5,all,mean daily return difference,1.5573287627093768e-06,False
+difference,found - random,b_2bp_0.5,all,Newey-West se,9.107747749428772e-05,False
+difference,found - random,b_2bp_0.5,all,Newey-West t,0.017098944827573324,False
+difference,found - random,b_2bp_0.5,all,"p, two-sided",0.9863583751496038,False
+difference,found - random,b_2bp_0.5,all,daily correlation of the two books,0.7909994301190797,False
+book,found,b_2bp_0.5,2007-2016,Sharpe,0.0329270252736015,False
+book,found,b_2bp_0.5,2007-2016,mean daily return,2.6144805736466702e-05,False
+book,found,b_2bp_0.5,2007-2016,Newey-West t of the mean,0.12397171327599939,False
+book,found,b_2bp_0.5,2007-2016,days,2609.0,False
+book,random,b_2bp_0.5,2007-2016,Sharpe,0.230010196069681,False
+book,random,b_2bp_0.5,2007-2016,mean daily return,0.00013546946940969011,False
+book,random,b_2bp_0.5,2007-2016,Newey-West t of the mean,1.1190952542021815,False
+book,random,b_2bp_0.5,2007-2016,days,2609.0,False
+book,found,b_2bp_0.5,2007-2016,percentile of the Sharpe among the 20 in-place random books,0.0,False
+book,place,b_2bp_0.5,2007-2016,"Sharpe of the 20 in-place random books, median",0.21517956787176268,False
+book,place,b_2bp_0.5,2007-2016,"Sharpe of the 20 in-place random books, min",0.10823574640702945,False
+book,place,b_2bp_0.5,2007-2016,"Sharpe of the 20 in-place random books, max",0.3837370325121614,False
+difference,found - random,b_2bp_0.5,2007-2016,mean daily return difference,-0.00010932466367322335,False
+difference,found - random,b_2bp_0.5,2007-2016,Newey-West se,0.000129852533471943,False
+difference,found - random,b_2bp_0.5,2007-2016,Newey-West t,-0.8419139831172022,False
+difference,found - random,b_2bp_0.5,2007-2016,"p, two-sided",0.3999132964106068,False
+difference,found - random,b_2bp_0.5,2007-2016,daily correlation of the two books,0.8144894740737412,False
+book,found,b_2bp_0.5,2017-2025,Sharpe,0.10342148884663015,False
+book,found,b_2bp_0.5,2017-2025,mean daily return,6.178809698126575e-05,False
+book,found,b_2bp_0.5,2017-2025,Newey-West t of the mean,0.3646897818086548,False
+book,found,b_2bp_0.5,2017-2025,days,2304.0,False
+book,random,b_2bp_0.5,2017-2025,Sharpe,-0.13079912952904013,False
+book,random,b_2bp_0.5,2017-2025,mean daily return,-6.532961297300114e-05,False
+book,random,b_2bp_0.5,2017-2025,Newey-West t of the mean,-0.48939645424223926,False
+book,random,b_2bp_0.5,2017-2025,days,2304.0,False
+book,found,b_2bp_0.5,2017-2025,percentile of the Sharpe among the 20 in-place random books,100.0,False
+book,place,b_2bp_0.5,2017-2025,"Sharpe of the 20 in-place random books, median",-0.12037484429088426,False
+book,place,b_2bp_0.5,2017-2025,"Sharpe of the 20 in-place random books, min",-0.3007007047993626,False
+book,place,b_2bp_0.5,2017-2025,"Sharpe of the 20 in-place random books, max",-0.017219632097316202,False
+difference,found - random,b_2bp_0.5,2017-2025,mean daily return difference,0.0001271177099542668,False
+difference,found - random,b_2bp_0.5,2017-2025,Newey-West se,0.00012575566271302006,False
+difference,found - random,b_2bp_0.5,2017-2025,Newey-West t,1.010830901860499,False
+difference,found - random,b_2bp_0.5,2017-2025,"p, two-sided",0.31220355790804394,False
+difference,found - random,b_2bp_0.5,2017-2025,daily correlation of the two books,0.7531297587794009,False
+book,found,b_gross,all,Sharpe,0.17107682665704715,False
+book,found,b_gross,all,mean daily return,0.00012123538978016714,False
+book,found,b_gross,all,Newey-West t of the mean,0.8842288263606058,False
+book,found,b_gross,all,days,4913.0,False
+book,random,b_gross,all,Sharpe,0.20207772566424026,False
+book,random,b_gross,all,mean daily return,0.00011102097869204471,False
+book,random,b_gross,all,Newey-West t of the mean,1.2356426355319596,False
+book,random,b_gross,all,days,4913.0,False
+book,found,b_gross,all,percentile of the Sharpe among the 20 in-place random books,30.0,False
+book,place,b_gross,all,"Sharpe of the 20 in-place random books, median",0.19844373967671314,False
+book,place,b_gross,all,"Sharpe of the 20 in-place random books, min",0.11414860017418757,False
+book,place,b_gross,all,"Sharpe of the 20 in-place random books, max",0.3127523941997211,False
+difference,found - random,b_gross,all,mean daily return difference,1.021441108812246e-05,False
+difference,found - random,b_gross,all,Newey-West se,9.104658229351231e-05,False
+difference,found - random,b_gross,all,Newey-West t,0.11218884697059416,False
+difference,found - random,b_gross,all,"p, two-sided",0.9106782563233438,False
+difference,found - random,b_gross,all,daily correlation of the two books,0.790853845831763,False
+book,found,b_gross,2007-2016,Sharpe,0.13099518716403985,False
+book,found,b_gross,2007-2016,mean daily return,0.00010402101337052371,False
+book,found,b_gross,2007-2016,Newey-West t of the mean,0.49380832956507453,False
+book,found,b_gross,2007-2016,days,2609.0,False
+book,random,b_gross,2007-2016,Sharpe,0.3474437631441383,False
+book,random,b_gross,2007-2016,mean daily return,0.00020493263797802608,False
+book,random,b_gross,2007-2016,Newey-West t of the mean,1.693973201207489,False
+book,random,b_gross,2007-2016,days,2609.0,False
+book,found,b_gross,2007-2016,percentile of the Sharpe among the 20 in-place random books,0.0,False
+book,place,b_gross,2007-2016,"Sharpe of the 20 in-place random books, median",0.32879239276840666,False
+book,place,b_gross,2007-2016,"Sharpe of the 20 in-place random books, min",0.219399428423548,False
+book,place,b_gross,2007-2016,"Sharpe of the 20 in-place random books, max",0.5023182061672142,False
+difference,found - random,b_gross,2007-2016,mean daily return difference,-0.00010091162460750234,False
+difference,found - random,b_gross,2007-2016,Newey-West se,0.00012983762154701497,False
+difference,found - random,b_gross,2007-2016,Newey-West t,-0.7772140571056413,False
+difference,found - random,b_gross,2007-2016,"p, two-sided",0.4371029804039458,False
+difference,found - random,b_gross,2007-2016,daily correlation of the two books,0.8142612361215001,False
+book,found,b_gross,2017-2025,Sharpe,0.23551563032590667,False
+book,found,b_gross,2017-2025,mean daily return,0.0001407285790391774,False
+book,found,b_gross,2017-2025,Newey-West t of the mean,0.8325290464305276,False
+book,found,b_gross,2017-2025,days,2304.0,False
+book,random,b_gross,2017-2025,Sharpe,0.009360074713569281,False
+book,random,b_gross,2017-2025,mean daily return,4.67743742593122e-06,False
+book,random,b_gross,2017-2025,Newey-West t of the mean,0.03512197853748564,False
+book,random,b_gross,2017-2025,days,2304.0,False
+book,found,b_gross,2017-2025,percentile of the Sharpe among the 20 in-place random books,100.0,False
+book,place,b_gross,2017-2025,"Sharpe of the 20 in-place random books, median",0.026940829328136472,False
+book,place,b_gross,2017-2025,"Sharpe of the 20 in-place random books, min",-0.1694351623853209,False
+book,place,b_gross,2017-2025,"Sharpe of the 20 in-place random books, max",0.1312194386416119,False
+difference,found - random,b_gross,2017-2025,mean daily return difference,0.00013605114161324618,False
+difference,found - random,b_gross,2017-2025,Newey-West se,0.00012566779024989876,False
+difference,found - random,b_gross,2017-2025,Newey-West t,1.082625399417778,False
+difference,found - random,b_gross,2017-2025,"p, two-sided",0.2790880670354956,False
+difference,found - random,b_gross,2017-2025,daily correlation of the two books,0.7530343274242386,False
+book,found,c_yahoo16,all,Sharpe,0.36748015826205055,True
+book,found,c_yahoo16,all,mean daily return,0.00031133428113005307,True
+book,found,c_yahoo16,all,Newey-West t of the mean,2.4645803933466506,True
+book,found,c_yahoo16,all,days,4913.0,True
+book,random,c_yahoo16,all,Sharpe,0.27738655895857117,True
+book,random,c_yahoo16,all,mean daily return,0.00015637593050606529,True
+book,random,c_yahoo16,all,Newey-West t of the mean,1.7955923503488447,True
+book,random,c_yahoo16,all,days,4913.0,True
+book,found,c_yahoo16,all,percentile of the Sharpe among the 20 in-place random books,95.0,True
+book,place,c_yahoo16,all,"Sharpe of the 20 in-place random books, median",0.2689807280814728,True
+book,place,c_yahoo16,all,"Sharpe of the 20 in-place random books, min",0.16155044587673692,True
+book,place,c_yahoo16,all,"Sharpe of the 20 in-place random books, max",0.38532119952878907,True
+difference,found - random,c_yahoo16,all,mean daily return difference,0.00015495835062398773,True
+difference,found - random,c_yahoo16,all,Newey-West se,9.990975338430116e-05,True
+difference,found - random,c_yahoo16,all,Newey-West t,1.5509832161024668,True
+difference,found - random,c_yahoo16,all,"p, two-sided",0.12097012947195396,True
+difference,found - random,c_yahoo16,all,daily correlation of the two books,0.8166612058868495,True
+book,found,c_yahoo16,2007-2016,Sharpe,0.3831311158322336,True
+book,found,c_yahoo16,2007-2016,mean daily return,0.00039332053652618216,True
+book,found,c_yahoo16,2007-2016,Newey-West t of the mean,2.0600550120656154,True
+book,found,c_yahoo16,2007-2016,days,2609.0,True
+book,random,c_yahoo16,2007-2016,Sharpe,0.4695677601702695,True
+book,random,c_yahoo16,2007-2016,mean daily return,0.0003131409232386791,True
+book,random,c_yahoo16,2007-2016,Newey-West t of the mean,2.614054501898396,True
+book,random,c_yahoo16,2007-2016,days,2609.0,True
+book,found,c_yahoo16,2007-2016,percentile of the Sharpe among the 20 in-place random books,15.0,True
+book,place,c_yahoo16,2007-2016,"Sharpe of the 20 in-place random books, median",0.448243368748691,True
+book,place,c_yahoo16,2007-2016,"Sharpe of the 20 in-place random books, min",0.3148439392665106,True
+book,place,c_yahoo16,2007-2016,"Sharpe of the 20 in-place random books, max",0.6239778515721849,True
+difference,found - random,c_yahoo16,2007-2016,mean daily return difference,8.017961328750306e-05,True
+difference,found - random,c_yahoo16,2007-2016,Newey-West se,0.00011494077963068788,True
+difference,found - random,c_yahoo16,2007-2016,Newey-West t,0.6975732507220267,True
+difference,found - random,c_yahoo16,2007-2016,"p, two-sided",0.48550629650586796,True
+difference,found - random,c_yahoo16,2007-2016,daily correlation of the two books,0.8586817125314395,True
+book,found,c_yahoo16,2017-2025,Sharpe,0.3761692761882843,True
+book,found,c_yahoo16,2017-2025,mean daily return,0.00021849481050136344,True
+book,found,c_yahoo16,2017-2025,Newey-West t of the mean,1.3637945684912751,True
+book,found,c_yahoo16,2017-2025,days,2304.0,True
+book,random,c_yahoo16,2017-2025,Sharpe,-0.05068236966929753,True
+book,random,c_yahoo16,2017-2025,mean daily return,-2.1141372462419644e-05,True
+book,random,c_yahoo16,2017-2025,Newey-West t of the mean,-0.16971373533869066,True
+book,random,c_yahoo16,2017-2025,days,2304.0,True
+book,found,c_yahoo16,2017-2025,percentile of the Sharpe among the 20 in-place random books,100.0,True
+book,place,c_yahoo16,2017-2025,"Sharpe of the 20 in-place random books, median",-0.046474570928029195,True
+book,place,c_yahoo16,2017-2025,"Sharpe of the 20 in-place random books, min",-0.2784129987505491,True
+book,place,c_yahoo16,2017-2025,"Sharpe of the 20 in-place random books, max",0.09548737689698632,True
+difference,found - random,c_yahoo16,2017-2025,mean daily return difference,0.00023963618296378298,True
+difference,found - random,c_yahoo16,2017-2025,Newey-West se,0.0001682760249906137,True
+difference,found - random,c_yahoo16,2017-2025,Newey-West t,1.424066101972338,True
+difference,found - random,c_yahoo16,2017-2025,"p, two-sided",0.1545628120745234,True
+difference,found - random,c_yahoo16,2017-2025,daily correlation of the two books,0.6854984976209508,True
+book,found,b_closed_2bp_0.5,all,Sharpe,0.0433159403131755,True
+book,found,b_closed_2bp_0.5,all,mean daily return,3.056429309508981e-05,True
+book,found,b_closed_2bp_0.5,all,Newey-West t of the mean,0.22414761852573187,True
+book,found,b_closed_2bp_0.5,all,days,4913.0,True
+book,random,b_closed_2bp_0.5,all,Sharpe,0.06101594590788007,True
+book,random,b_closed_2bp_0.5,all,mean daily return,3.342984982988903e-05,True
+book,random,b_closed_2bp_0.5,all,Newey-West t of the mean,0.3722181517235322,True
+book,random,b_closed_2bp_0.5,all,days,4913.0,True
+book,found,b_closed_2bp_0.5,all,percentile of the Sharpe among the 20 in-place random books,45.0,True
+book,place,b_closed_2bp_0.5,all,"Sharpe of the 20 in-place random books, median",0.056331292012207435,True
+book,place,b_closed_2bp_0.5,all,"Sharpe of the 20 in-place random books, min",-0.021380718423563108,True
+book,place,b_closed_2bp_0.5,all,"Sharpe of the 20 in-place random books, max",0.17191219664073376,True
+difference,found - random,b_closed_2bp_0.5,all,mean daily return difference,-2.865556734799277e-06,True
+difference,found - random,b_closed_2bp_0.5,all,Newey-West se,9.061294666824913e-05,True
+difference,found - random,b_closed_2bp_0.5,all,Newey-West t,-0.03162414246708711,True
+difference,found - random,b_closed_2bp_0.5,all,"p, two-sided",0.9747730749438672,True
+difference,found - random,b_closed_2bp_0.5,all,daily correlation of the two books,0.7902684171492431,True
+book,found,b_closed_2bp_0.5,2007-2016,Sharpe,0.031238351376792536,True
+book,found,b_closed_2bp_0.5,2007-2016,mean daily return,2.476542036392385e-05,True
+book,found,b_closed_2bp_0.5,2007-2016,Newey-West t of the mean,0.11818073235056205,True
+book,found,b_closed_2bp_0.5,2007-2016,days,2609.0,True
+book,random,b_closed_2bp_0.5,2007-2016,Sharpe,0.23354457119562633,True
+book,random,b_closed_2bp_0.5,2007-2016,mean daily return,0.0001374686066805352,True
+book,random,b_closed_2bp_0.5,2007-2016,Newey-West t of the mean,1.1371922081376207,True
+book,random,b_closed_2bp_0.5,2007-2016,days,2609.0,True
+book,found,b_closed_2bp_0.5,2007-2016,percentile of the Sharpe among the 20 in-place random books,0.0,True
+book,place,b_closed_2bp_0.5,2007-2016,"Sharpe of the 20 in-place random books, median",0.2167310555531328,True
+book,place,b_closed_2bp_0.5,2007-2016,"Sharpe of the 20 in-place random books, min",0.11137321577045517,True
+book,place,b_closed_2bp_0.5,2007-2016,"Sharpe of the 20 in-place random books, max",0.3873108887756892,True
+difference,found - random,b_closed_2bp_0.5,2007-2016,mean daily return difference,-0.0001127031863166113,True
+difference,found - random,b_closed_2bp_0.5,2007-2016,Newey-West se,0.00012930986025678015,True
+difference,found - random,b_closed_2bp_0.5,2007-2016,Newey-West t,-0.8715745736079852,True
+difference,found - random,b_closed_2bp_0.5,2007-2016,"p, two-sided",0.3835207317209819,True
+difference,found - random,b_closed_2bp_0.5,2007-2016,daily correlation of the two books,0.8140093083078056,True
+book,found,b_closed_2bp_0.5,2017-2025,Sharpe,0.06274624136788502,True
+book,found,b_closed_2bp_0.5,2017-2025,mean daily return,3.713081173901859e-05,True
+book,found,b_closed_2bp_0.5,2017-2025,Newey-West t of the mean,0.2209590159051849,True
+book,found,b_closed_2bp_0.5,2017-2025,days,2304.0,True
+book,random,b_closed_2bp_0.5,2017-2025,Sharpe,-0.169515414118433,True
+book,random,b_closed_2bp_0.5,2017-2025,mean daily return,-8.438139870454492e-05,True
+book,random,b_closed_2bp_0.5,2017-2025,Newey-West t of the mean,-0.6344468942631348,True
+book,random,b_closed_2bp_0.5,2017-2025,days,2304.0,True
+book,found,b_closed_2bp_0.5,2017-2025,percentile of the Sharpe among the 20 in-place random books,100.0,True
+book,place,b_closed_2bp_0.5,2017-2025,"Sharpe of the 20 in-place random books, median",-0.15220241462273432,True
+book,place,b_closed_2bp_0.5,2017-2025,"Sharpe of the 20 in-place random books, min",-0.34054961454904,True
+book,place,b_closed_2bp_0.5,2017-2025,"Sharpe of the 20 in-place random books, max",-0.06804207603703788,True
+difference,found - random,b_closed_2bp_0.5,2017-2025,mean daily return difference,0.0001215122104435634,True
+difference,found - random,b_closed_2bp_0.5,2017-2025,Newey-West se,0.00012496706380970022,True
+difference,found - random,b_closed_2bp_0.5,2017-2025,Newey-West t,0.9723538886102191,True
+difference,found - random,b_closed_2bp_0.5,2017-2025,"p, two-sided",0.3309766367808742,True
+difference,found - random,b_closed_2bp_0.5,2017-2025,daily correlation of the two books,0.7518319577388662,True
+book,found,b_closed_gross,all,Sharpe,0.1538353942674526,True
+book,found,b_closed_gross,all,mean daily return,0.00010855918897008382,True
+book,found,b_closed_gross,all,Newey-West t of the mean,0.79741549290419,True
+book,found,b_closed_gross,all,days,4913.0,True
+book,random,b_closed_gross,all,Sharpe,0.18660587339654935,True
+book,random,b_closed_gross,all,mean daily return,0.00010233934274393635,True
+book,random,b_closed_gross,all,Newey-West t of the mean,1.1421094516946684,True
+book,random,b_closed_gross,all,days,4913.0,True
+book,found,b_closed_gross,all,percentile of the Sharpe among the 20 in-place random books,30.0,True
+book,place,b_closed_gross,all,"Sharpe of the 20 in-place random books, median",0.18062457563303194,True
+book,place,b_closed_gross,all,"Sharpe of the 20 in-place random books, min",0.09835261945903628,True
+book,place,b_closed_gross,all,"Sharpe of the 20 in-place random books, max",0.2970936741038393,True
+difference,found - random,b_closed_gross,all,mean daily return difference,6.219846226147509e-06,True
+difference,found - random,b_closed_gross,all,Newey-West se,9.056017988335318e-05,True
+difference,found - random,b_closed_gross,all,Newey-West t,0.06868191112428261,True
+difference,found - random,b_closed_gross,all,"p, two-sided",0.9452456126137687,True
+difference,found - random,b_closed_gross,all,daily correlation of the two books,0.7900499057781385,True
+book,found,b_closed_gross,2007-2016,Sharpe,0.12876455769572337,True
+book,found,b_closed_gross,2007-2016,mean daily return,0.0001020913969606629,True
+book,found,b_closed_gross,2007-2016,Newey-West t of the mean,0.4877237307697518,True
+book,found,b_closed_gross,2007-2016,days,2609.0,True
+book,random,b_closed_gross,2007-2016,Sharpe,0.34922328429052424,True
+book,random,b_closed_gross,2007-2016,mean daily return,0.0002058373888227156,True
+book,random,b_closed_gross,2007-2016,Newey-West t of the mean,1.7032365505876386,True
+book,random,b_closed_gross,2007-2016,days,2609.0,True
+book,found,b_closed_gross,2007-2016,percentile of the Sharpe among the 20 in-place random books,0.0,True
+book,place,b_closed_gross,2007-2016,"Sharpe of the 20 in-place random books, median",0.33111358746412634,True
+book,place,b_closed_gross,2007-2016,"Sharpe of the 20 in-place random books, min",0.21862107274900675,True
+book,place,b_closed_gross,2007-2016,"Sharpe of the 20 in-place random books, max",0.5052158012196012,True
+difference,found - random,b_closed_gross,2007-2016,mean daily return difference,-0.00010374599186205267,True
+difference,found - random,b_closed_gross,2007-2016,Newey-West se,0.00012930774473130435,True
+difference,found - random,b_closed_gross,2007-2016,Newey-West t,-0.8023184696139597,True
+difference,found - random,b_closed_gross,2007-2016,"p, two-sided",0.4224418632963529,True
+difference,found - random,b_closed_gross,2007-2016,daily correlation of the two books,0.813748249132027,True
+book,found,b_closed_gross,2017-2025,Sharpe,0.19580001421761542,True
+book,found,b_closed_gross,2017-2025,mean daily return,0.00011588317740436302,True
+book,found,b_closed_gross,2017-2025,Newey-West t of the mean,0.6914055895054961,True
+book,found,b_closed_gross,2017-2025,days,2304.0,True
+book,random,b_closed_gross,2017-2025,Sharpe,-0.029839945658066736,True
+book,random,b_closed_gross,2017-2025,mean daily return,-1.4859616552736889e-05,True
+book,random,b_closed_gross,2017-2025,Newey-West t of the mean,-0.1122216266583269,True
+book,random,b_closed_gross,2017-2025,days,2304.0,True
+book,found,b_closed_gross,2017-2025,percentile of the Sharpe among the 20 in-place random books,100.0,True
+book,place,b_closed_gross,2017-2025,"Sharpe of the 20 in-place random books, median",-0.011489112781383067,True
+book,place,b_closed_gross,2017-2025,"Sharpe of the 20 in-place random books, min",-0.20953944328422533,True
+book,place,b_closed_gross,2017-2025,"Sharpe of the 20 in-place random books, max",0.08007835315175825,True
+difference,found - random,b_closed_gross,2017-2025,mean daily return difference,0.0001307427939570999,True
+difference,found - random,b_closed_gross,2017-2025,Newey-West se,0.00012479225717413456,True
+difference,found - random,b_closed_gross,2017-2025,Newey-West t,1.047683541573112,True
+difference,found - random,b_closed_gross,2017-2025,"p, two-sided",0.29489437125176604,True
+difference,found - random,b_closed_gross,2017-2025,daily correlation of the two books,0.7515877512492602,True
+recovery,found,main costs,all,Sharpe of the found book: (X_c - X_b) / (X_a - X_b),0.5318612861087358,False
+recovery,found,main costs,all,Sharpe of the found book: X_a,0.642043725416173,False
+recovery,found,main costs,all,Sharpe of the found book: X_b,0.06048664650155531,False
+recovery,found,main costs,all,Sharpe of the found book: X_c,0.3697943424387235,False
+recovery,random,main costs,all,Sharpe of the random book: (X_c - X_b) / (X_a - X_b),0.5231180943471572,False
+recovery,random,main costs,all,Sharpe of the random book: X_a,0.4428670258311141,False
+recovery,random,main costs,all,Sharpe of the random book: X_b,0.07526026281698216,False
+recovery,random,main costs,all,Sharpe of the random book: X_c,0.2675620121540619,False
+recovery,difference,main costs,all,mean daily return difference: (X_c - X_b) / (X_a - X_b),0.5287228366110627,False
+recovery,difference,main costs,all,mean daily return difference: X_a,0.00027736938160857896,False
+recovery,difference,main costs,all,mean daily return difference: X_b,1.5573287627093768e-06,False
+recovery,difference,main costs,all,mean daily return difference: X_c,0.00014738545971489784,False
+recovery,found,main costs,2007-2016,Sharpe of the found book: (X_c - X_b) / (X_a - X_b),0.5389645389100199,False
+recovery,found,main costs,2007-2016,Sharpe of the found book: X_a,0.698453315749146,False
+recovery,found,main costs,2007-2016,Sharpe of the found book: X_b,0.0329270252736015,False
+recovery,found,main costs,2007-2016,Sharpe of the found book: X_c,0.3916220955522494,False
+recovery,random,main costs,2007-2016,Sharpe of the random book: (X_c - X_b) / (X_a - X_b),0.603771951481248,False
+recovery,random,main costs,2007-2016,Sharpe of the random book: X_a,0.6350211981582717,False
+recovery,random,main costs,2007-2016,Sharpe of the random book: X_b,0.230010196069681,False
+recovery,random,main costs,2007-2016,Sharpe of the random book: X_c,0.47454447917208525,False
+recovery,difference,main costs,2007-2016,mean daily return difference: (X_c - X_b) / (X_a - X_b),0.41203045760026547,False
+recovery,difference,main costs,2007-2016,mean daily return difference: X_a,0.0003005266348330984,False
+recovery,difference,main costs,2007-2016,mean daily return difference: X_b,-0.00010932466367322335,False
+recovery,difference,main costs,2007-2016,mean daily return difference: X_c,5.954655439839937e-05,False
+recovery,found,main costs,2017-2025,Sharpe of the found book: (X_c - X_b) / (X_a - X_b),0.5176983551607965,False
+recovery,found,main costs,2017-2025,Sharpe of the found book: X_a,0.5902607883518641,False
+recovery,found,main costs,2017-2025,Sharpe of the found book: X_b,0.10342148884663015,False
+recovery,found,main costs,2017-2025,Sharpe of the found book: X_c,0.35545739342812416,False
+recovery,random,main costs,2017-2025,Sharpe of the random book: (X_c - X_b) / (X_a - X_b),0.13884913837047116,False
+recovery,random,main costs,2017-2025,Sharpe of the random book: X_a,0.19328883186751786,False
+recovery,random,main costs,2017-2025,Sharpe of the random book: X_b,-0.13079912952904013,False
+recovery,random,main costs,2017-2025,Sharpe of the random book: X_c,-0.08579979533288554,False
+recovery,difference,main costs,2017-2025,mean daily return difference: (X_c - X_b) / (X_a - X_b),0.9653769276414685,False
+recovery,difference,main costs,2017-2025,mean daily return difference: X_a,0.00025114660658133464,False
+recovery,difference,main costs,2017-2025,mean daily return difference: X_b,0.0001271177099542668,False
+recovery,difference,main costs,2017-2025,mean daily return difference: X_c,0.00024685234511886685,False
+recovery,found,gross,all,Sharpe of the found book: (X_c - X_b) / (X_a - X_b),0.5198429597785411,False
+recovery,found,gross,all,Sharpe of the found book: X_a,0.7351918486093163,False
+recovery,found,gross,all,Sharpe of the found book: X_b,0.17107682665704715,False
+recovery,found,gross,all,Sharpe of the found book: X_c,0.4643280493242514,False
+recovery,random,gross,all,Sharpe of the random book: (X_c - X_b) / (X_a - X_b),0.5361587983233619,False
+recovery,random,gross,all,Sharpe of the random book: X_a,0.5593922108614766,False
+recovery,random,gross,all,Sharpe of the random book: X_b,0.20207772566424026,False
+recovery,random,gross,all,Sharpe of the random book: X_c,0.3936550306711212,False
+recovery,difference,gross,all,mean daily return difference: (X_c - X_b) / (X_a - X_b),0.5178040062772561,False
+recovery,difference,gross,all,mean daily return difference: X_a,0.0002862787974652209,False
+recovery,difference,gross,all,mean daily return difference: X_b,1.021441108812246e-05,False
+recovery,difference,gross,all,mean daily return difference: X_c,0.0001531616563446564,False
+recovery,found,gross,2007-2016,Sharpe of the found book: (X_c - X_b) / (X_a - X_b),0.5312523104557414,False
+recovery,found,gross,2007-2016,Sharpe of the found book: X_a,0.7770099499923715,False
+recovery,found,gross,2007-2016,Sharpe of the found book: X_b,0.13099518716403985,False
+recovery,found,gross,2007-2016,Sharpe of the found book: X_c,0.47419202250510883,False
+recovery,random,gross,2007-2016,Sharpe of the random book: (X_c - X_b) / (X_a - X_b),0.584230101311163,False
+recovery,random,gross,2007-2016,Sharpe of the random book: X_a,0.7441151726798642,False
+recovery,random,gross,2007-2016,Sharpe of the random book: X_b,0.3474437631441383,False
+recovery,random,gross,2007-2016,Sharpe of the random book: X_c,0.5791911409244372,False
+recovery,difference,gross,2007-2016,mean daily return difference: (X_c - X_b) / (X_a - X_b),0.41172326533730597,False
+recovery,difference,gross,2007-2016,mean daily return difference: X_a,0.0003109477645682871,False
+recovery,difference,gross,2007-2016,mean daily return difference: X_b,-0.00010091162460750234,False
+recovery,difference,gross,2007-2016,mean daily return difference: X_c,6.866046796378198e-05,False
+recovery,found,gross,2017-2025,Sharpe of the found book: (X_c - X_b) / (X_a - X_b),0.5011728426528528,False
+recovery,found,gross,2017-2025,Sharpe of the found book: X_a,0.7186632143462073,False
+recovery,found,gross,2017-2025,Sharpe of the found book: X_b,0.23551563032590667,False
+recovery,found,gross,2017-2025,Sharpe of the found book: X_c,0.47765607843021873,False
+recovery,random,gross,2017-2025,Sharpe of the random book: (X_c - X_b) / (X_a - X_b),0.24994109318194352,False
+recovery,random,gross,2017-2025,Sharpe of the random book: X_a,0.3215612590439056,False
+recovery,random,gross,2017-2025,Sharpe of the random book: X_b,0.009360074713569281,False
+recovery,random,gross,2017-2025,Sharpe of the random book: X_c,0.087391980017791,False
+recovery,difference,gross,2017-2025,mean daily return difference: (X_c - X_b) / (X_a - X_b),0.9223569340021149,False
+recovery,difference,gross,2017-2025,mean daily return difference: X_a,0.0002583441901857507,False
+recovery,difference,gross,2017-2025,mean daily return difference: X_b,0.00013605114161324618,False
+recovery,difference,gross,2017-2025,mean daily return difference: X_c,0.00024884898294435316,False
+baskets,found,,all,baskets,1112.0,False
+baskets,found,,all,baskets with the life extended (day 145 closed),53.0,False
+baskets,found,c_2bp_0.5,all,share with positive net profit,0.6384892086330936,False
+baskets,found,c_2bp_0.5,all,mean Sharpe per basket,0.32348935471229723,False
+baskets,found,c_2bp_0.5,all,median Sharpe per basket,0.4283662096499584,False
+baskets,found,c_2bp_0.5,all,share liquidated,0.008093525179856115,False
+baskets,found,c_2bp_0.5,all,"leverage at entry, median",0.6232827446393605,False
+baskets,found,c_2bp_0.5,all,"turnover over the life / C0, median",46.145520336086165,False
+baskets,found,c_gross,all,share with positive net profit,0.6672661870503597,False
+baskets,found,c_gross,all,mean Sharpe per basket,0.4451011223853675,False
+baskets,found,c_gross,all,median Sharpe per basket,0.5480312415376474,False
+baskets,found,c_gross,all,share liquidated,0.007194244604316547,False
+baskets,found,c_gross,all,"leverage at entry, median",0.6232827446393605,False
+baskets,found,c_gross,all,"turnover over the life / C0, median",46.145520336086165,False
+baskets,found,c_5bp_0.5,all,share with positive net profit,0.5908273381294964,False
+baskets,found,c_5bp_0.5,all,mean Sharpe per basket,0.1616327478545867,False
+baskets,found,c_5bp_0.5,all,median Sharpe per basket,0.26350125236402255,False
+baskets,found,c_5bp_0.5,all,share liquidated,0.008093525179856115,False
+baskets,found,c_5bp_0.5,all,"leverage at entry, median",0.6232827446393605,False
+baskets,found,c_5bp_0.5,all,"turnover over the life / C0, median",46.145520336086165,False
+baskets,found,c_2bp_2.5,all,share with positive net profit,0.6214028776978417,False
+baskets,found,c_2bp_2.5,all,mean Sharpe per basket,0.26364983888824756,False
+baskets,found,c_2bp_2.5,all,median Sharpe per basket,0.3794721663212669,False
+baskets,found,c_2bp_2.5,all,share liquidated,0.008093525179856115,False
+baskets,found,c_2bp_2.5,all,"leverage at entry, median",0.6232827446393605,False
+baskets,found,c_2bp_2.5,all,"turnover over the life / C0, median",46.145520336086165,False
+baskets,found,a_2bp_0.5,all,share with positive net profit,0.6555755395683454,False
+baskets,found,a_2bp_0.5,all,mean Sharpe per basket,0.4562302361819789,False
+baskets,found,a_2bp_0.5,all,median Sharpe per basket,0.5381928438003006,False
+baskets,found,a_2bp_0.5,all,share liquidated,0.00539568345323741,False
+baskets,found,a_2bp_0.5,all,"leverage at entry, median",0.6253953104499258,False
+baskets,found,a_2bp_0.5,all,"turnover over the life / C0, median",46.59438419762669,False
+baskets,found,a_gross,all,share with positive net profit,0.6798561151079137,False
+baskets,found,a_gross,all,mean Sharpe per basket,0.5793160178462484,False
+baskets,found,a_gross,all,median Sharpe per basket,0.6604187431837436,False
+baskets,found,a_gross,all,share liquidated,0.00539568345323741,False
+baskets,found,a_gross,all,"leverage at entry, median",0.6253953104499258,False
+baskets,found,a_gross,all,"turnover over the life / C0, median",46.59438419762669,False
+baskets,found,b_2bp_0.5,all,share with positive net profit,0.5665467625899281,False
+baskets,found,b_2bp_0.5,all,mean Sharpe per basket,0.19952971367243044,False
+baskets,found,b_2bp_0.5,all,median Sharpe per basket,0.21906314881767278,False
+baskets,found,b_2bp_0.5,all,share liquidated,0.014388489208633094,False
+baskets,found,b_2bp_0.5,all,"leverage at entry, median",0.6288406174918568,False
+baskets,found,b_2bp_0.5,all,"turnover over the life / C0, median",46.33790389604278,False
+baskets,found,b_gross,all,share with positive net profit,0.6061151079136691,False
+baskets,found,b_gross,all,mean Sharpe per basket,0.3258341130251979,False
+baskets,found,b_gross,all,median Sharpe per basket,0.3500060849633412,False
+baskets,found,b_gross,all,share liquidated,0.013489208633093525,False
+baskets,found,b_gross,all,"leverage at entry, median",0.6288406174918568,False
+baskets,found,b_gross,all,"turnover over the life / C0, median",46.33790389604278,False
+baskets,found,c_yahoo16,all,share with positive net profit,0.6411870503597122,True
+baskets,found,c_yahoo16,all,mean Sharpe per basket,0.31854493251957255,True
+baskets,found,c_yahoo16,all,median Sharpe per basket,0.44325367271647564,True
+baskets,found,c_yahoo16,all,share liquidated,0.009892086330935251,True
+baskets,found,c_yahoo16,all,"leverage at entry, median",0.6234000494102405,True
+baskets,found,c_yahoo16,all,"turnover over the life / C0, median",46.10487316973779,True
+baskets,found,b_closed_2bp_0.5,all,share with positive net profit,0.5656474820143885,True
+baskets,found,b_closed_2bp_0.5,all,mean Sharpe per basket,0.1813005965907752,True
+baskets,found,b_closed_2bp_0.5,all,median Sharpe per basket,0.17883044330873815,True
+baskets,found,b_closed_2bp_0.5,all,share liquidated,0.014388489208633094,True
+baskets,found,b_closed_2bp_0.5,all,"leverage at entry, median",0.6273723476305875,True
+baskets,found,b_closed_2bp_0.5,all,"turnover over the life / C0, median",46.090516110767,True
+baskets,found,b_closed_gross,all,share with positive net profit,0.5989208633093526,True
+baskets,found,b_closed_gross,all,mean Sharpe per basket,0.3072320345838143,True
+baskets,found,b_closed_gross,all,median Sharpe per basket,0.3111771115656492,True
+baskets,found,b_closed_gross,all,share liquidated,0.013489208633093525,True
+baskets,found,b_closed_gross,all,"leverage at entry, median",0.6273723476305875,True
+baskets,found,b_closed_gross,all,"turnover over the life / C0, median",46.090516110767,True
+baskets,random,,all,baskets,22240.0,False
+baskets,random,,all,baskets with the life extended (day 145 closed),1060.0,False
+baskets,random,c_2bp_0.5,all,share with positive net profit,0.6098471223021583,False
+baskets,random,c_2bp_0.5,all,mean Sharpe per basket,0.2998082407467901,False
+baskets,random,c_2bp_0.5,all,median Sharpe per basket,0.3231148405583525,False
+baskets,random,c_2bp_0.5,all,share liquidated,0.012949640287769784,False
+baskets,random,c_2bp_0.5,all,"leverage at entry, median",0.6079880401988786,False
+baskets,random,c_2bp_0.5,all,"turnover over the life / C0, median",42.0277898790648,False
+baskets,random,c_gross,all,share with positive net profit,0.6501348920863309,False
+baskets,random,c_gross,all,mean Sharpe per basket,0.42305641869830757,False
+baskets,random,c_gross,all,median Sharpe per basket,0.4447341075913752,False
+baskets,random,c_gross,all,share liquidated,0.012724820143884891,False
+baskets,random,c_gross,all,"leverage at entry, median",0.6079880401988786,False
+baskets,random,c_gross,all,"turnover over the life / C0, median",42.0279139769844,False
+baskets,random,c_5bp_0.5,all,share with positive net profit,0.5591726618705036,False
+baskets,random,c_5bp_0.5,all,mean Sharpe per basket,0.13758341575323169,False
+baskets,random,c_5bp_0.5,all,median Sharpe per basket,0.16838952061833967,False
+baskets,random,c_5bp_0.5,all,share liquidated,0.013129496402877697,False
+baskets,random,c_5bp_0.5,all,"leverage at entry, median",0.6079880401988786,False
+baskets,random,c_5bp_0.5,all,"turnover over the life / C0, median",42.02437970700392,False
+baskets,random,c_2bp_2.5,all,share with positive net profit,0.5910521582733813,False
+baskets,random,c_2bp_2.5,all,mean Sharpe per basket,0.2385994778018538,False
+baskets,random,c_2bp_2.5,all,median Sharpe per basket,0.26528275319008676,False
+baskets,random,c_2bp_2.5,all,share liquidated,0.013039568345323741,False
+baskets,random,c_2bp_2.5,all,"leverage at entry, median",0.6079880401988786,False
+baskets,random,c_2bp_2.5,all,"turnover over the life / C0, median",42.026828066007155,False
+baskets,random,a_2bp_0.5,all,share with positive net profit,0.6383992805755395,False
+baskets,random,a_2bp_0.5,all,mean Sharpe per basket,0.3897735645151279,False
+baskets,random,a_2bp_0.5,all,median Sharpe per basket,0.4140566830069401,False
+baskets,random,a_2bp_0.5,all,share liquidated,0.009217625899280575,False
+baskets,random,a_2bp_0.5,all,"leverage at entry, median",0.6094567959888316,False
+baskets,random,a_2bp_0.5,all,"turnover over the life / C0, median",42.34840838383626,False
+baskets,random,a_gross,all,share with positive net profit,0.677068345323741,False
+baskets,random,a_gross,all,mean Sharpe per basket,0.5142339824441288,False
+baskets,random,a_gross,all,median Sharpe per basket,0.5343482472897942,False
+baskets,random,a_gross,all,share liquidated,0.008992805755395683,False
+baskets,random,a_gross,all,"leverage at entry, median",0.6094567959888316,False
+baskets,random,a_gross,all,"turnover over the life / C0, median",42.35301120011282,False
+baskets,random,b_2bp_0.5,all,share with positive net profit,0.5871402877697842,False
+baskets,random,b_2bp_0.5,all,mean Sharpe per basket,0.24578186401433808,False
+baskets,random,b_2bp_0.5,all,median Sharpe per basket,0.2525609519273703,False
+baskets,random,b_2bp_0.5,all,share liquidated,0.015557553956834532,False
+baskets,random,b_2bp_0.5,all,"leverage at entry, median",0.6090911243539783,False
+baskets,random,b_2bp_0.5,all,"turnover over the life / C0, median",42.25111093862768,False
+baskets,random,b_gross,all,share with positive net profit,0.6263039568345323,False
+baskets,random,b_gross,all,mean Sharpe per basket,0.3730905854089259,False
+baskets,random,b_gross,all,median Sharpe per basket,0.3754915859416336,False
+baskets,random,b_gross,all,share liquidated,0.015197841726618705,False
+baskets,random,b_gross,all,"leverage at entry, median",0.6090911243539783,False
+baskets,random,b_gross,all,"turnover over the life / C0, median",42.257319152736926,False
+baskets,random,c_yahoo16,all,share with positive net profit,0.6131744604316547,True
+baskets,random,c_yahoo16,all,mean Sharpe per basket,0.30550179316255444,True
+baskets,random,c_yahoo16,all,median Sharpe per basket,0.32900820078988546,True
+baskets,random,c_yahoo16,all,share liquidated,0.012634892086330935,True
+baskets,random,c_yahoo16,all,"leverage at entry, median",0.6078128662709571,True
+baskets,random,c_yahoo16,all,"turnover over the life / C0, median",42.026828066007155,True
+baskets,random,b_closed_2bp_0.5,all,share with positive net profit,0.5823291366906475,True
+baskets,random,b_closed_2bp_0.5,all,mean Sharpe per basket,0.2286629286762397,True
+baskets,random,b_closed_2bp_0.5,all,median Sharpe per basket,0.24038026636125215,True
+baskets,random,b_closed_2bp_0.5,all,share liquidated,0.015512589928057555,True
+baskets,random,b_closed_2bp_0.5,all,"leverage at entry, median",0.6073377921130598,True
+baskets,random,b_closed_2bp_0.5,all,"turnover over the life / C0, median",41.96867825045756,True
+baskets,random,b_closed_gross,all,share with positive net profit,0.6202338129496403,True
+baskets,random,b_closed_gross,all,mean Sharpe per basket,0.3552926223053979,True
+baskets,random,b_closed_gross,all,median Sharpe per basket,0.3642069954832865,True
+baskets,random,b_closed_gross,all,share liquidated,0.015242805755395683,True
+baskets,random,b_closed_gross,all,"leverage at entry, median",0.6073377921130598,True
+baskets,random,b_closed_gross,all,"turnover over the life / C0, median",41.97504552016106,True
+calendar,book days,,all,book days,4913.0,False
+calendar,book days,,all,closed-market book days,175.0,False
+exp42 reference,CNN with costs (mean of the seeds),c (exp42 'open'),2017-2025,net Sharpe at 2 bp,0.38388566487955833,False
+exp42 reference,residual reversal 20 days,c (exp42 'open'),2017-2025,net Sharpe at 2 bp,0.17930958082259604,False
+exp42 reference,residual reversal 5 days,c (exp42 'open'),2017-2025,net Sharpe at 2 bp,0.21811768134319479,False

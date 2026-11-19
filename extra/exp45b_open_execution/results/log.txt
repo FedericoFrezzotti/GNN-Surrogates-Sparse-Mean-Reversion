@@ -1,0 +1,1123 @@
+====================================================================================================
+exp45b --check  2026-11-19T12:50:09  (Frezzo)
+HEAD 4679992414e44922240323d30f309758c4ebd1c3; tag consegna-17-11: exists, b0c1c051607c853e9b70dbb48fd61c7bf5bd5a36
+python 3.12.9, numpy 2.0.1, pandas 2.2.3, scipy 1.15.3; BLAS threads: default (OMP_NUM_THREADS=None); cores 22
+md5 data/prices.pkl: 2fb87fd16ef464d635b294966ded15e4 (expected 2fb87fd16ef464d635b294966ded15e4: True)
+md5 extra/exp45_moving_band/results/baskets.csv: e8fc6839837f004f591861622b104fce (expected e8fc6839837f004f591861622b104fce: True)
+md5 extra/exp45_moving_band/results/random_baskets.parquet: 4990bba97ab458cfa91534af5b6529da (expected 4990bba97ab458cfa91534af5b6529da: True)
+md5 extra/exp45_moving_band/results/book_daily.parquet: 782fed6ff8245e07e2de8c32f33474e2 (expected 782fed6ff8245e07e2de8c32f33474e2: True)
+md5 extra/exp42_open_execution/data/yahoo_ohlc_2026-11-15.parquet: 6c8fe42cad550ba3f37ab147eb415fa7 (expected 6c8fe42cad550ba3f37ab147eb415fa7: True)
+md5 extra/exp45_moving_band/exp45_moving_band.py: ab815df1691dc106967f44be9c1ec2c7
+md5 extra/exp45_moving_band/results/tests.csv: e137c2b64909e1240ce41dbb88e78eb4
+md5 extra/exp45_moving_band/results/posthoc_diff.csv: 7f2cc13847ca4befa64da2c8c8aaa804
+md5 extra/exp42_open_execution/results/data_check.csv: eb589f489878f1b50c577797ef01dc07
+md5 extra/exp42_open_execution/results/summary.csv: bb5c27c7cb243e532cef34303747483c
+md5 config.py: 7890ed88b04c3148ef232611adce1989
+opens: closed-market days in the panel (every price unchanged) 193, of which in the window 176; same set as the panel days without any Yahoo row: True; Yahoo days not in the panel: ['2025-11-21']
+  exp42's window 2016-12-01 .. 2025-11-20 with this code: 2256 market days (exp42 2256), max |share - exp42's| 1.1e-16, same accepted stocks True
+  window 2006-12-29 .. 2025-10-30: 4739 market days + 176 closed; stocks in Yahoo 336 / 345; accepted 319, not accepted 26 (limit 17); min share among accepted 0.9808
+    not accepted: AMAT UW Equity (APPLIED MATERIAL) -> AMAT: share 0.9711, Yahoo days 4739; exp42 share 1.0000
+    not accepted: AVB UN Equity (AVALONBAY COMMUN) -> AVB: share 0.0000, Yahoo days 0; exp42 share 0.0000
+    not accepted: AXON UW Equity (AXON ENTERPRISE) -> AXON: share 0.9608, Yahoo days 4739; exp42 share 0.9991
+    not accepted: BK UN Equity (BANK NY MELLON) -> BK: share 0.0000, Yahoo days 0; exp42 share 0.0000
+    not accepted: CMCSA UW Equity (COMCAST CORP-A) -> CMCSA: share 0.9770, Yahoo days 4739; exp42 share 1.0000
+    not accepted: CSCO UW Equity (CISCO SYSTEMS) -> CSCO: share 0.9614, Yahoo days 4739; exp42 share 1.0000
+    not accepted: CTRA UN Equity (COTERRA ENERGY I) -> CTRA: share 0.0000, Yahoo days 0; exp42 share 0.0000
+    not accepted: EA UW Equity (ELECTRONIC ARTS) -> EA: share 0.0000, Yahoo days 0; exp42 share 0.0000
+    not accepted: EQR UN Equity (EQUITY RESIDENTI) -> EQR: share 0.0000, Yahoo days 0; exp42 share 0.0000
+    not accepted: FITB UW Equity (FIFTH THIRD BANC) -> FITB: share 0.9675, Yahoo days 4739; exp42 share 1.0000
+    not accepted: GEN UW Equity (GEN DIGITAL INC) -> GEN: share 0.9753, Yahoo days 4739; exp42 share 0.9991
+    not accepted: HBAN UW Equity (HUNTINGTON BANC) -> HBAN: share 0.9213, Yahoo days 4739; exp42 share 1.0000
+    not accepted: HOLX UW Equity (HOLOGIC INC) -> HOLX: share 0.0000, Yahoo days 0; exp42 share 0.0000
+    not accepted: INTC UW Equity (INTEL CORP) -> INTC: share 0.9696, Yahoo days 4739; exp42 share 1.0000
+    not accepted: IPG UN Equity (INTERPUBLIC GRP) -> IPG: share 0.0000, Yahoo days 0; exp42 share 0.0000
+    not accepted: K UN Equity (KELLANOVA) -> K: share 0.0000, Yahoo days 0; exp42 share 0.0000
+    not accepted: MMC UN Equity (MARSH & MCLENNAN) -> MMC: share 0.0000, Yahoo days 0; exp42 share 0.0000
+    not accepted: MSFT UW Equity (MICROSOFT CORP) -> MSFT: share 0.9608, Yahoo days 4739; exp42 share 1.0000
+    not accepted: NFLX UW Equity (NETFLIX INC) -> NFLX: share 0.9367, Yahoo days 4739; exp42 share 1.0000
+    not accepted: NVDA UW Equity (NVIDIA CORP) -> NVDA: share 0.9705, Yahoo days 4739; exp42 share 1.0000
+    not accepted: ON UW Equity (ON SEMICONDUCTOR) -> ON: share 0.9384, Yahoo days 4739; exp42 share 1.0000
+    not accepted: QCOM UW Equity (QUALCOMM INC) -> QCOM: share 0.9787, Yahoo days 4739; exp42 share 1.0000
+    not accepted: STLD UW Equity (STEEL DYNAMICS) -> STLD: share 0.9711, Yahoo days 4739; exp42 share 1.0000
+    not accepted: TPL UN Equity (TEXAS PACIFIC LA) -> TPL: share 0.6850, Yahoo days 4739; exp42 share 0.9459
+    not accepted: TTWO UW Equity (TAKE-TWO INTERAC) -> TTWO: share 0.9778, Yahoo days 4739; exp42 share 1.0000
+    not accepted: VRTX UW Equity (VERTEX PHARM) -> VRTX: share 0.9774, Yahoo days 4739; exp42 share 0.9991
+  opens replaced by the previous close (accepted stocks, market days): 0 of 1511741 (0.0000%, limit 0.5%); closed-market stock-days (O = previous close, not counted) 60720
+  by year: 2006: median |overnight| 0.18%, open = previous close 13.48%, replaced 0; 2007: median |overnight| 0.36%, open = previous close 6.27%, replaced 0; 2008: median |overnight| 0.64%, open = previous close 2.58%, replaced 0; 2009: median |overnight| 0.60%, open = previous close 2.55%, replaced 0; 2010: median |overnight| 0.43%, open = previous close 2.89%, replaced 0; 2011: median |overnight| 0.48%, open = previous close 2.09%, replaced 0; 2012: median |overnight| 0.34%, open = previous close 3.00%, replaced 0; 2013: median |overnight| 0.28%, open = previous close 3.27%, replaced 0; 2014: median |overnight| 0.27%, open = previous close 3.40%, replaced 0; 2015: median |overnight| 0.34%, open = previous close 3.15%, replaced 0; 2016: median |overnight| 0.33%, open = previous close 3.48%, replaced 0; 2017: median |overnight| 0.23%, open = previous close 4.49%, replaced 0; 2018: median |overnight| 0.33%, open = previous close 2.57%, replaced 0; 2019: median |overnight| 0.33%, open = previous close 2.41%, replaced 0; 2020: median |overnight| 0.64%, open = previous close 1.51%, replaced 0; 2021: median |overnight| 0.37%, open = previous close 2.37%, replaced 0; 2022: median |overnight| 0.56%, open = previous close 1.53%, replaced 0; 2023: median |overnight| 0.39%, open = previous close 2.16%, replaced 0; 2024: median |overnight| 0.36%, open = previous close 2.87%, replaced 0; 2025: median |overnight| 0.39%, open = previous close 2.48%, replaced 0
+  stop rule: STOP
+STOP: the opens' check failed or the stop rule fired: stop before any strategy return
+====================================================================================================
+exp45b --check  2026-11-19T13:55:32  (Frezzo)
+HEAD 4679992414e44922240323d30f309758c4ebd1c3; tag consegna-17-11: exists, b0c1c051607c853e9b70dbb48fd61c7bf5bd5a36
+python 3.12.9, numpy 2.0.1, pandas 2.2.3, scipy 1.15.3; BLAS threads: default (OMP_NUM_THREADS=None); cores 22
+md5 data/prices.pkl: 2fb87fd16ef464d635b294966ded15e4 (expected 2fb87fd16ef464d635b294966ded15e4: True)
+md5 extra/exp45_moving_band/results/baskets.csv: e8fc6839837f004f591861622b104fce (expected e8fc6839837f004f591861622b104fce: True)
+md5 extra/exp45_moving_band/results/random_baskets.parquet: 4990bba97ab458cfa91534af5b6529da (expected 4990bba97ab458cfa91534af5b6529da: True)
+md5 extra/exp45_moving_band/results/book_daily.parquet: 782fed6ff8245e07e2de8c32f33474e2 (expected 782fed6ff8245e07e2de8c32f33474e2: True)
+md5 extra/exp42_open_execution/data/yahoo_ohlc_2026-11-15.parquet: 6c8fe42cad550ba3f37ab147eb415fa7 (expected 6c8fe42cad550ba3f37ab147eb415fa7: True)
+md5 extra/exp45_moving_band/exp45_moving_band.py: ab815df1691dc106967f44be9c1ec2c7
+md5 extra/exp45_moving_band/results/tests.csv: e137c2b64909e1240ce41dbb88e78eb4
+md5 extra/exp45_moving_band/results/posthoc_diff.csv: 7f2cc13847ca4befa64da2c8c8aaa804
+md5 extra/exp42_open_execution/results/data_check.csv: eb589f489878f1b50c577797ef01dc07
+md5 extra/exp42_open_execution/results/summary.csv: bb5c27c7cb243e532cef34303747483c
+md5 config.py: 7890ed88b04c3148ef232611adce1989
+opens: closed-market days in the panel (every price unchanged) 193, of which in the window 176; same set as the panel days without any Yahoo row: True; Yahoo days not in the panel: ['2025-11-21']
+  exp42's window 2016-12-01 .. 2025-11-20 with this code: 2256 market days (exp42 2256), max |share - exp42's| 1.1e-16, same accepted stocks True
+  window 2006-12-29 .. 2025-10-30: 4739 market days + 176 closed; stocks in Yahoo 336 / 345; accepted 319, not accepted 26 (exp42's limit of 17 not applied); min share among accepted 0.9808
+    not accepted: AMAT UW Equity (APPLIED MATERIAL) -> AMAT: share 0.9711, Yahoo days 4739; exp42 share 1.0000; Yahoo opens in c_yahoo16 True
+    not accepted: AVB UN Equity (AVALONBAY COMMUN) -> AVB: share 0.0000, Yahoo days 0; exp42 share 0.0000; Yahoo opens in c_yahoo16 False
+    not accepted: AXON UW Equity (AXON ENTERPRISE) -> AXON: share 0.9608, Yahoo days 4739; exp42 share 0.9991; Yahoo opens in c_yahoo16 True
+    not accepted: BK UN Equity (BANK NY MELLON) -> BK: share 0.0000, Yahoo days 0; exp42 share 0.0000; Yahoo opens in c_yahoo16 False
+    not accepted: CMCSA UW Equity (COMCAST CORP-A) -> CMCSA: share 0.9770, Yahoo days 4739; exp42 share 1.0000; Yahoo opens in c_yahoo16 True
+    not accepted: CSCO UW Equity (CISCO SYSTEMS) -> CSCO: share 0.9614, Yahoo days 4739; exp42 share 1.0000; Yahoo opens in c_yahoo16 True
+    not accepted: CTRA UN Equity (COTERRA ENERGY I) -> CTRA: share 0.0000, Yahoo days 0; exp42 share 0.0000; Yahoo opens in c_yahoo16 False
+    not accepted: EA UW Equity (ELECTRONIC ARTS) -> EA: share 0.0000, Yahoo days 0; exp42 share 0.0000; Yahoo opens in c_yahoo16 False
+    not accepted: EQR UN Equity (EQUITY RESIDENTI) -> EQR: share 0.0000, Yahoo days 0; exp42 share 0.0000; Yahoo opens in c_yahoo16 False
+    not accepted: FITB UW Equity (FIFTH THIRD BANC) -> FITB: share 0.9675, Yahoo days 4739; exp42 share 1.0000; Yahoo opens in c_yahoo16 True
+    not accepted: GEN UW Equity (GEN DIGITAL INC) -> GEN: share 0.9753, Yahoo days 4739; exp42 share 0.9991; Yahoo opens in c_yahoo16 True
+    not accepted: HBAN UW Equity (HUNTINGTON BANC) -> HBAN: share 0.9213, Yahoo days 4739; exp42 share 1.0000; Yahoo opens in c_yahoo16 True
+    not accepted: HOLX UW Equity (HOLOGIC INC) -> HOLX: share 0.0000, Yahoo days 0; exp42 share 0.0000; Yahoo opens in c_yahoo16 False
+    not accepted: INTC UW Equity (INTEL CORP) -> INTC: share 0.9696, Yahoo days 4739; exp42 share 1.0000; Yahoo opens in c_yahoo16 True
+    not accepted: IPG UN Equity (INTERPUBLIC GRP) -> IPG: share 0.0000, Yahoo days 0; exp42 share 0.0000; Yahoo opens in c_yahoo16 False
+    not accepted: K UN Equity (KELLANOVA) -> K: share 0.0000, Yahoo days 0; exp42 share 0.0000; Yahoo opens in c_yahoo16 False
+    not accepted: MMC UN Equity (MARSH & MCLENNAN) -> MMC: share 0.0000, Yahoo days 0; exp42 share 0.0000; Yahoo opens in c_yahoo16 False
+    not accepted: MSFT UW Equity (MICROSOFT CORP) -> MSFT: share 0.9608, Yahoo days 4739; exp42 share 1.0000; Yahoo opens in c_yahoo16 True
+    not accepted: NFLX UW Equity (NETFLIX INC) -> NFLX: share 0.9367, Yahoo days 4739; exp42 share 1.0000; Yahoo opens in c_yahoo16 True
+    not accepted: NVDA UW Equity (NVIDIA CORP) -> NVDA: share 0.9705, Yahoo days 4739; exp42 share 1.0000; Yahoo opens in c_yahoo16 True
+    not accepted: ON UW Equity (ON SEMICONDUCTOR) -> ON: share 0.9384, Yahoo days 4739; exp42 share 1.0000; Yahoo opens in c_yahoo16 True
+    not accepted: QCOM UW Equity (QUALCOMM INC) -> QCOM: share 0.9787, Yahoo days 4739; exp42 share 1.0000; Yahoo opens in c_yahoo16 True
+    not accepted: STLD UW Equity (STEEL DYNAMICS) -> STLD: share 0.9711, Yahoo days 4739; exp42 share 1.0000; Yahoo opens in c_yahoo16 True
+    not accepted: TPL UN Equity (TEXAS PACIFIC LA) -> TPL: share 0.6850, Yahoo days 4739; exp42 share 0.9459; Yahoo opens in c_yahoo16 False
+    not accepted: TTWO UW Equity (TAKE-TWO INTERAC) -> TTWO: share 0.9778, Yahoo days 4739; exp42 share 1.0000; Yahoo opens in c_yahoo16 True
+    not accepted: VRTX UW Equity (VERTEX PHARM) -> VRTX: share 0.9774, Yahoo days 4739; exp42 share 0.9991; Yahoo opens in c_yahoo16 True
+  c_yahoo16: 16 more stocks with Yahoo opens (share >= 0.9), exchanges [np.str_('UW')]; their opens replaced 0
+  opens replaced by the previous close (accepted stocks, market days): 0 of 1511741 (0.0000%, limit 0.5%); closed-market stock-days (no trade) 60720
+  by year: 2006: median |overnight| 0.18%, open = previous close 13.48%, replaced 0; 2007: median |overnight| 0.36%, open = previous close 6.27%, replaced 0; 2008: median |overnight| 0.64%, open = previous close 2.58%, replaced 0; 2009: median |overnight| 0.60%, open = previous close 2.55%, replaced 0; 2010: median |overnight| 0.43%, open = previous close 2.89%, replaced 0; 2011: median |overnight| 0.48%, open = previous close 2.09%, replaced 0; 2012: median |overnight| 0.34%, open = previous close 3.00%, replaced 0; 2013: median |overnight| 0.28%, open = previous close 3.27%, replaced 0; 2014: median |overnight| 0.27%, open = previous close 3.40%, replaced 0; 2015: median |overnight| 0.34%, open = previous close 3.15%, replaced 0; 2016: median |overnight| 0.33%, open = previous close 3.48%, replaced 0; 2017: median |overnight| 0.23%, open = previous close 4.49%, replaced 0; 2018: median |overnight| 0.33%, open = previous close 2.57%, replaced 0; 2019: median |overnight| 0.33%, open = previous close 2.41%, replaced 0; 2020: median |overnight| 0.64%, open = previous close 1.51%, replaced 0; 2021: median |overnight| 0.37%, open = previous close 2.37%, replaced 0; 2022: median |overnight| 0.56%, open = previous close 1.53%, replaced 0; 2023: median |overnight| 0.39%, open = previous close 2.16%, replaced 0; 2024: median |overnight| 0.36%, open = previous close 2.87%, replaced 0; 2025: median |overnight| 0.39%, open = previous close 2.48%, replaced 0
+  stop rule (opens replaced): passed
+baskets: 1112 found, 22240 random
+baskets and the non-accepted stocks (composition at tau - 1, no return):
+  book search_dates  baskets  share_with_a_non_accepted_stock  share_of_gross_notional_in_non_accepted
+ found          all     1112                         0.436151                                 0.110007
+ found    2007-2013      331                         0.308157                                 0.073751
+ found    2014-2025      781                         0.490397                                 0.122985
+random          all    22240                         0.284892                                 0.067335
+random    2007-2013     6620                         0.250453                                 0.061308
+random    2014-2025    15620                         0.299488                                 0.069322
+reproduction of exp45 ((a) and (b), main costs and gross, from the saved quantities):
+                                                                     check                                                                     value   ok
+                                                   same book days as exp45                                                              4913 vs 4913 True
+                                                 c0_found: max |diff| / sd                                                                  1.05e-10 True
+                                                c0_random: max |diff| / sd                                                                  2.03e-11 True
+                                           n_found_active: max |diff| / sd                                                                  0.00e+00 True
+88 book columns ((a), (b) x main, gross x 22 books): worst max |diff| / sd                                                                  4.45e-09 True
+                           per basket, found, a_2bp_0.5_sharpe: max |diff|                                                                  1.22e-09 True
+                       per basket, found, a_2bp_0.5_net_return: max |diff|                                                                  3.62e-10 True
+               per basket, found, a_2bp_0.5: liquidation flags that differ                                                                         0 True
+                             per basket, found, a_gross_sharpe: max |diff|                                                                  1.23e-09 True
+                         per basket, found, a_gross_net_return: max |diff|                                                                  3.67e-10 True
+                 per basket, found, a_gross: liquidation flags that differ                                                                         0 True
+                           per basket, found, b_2bp_0.5_sharpe: max |diff|                                                                  1.21e-09 True
+                       per basket, found, b_2bp_0.5_net_return: max |diff|                                                                  3.56e-10 True
+               per basket, found, b_2bp_0.5: liquidation flags that differ                                                                         0 True
+                             per basket, found, b_gross_sharpe: max |diff|                                                                  1.20e-09 True
+                         per basket, found, b_gross_net_return: max |diff|                                                                  3.60e-10 True
+                 per basket, found, b_gross: liquidation flags that differ                                                                         0 True
+                          per basket, random, a_2bp_0.5_sharpe: max |diff|                                                                  2.41e-09 True
+                      per basket, random, a_2bp_0.5_net_return: max |diff|                                                                  6.47e-10 True
+              per basket, random, a_2bp_0.5: liquidation flags that differ                                                                         0 True
+                            per basket, random, a_gross_sharpe: max |diff|                                                                  2.42e-09 True
+                        per basket, random, a_gross_net_return: max |diff|                                                                  6.44e-10 True
+                per basket, random, a_gross: liquidation flags that differ                                                                         0 True
+                          per basket, random, b_2bp_0.5_sharpe: max |diff|                                                                  2.80e-09 True
+                      per basket, random, b_2bp_0.5_net_return: max |diff|                                                                  6.97e-10 True
+              per basket, random, b_2bp_0.5: liquidation flags that differ                                                                         0 True
+                            per basket, random, b_gross_sharpe: max |diff|                                                                  2.84e-09 True
+                        per basket, random, b_gross_net_return: max |diff|                                                                  6.95e-10 True
+                per basket, random, b_gross: liquidation flags that differ                                                                         0 True
+                               exp45 main test (b, 2 bp, 0.5%): mean, t, p 1.557329e-06, 0.017099, 0.986358 (exp45 1.557329e-06, 0.017099, 0.986358) True
+                                        posthoc (a, 2 bp, 0.5%), all: t, p                           2.395015, 0.016657 (posthoc 2.395015, 0.016657) True
+                                  posthoc (a, 2 bp, 0.5%), 2007-2016: t, p                           2.130318, 0.033239 (posthoc 2.130318, 0.033239) True
+                                  posthoc (a, 2 bp, 0.5%), 2017-2025: t, p                           1.333926, 0.182360 (posthoc 1.333926, 0.182360) True
+hold timings ((c) and b_closed) against the day-by-day loop: 1800 synthetic basket-variants (300 baskets x 6), worst max |diff| 6.98e-10 (limit 1e-10), including b_closed = (b) with no closed day; liquidated 1485, of which followed by a closed day 71; lives extended 1098; same lengths and liquidation days True; ok False
+                                                                            check                                                                                                   value    ok
+                                                   md5 of the five expected files                                                                                         all as expected  True
+                            closed-market days = panel days without any Yahoo row                                                                                                    True  True
+           exp42's window: same days, same shares (< 1e-12), same accepted stocks {'days': 2256, 'exp42_days': 2256, 'max_abs_share_diff': 1.1102230246251565e-16, 'same_accepted': True}  True
+                            stocks not accepted (exp42's limit of 17 not applied)                                                                                                      26  True
+         c_yahoo16: non-accepted stocks with share >= 0.9 are 16, all NASDAQ (UW)                                                                                      16 [np.str_('UW')]  True
+                                opens replaced <= 0.5% of the accepted stock-days                                                                                             0 (0.0000%)  True
+search dates whose day 145 is a closed day (life extended to the next market day)                                                                            9 of 227, extension [1] days  True
+                                   reproduction of exp45 (check_reproduction.csv)                                                                                                 33 / 33  True
+                                 (c) and b_closed vs the day-by-day loop, < 1e-10                  6.98e-10; 1800 runs, 1485 liquidated, 71 liquidated before a closed day, 1098 extended False
+                                                 predicted time of --run <= 2.0 h                                                                   0.043 h ((a)+(b) on every basket 9 s)  True
+step 0: 15 s
+STOP: a check of step 0 failed: stop
+====================================================================================================
+exp45b --check  2026-11-19T13:56:38  (Frezzo)
+HEAD 4679992414e44922240323d30f309758c4ebd1c3; tag consegna-17-11: exists, b0c1c051607c853e9b70dbb48fd61c7bf5bd5a36
+python 3.12.9, numpy 2.0.1, pandas 2.2.3, scipy 1.15.3; BLAS threads: default (OMP_NUM_THREADS=None); cores 22
+md5 data/prices.pkl: 2fb87fd16ef464d635b294966ded15e4 (expected 2fb87fd16ef464d635b294966ded15e4: True)
+md5 extra/exp45_moving_band/results/baskets.csv: e8fc6839837f004f591861622b104fce (expected e8fc6839837f004f591861622b104fce: True)
+md5 extra/exp45_moving_band/results/random_baskets.parquet: 4990bba97ab458cfa91534af5b6529da (expected 4990bba97ab458cfa91534af5b6529da: True)
+md5 extra/exp45_moving_band/results/book_daily.parquet: 782fed6ff8245e07e2de8c32f33474e2 (expected 782fed6ff8245e07e2de8c32f33474e2: True)
+md5 extra/exp42_open_execution/data/yahoo_ohlc_2026-11-15.parquet: 6c8fe42cad550ba3f37ab147eb415fa7 (expected 6c8fe42cad550ba3f37ab147eb415fa7: True)
+md5 extra/exp45_moving_band/exp45_moving_band.py: ab815df1691dc106967f44be9c1ec2c7
+md5 extra/exp45_moving_band/results/tests.csv: e137c2b64909e1240ce41dbb88e78eb4
+md5 extra/exp45_moving_band/results/posthoc_diff.csv: 7f2cc13847ca4befa64da2c8c8aaa804
+md5 extra/exp42_open_execution/results/data_check.csv: eb589f489878f1b50c577797ef01dc07
+md5 extra/exp42_open_execution/results/summary.csv: bb5c27c7cb243e532cef34303747483c
+md5 config.py: 7890ed88b04c3148ef232611adce1989
+opens: closed-market days in the panel (every price unchanged) 193, of which in the window 176; same set as the panel days without any Yahoo row: True; Yahoo days not in the panel: ['2025-11-21']
+  exp42's window 2016-12-01 .. 2025-11-20 with this code: 2256 market days (exp42 2256), max |share - exp42's| 1.1e-16, same accepted stocks True
+  window 2006-12-29 .. 2025-10-30: 4739 market days + 176 closed; stocks in Yahoo 336 / 345; accepted 319, not accepted 26 (exp42's limit of 17 not applied); min share among accepted 0.9808
+    not accepted: AMAT UW Equity (APPLIED MATERIAL) -> AMAT: share 0.9711, Yahoo days 4739; exp42 share 1.0000; Yahoo opens in c_yahoo16 True
+    not accepted: AVB UN Equity (AVALONBAY COMMUN) -> AVB: share 0.0000, Yahoo days 0; exp42 share 0.0000; Yahoo opens in c_yahoo16 False
+    not accepted: AXON UW Equity (AXON ENTERPRISE) -> AXON: share 0.9608, Yahoo days 4739; exp42 share 0.9991; Yahoo opens in c_yahoo16 True
+    not accepted: BK UN Equity (BANK NY MELLON) -> BK: share 0.0000, Yahoo days 0; exp42 share 0.0000; Yahoo opens in c_yahoo16 False
+    not accepted: CMCSA UW Equity (COMCAST CORP-A) -> CMCSA: share 0.9770, Yahoo days 4739; exp42 share 1.0000; Yahoo opens in c_yahoo16 True
+    not accepted: CSCO UW Equity (CISCO SYSTEMS) -> CSCO: share 0.9614, Yahoo days 4739; exp42 share 1.0000; Yahoo opens in c_yahoo16 True
+    not accepted: CTRA UN Equity (COTERRA ENERGY I) -> CTRA: share 0.0000, Yahoo days 0; exp42 share 0.0000; Yahoo opens in c_yahoo16 False
+    not accepted: EA UW Equity (ELECTRONIC ARTS) -> EA: share 0.0000, Yahoo days 0; exp42 share 0.0000; Yahoo opens in c_yahoo16 False
+    not accepted: EQR UN Equity (EQUITY RESIDENTI) -> EQR: share 0.0000, Yahoo days 0; exp42 share 0.0000; Yahoo opens in c_yahoo16 False
+    not accepted: FITB UW Equity (FIFTH THIRD BANC) -> FITB: share 0.9675, Yahoo days 4739; exp42 share 1.0000; Yahoo opens in c_yahoo16 True
+    not accepted: GEN UW Equity (GEN DIGITAL INC) -> GEN: share 0.9753, Yahoo days 4739; exp42 share 0.9991; Yahoo opens in c_yahoo16 True
+    not accepted: HBAN UW Equity (HUNTINGTON BANC) -> HBAN: share 0.9213, Yahoo days 4739; exp42 share 1.0000; Yahoo opens in c_yahoo16 True
+    not accepted: HOLX UW Equity (HOLOGIC INC) -> HOLX: share 0.0000, Yahoo days 0; exp42 share 0.0000; Yahoo opens in c_yahoo16 False
+    not accepted: INTC UW Equity (INTEL CORP) -> INTC: share 0.9696, Yahoo days 4739; exp42 share 1.0000; Yahoo opens in c_yahoo16 True
+    not accepted: IPG UN Equity (INTERPUBLIC GRP) -> IPG: share 0.0000, Yahoo days 0; exp42 share 0.0000; Yahoo opens in c_yahoo16 False
+    not accepted: K UN Equity (KELLANOVA) -> K: share 0.0000, Yahoo days 0; exp42 share 0.0000; Yahoo opens in c_yahoo16 False
+    not accepted: MMC UN Equity (MARSH & MCLENNAN) -> MMC: share 0.0000, Yahoo days 0; exp42 share 0.0000; Yahoo opens in c_yahoo16 False
+    not accepted: MSFT UW Equity (MICROSOFT CORP) -> MSFT: share 0.9608, Yahoo days 4739; exp42 share 1.0000; Yahoo opens in c_yahoo16 True
+    not accepted: NFLX UW Equity (NETFLIX INC) -> NFLX: share 0.9367, Yahoo days 4739; exp42 share 1.0000; Yahoo opens in c_yahoo16 True
+    not accepted: NVDA UW Equity (NVIDIA CORP) -> NVDA: share 0.9705, Yahoo days 4739; exp42 share 1.0000; Yahoo opens in c_yahoo16 True
+    not accepted: ON UW Equity (ON SEMICONDUCTOR) -> ON: share 0.9384, Yahoo days 4739; exp42 share 1.0000; Yahoo opens in c_yahoo16 True
+    not accepted: QCOM UW Equity (QUALCOMM INC) -> QCOM: share 0.9787, Yahoo days 4739; exp42 share 1.0000; Yahoo opens in c_yahoo16 True
+    not accepted: STLD UW Equity (STEEL DYNAMICS) -> STLD: share 0.9711, Yahoo days 4739; exp42 share 1.0000; Yahoo opens in c_yahoo16 True
+    not accepted: TPL UN Equity (TEXAS PACIFIC LA) -> TPL: share 0.6850, Yahoo days 4739; exp42 share 0.9459; Yahoo opens in c_yahoo16 False
+    not accepted: TTWO UW Equity (TAKE-TWO INTERAC) -> TTWO: share 0.9778, Yahoo days 4739; exp42 share 1.0000; Yahoo opens in c_yahoo16 True
+    not accepted: VRTX UW Equity (VERTEX PHARM) -> VRTX: share 0.9774, Yahoo days 4739; exp42 share 0.9991; Yahoo opens in c_yahoo16 True
+  c_yahoo16: 16 more stocks with Yahoo opens (share >= 0.9), exchanges [np.str_('UW')]; their opens replaced 0
+  opens replaced by the previous close (accepted stocks, market days): 0 of 1511741 (0.0000%, limit 0.5%); closed-market stock-days (no trade) 60720
+  by year: 2006: median |overnight| 0.18%, open = previous close 13.48%, replaced 0; 2007: median |overnight| 0.36%, open = previous close 6.27%, replaced 0; 2008: median |overnight| 0.64%, open = previous close 2.58%, replaced 0; 2009: median |overnight| 0.60%, open = previous close 2.55%, replaced 0; 2010: median |overnight| 0.43%, open = previous close 2.89%, replaced 0; 2011: median |overnight| 0.48%, open = previous close 2.09%, replaced 0; 2012: median |overnight| 0.34%, open = previous close 3.00%, replaced 0; 2013: median |overnight| 0.28%, open = previous close 3.27%, replaced 0; 2014: median |overnight| 0.27%, open = previous close 3.40%, replaced 0; 2015: median |overnight| 0.34%, open = previous close 3.15%, replaced 0; 2016: median |overnight| 0.33%, open = previous close 3.48%, replaced 0; 2017: median |overnight| 0.23%, open = previous close 4.49%, replaced 0; 2018: median |overnight| 0.33%, open = previous close 2.57%, replaced 0; 2019: median |overnight| 0.33%, open = previous close 2.41%, replaced 0; 2020: median |overnight| 0.64%, open = previous close 1.51%, replaced 0; 2021: median |overnight| 0.37%, open = previous close 2.37%, replaced 0; 2022: median |overnight| 0.56%, open = previous close 1.53%, replaced 0; 2023: median |overnight| 0.39%, open = previous close 2.16%, replaced 0; 2024: median |overnight| 0.36%, open = previous close 2.87%, replaced 0; 2025: median |overnight| 0.39%, open = previous close 2.48%, replaced 0
+  stop rule (opens replaced): passed
+baskets: 1112 found, 22240 random
+baskets and the non-accepted stocks (composition at tau - 1, no return):
+  book search_dates  baskets  share_with_a_non_accepted_stock  share_of_gross_notional_in_non_accepted
+ found          all     1112                         0.436151                                 0.110007
+ found    2007-2013      331                         0.308157                                 0.073751
+ found    2014-2025      781                         0.490397                                 0.122985
+random          all    22240                         0.284892                                 0.067335
+random    2007-2013     6620                         0.250453                                 0.061308
+random    2014-2025    15620                         0.299488                                 0.069322
+reproduction of exp45 ((a) and (b), main costs and gross, from the saved quantities):
+                                                                     check                                                                     value   ok
+                                                   same book days as exp45                                                              4913 vs 4913 True
+                                                 c0_found: max |diff| / sd                                                                  1.05e-10 True
+                                                c0_random: max |diff| / sd                                                                  2.03e-11 True
+                                           n_found_active: max |diff| / sd                                                                  0.00e+00 True
+88 book columns ((a), (b) x main, gross x 22 books): worst max |diff| / sd                                                                  4.45e-09 True
+                           per basket, found, a_2bp_0.5_sharpe: max |diff|                                                                  1.22e-09 True
+                       per basket, found, a_2bp_0.5_net_return: max |diff|                                                                  3.62e-10 True
+               per basket, found, a_2bp_0.5: liquidation flags that differ                                                                         0 True
+                             per basket, found, a_gross_sharpe: max |diff|                                                                  1.23e-09 True
+                         per basket, found, a_gross_net_return: max |diff|                                                                  3.67e-10 True
+                 per basket, found, a_gross: liquidation flags that differ                                                                         0 True
+                           per basket, found, b_2bp_0.5_sharpe: max |diff|                                                                  1.21e-09 True
+                       per basket, found, b_2bp_0.5_net_return: max |diff|                                                                  3.56e-10 True
+               per basket, found, b_2bp_0.5: liquidation flags that differ                                                                         0 True
+                             per basket, found, b_gross_sharpe: max |diff|                                                                  1.20e-09 True
+                         per basket, found, b_gross_net_return: max |diff|                                                                  3.60e-10 True
+                 per basket, found, b_gross: liquidation flags that differ                                                                         0 True
+                          per basket, random, a_2bp_0.5_sharpe: max |diff|                                                                  2.41e-09 True
+                      per basket, random, a_2bp_0.5_net_return: max |diff|                                                                  6.47e-10 True
+              per basket, random, a_2bp_0.5: liquidation flags that differ                                                                         0 True
+                            per basket, random, a_gross_sharpe: max |diff|                                                                  2.42e-09 True
+                        per basket, random, a_gross_net_return: max |diff|                                                                  6.44e-10 True
+                per basket, random, a_gross: liquidation flags that differ                                                                         0 True
+                          per basket, random, b_2bp_0.5_sharpe: max |diff|                                                                  2.80e-09 True
+                      per basket, random, b_2bp_0.5_net_return: max |diff|                                                                  6.97e-10 True
+              per basket, random, b_2bp_0.5: liquidation flags that differ                                                                         0 True
+                            per basket, random, b_gross_sharpe: max |diff|                                                                  2.84e-09 True
+                        per basket, random, b_gross_net_return: max |diff|                                                                  6.95e-10 True
+                per basket, random, b_gross: liquidation flags that differ                                                                         0 True
+                               exp45 main test (b, 2 bp, 0.5%): mean, t, p 1.557329e-06, 0.017099, 0.986358 (exp45 1.557329e-06, 0.017099, 0.986358) True
+                                        posthoc (a, 2 bp, 0.5%), all: t, p                           2.395015, 0.016657 (posthoc 2.395015, 0.016657) True
+                                  posthoc (a, 2 bp, 0.5%), 2007-2016: t, p                           2.130318, 0.033239 (posthoc 2.130318, 0.033239) True
+                                  posthoc (a, 2 bp, 0.5%), 2017-2025: t, p                           1.333926, 0.182360 (posthoc 1.333926, 0.182360) True
+hold timings ((c) and b_closed) against the day-by-day loop: 1800 synthetic basket-variants (300 baskets x 6, C0 1-40), largest daily |P&L| 259.1, worst max |diff| 1.60e-12 (limit 1e-10; relative 4.4e-13), including b_closed = (b) with no closed day; liquidated 776, of which followed by a closed day 35; lives extended 1098; same lengths and liquidation days True; ok True
+                                                                            check                                                                                                   value   ok
+                                                   md5 of the five expected files                                                                                         all as expected True
+                            closed-market days = panel days without any Yahoo row                                                                                                    True True
+           exp42's window: same days, same shares (< 1e-12), same accepted stocks {'days': 2256, 'exp42_days': 2256, 'max_abs_share_diff': 1.1102230246251565e-16, 'same_accepted': True} True
+                            stocks not accepted (exp42's limit of 17 not applied)                                                                                                      26 True
+         c_yahoo16: non-accepted stocks with share >= 0.9 are 16, all NASDAQ (UW)                                                                                      16 [np.str_('UW')] True
+                                opens replaced <= 0.5% of the accepted stock-days                                                                                             0 (0.0000%) True
+search dates whose day 145 is a closed day (life extended to the next market day)                                                                            9 of 227, extension [1] days True
+                                   reproduction of exp45 (check_reproduction.csv)                                                                                                 33 / 33 True
+                                 (c) and b_closed vs the day-by-day loop, < 1e-10                   1.60e-12; 1800 runs, 776 liquidated, 35 liquidated before a closed day, 1098 extended True
+                                                 predicted time of --run <= 2.0 h                                                                   0.043 h ((a)+(b) on every basket 9 s) True
+step 0: 15 s
+step 0 passed
+done in 0.3 min
+====================================================================================================
+exp45b --run  2026-11-19T13:59:16  (Frezzo)
+HEAD 6fdab5d27a1fb2a8c1d92e8a472b4b76d80e2f01; tag consegna-17-11: exists, b0c1c051607c853e9b70dbb48fd61c7bf5bd5a36
+python 3.12.9, numpy 2.0.1, pandas 2.2.3, scipy 1.15.3; BLAS threads: default (OMP_NUM_THREADS=None); cores 22
+md5 data/prices.pkl: 2fb87fd16ef464d635b294966ded15e4 (expected 2fb87fd16ef464d635b294966ded15e4: True)
+md5 extra/exp45_moving_band/results/baskets.csv: e8fc6839837f004f591861622b104fce (expected e8fc6839837f004f591861622b104fce: True)
+md5 extra/exp45_moving_band/results/random_baskets.parquet: 4990bba97ab458cfa91534af5b6529da (expected 4990bba97ab458cfa91534af5b6529da: True)
+md5 extra/exp45_moving_band/results/book_daily.parquet: 782fed6ff8245e07e2de8c32f33474e2 (expected 782fed6ff8245e07e2de8c32f33474e2: True)
+md5 extra/exp42_open_execution/data/yahoo_ohlc_2026-11-15.parquet: 6c8fe42cad550ba3f37ab147eb415fa7 (expected 6c8fe42cad550ba3f37ab147eb415fa7: True)
+md5 extra/exp45_moving_band/exp45_moving_band.py: ab815df1691dc106967f44be9c1ec2c7
+md5 extra/exp45_moving_band/results/tests.csv: e137c2b64909e1240ce41dbb88e78eb4
+md5 extra/exp45_moving_band/results/posthoc_diff.csv: 7f2cc13847ca4befa64da2c8c8aaa804
+md5 extra/exp42_open_execution/results/data_check.csv: eb589f489878f1b50c577797ef01dc07
+md5 extra/exp42_open_execution/results/summary.csv: bb5c27c7cb243e532cef34303747483c
+md5 config.py: 7890ed88b04c3148ef232611adce1989
+preregistration: last commit 6fdab5d 2026-11-19 13:59:07 +0100; changed since: False
+opens: closed-market days in the panel (every price unchanged) 193, of which in the window 176; same set as the panel days without any Yahoo row: True; Yahoo days not in the panel: ['2025-11-21']
+  exp42's window 2016-12-01 .. 2025-11-20 with this code: 2256 market days (exp42 2256), max |share - exp42's| 1.1e-16, same accepted stocks True
+  window 2006-12-29 .. 2025-10-30: 4739 market days + 176 closed; stocks in Yahoo 336 / 345; accepted 319, not accepted 26 (exp42's limit of 17 not applied); min share among accepted 0.9808
+    not accepted: AMAT UW Equity (APPLIED MATERIAL) -> AMAT: share 0.9711, Yahoo days 4739; exp42 share 1.0000; Yahoo opens in c_yahoo16 True
+    not accepted: AVB UN Equity (AVALONBAY COMMUN) -> AVB: share 0.0000, Yahoo days 0; exp42 share 0.0000; Yahoo opens in c_yahoo16 False
+    not accepted: AXON UW Equity (AXON ENTERPRISE) -> AXON: share 0.9608, Yahoo days 4739; exp42 share 0.9991; Yahoo opens in c_yahoo16 True
+    not accepted: BK UN Equity (BANK NY MELLON) -> BK: share 0.0000, Yahoo days 0; exp42 share 0.0000; Yahoo opens in c_yahoo16 False
+    not accepted: CMCSA UW Equity (COMCAST CORP-A) -> CMCSA: share 0.9770, Yahoo days 4739; exp42 share 1.0000; Yahoo opens in c_yahoo16 True
+    not accepted: CSCO UW Equity (CISCO SYSTEMS) -> CSCO: share 0.9614, Yahoo days 4739; exp42 share 1.0000; Yahoo opens in c_yahoo16 True
+    not accepted: CTRA UN Equity (COTERRA ENERGY I) -> CTRA: share 0.0000, Yahoo days 0; exp42 share 0.0000; Yahoo opens in c_yahoo16 False
+    not accepted: EA UW Equity (ELECTRONIC ARTS) -> EA: share 0.0000, Yahoo days 0; exp42 share 0.0000; Yahoo opens in c_yahoo16 False
+    not accepted: EQR UN Equity (EQUITY RESIDENTI) -> EQR: share 0.0000, Yahoo days 0; exp42 share 0.0000; Yahoo opens in c_yahoo16 False
+    not accepted: FITB UW Equity (FIFTH THIRD BANC) -> FITB: share 0.9675, Yahoo days 4739; exp42 share 1.0000; Yahoo opens in c_yahoo16 True
+    not accepted: GEN UW Equity (GEN DIGITAL INC) -> GEN: share 0.9753, Yahoo days 4739; exp42 share 0.9991; Yahoo opens in c_yahoo16 True
+    not accepted: HBAN UW Equity (HUNTINGTON BANC) -> HBAN: share 0.9213, Yahoo days 4739; exp42 share 1.0000; Yahoo opens in c_yahoo16 True
+    not accepted: HOLX UW Equity (HOLOGIC INC) -> HOLX: share 0.0000, Yahoo days 0; exp42 share 0.0000; Yahoo opens in c_yahoo16 False
+    not accepted: INTC UW Equity (INTEL CORP) -> INTC: share 0.9696, Yahoo days 4739; exp42 share 1.0000; Yahoo opens in c_yahoo16 True
+    not accepted: IPG UN Equity (INTERPUBLIC GRP) -> IPG: share 0.0000, Yahoo days 0; exp42 share 0.0000; Yahoo opens in c_yahoo16 False
+    not accepted: K UN Equity (KELLANOVA) -> K: share 0.0000, Yahoo days 0; exp42 share 0.0000; Yahoo opens in c_yahoo16 False
+    not accepted: MMC UN Equity (MARSH & MCLENNAN) -> MMC: share 0.0000, Yahoo days 0; exp42 share 0.0000; Yahoo opens in c_yahoo16 False
+    not accepted: MSFT UW Equity (MICROSOFT CORP) -> MSFT: share 0.9608, Yahoo days 4739; exp42 share 1.0000; Yahoo opens in c_yahoo16 True
+    not accepted: NFLX UW Equity (NETFLIX INC) -> NFLX: share 0.9367, Yahoo days 4739; exp42 share 1.0000; Yahoo opens in c_yahoo16 True
+    not accepted: NVDA UW Equity (NVIDIA CORP) -> NVDA: share 0.9705, Yahoo days 4739; exp42 share 1.0000; Yahoo opens in c_yahoo16 True
+    not accepted: ON UW Equity (ON SEMICONDUCTOR) -> ON: share 0.9384, Yahoo days 4739; exp42 share 1.0000; Yahoo opens in c_yahoo16 True
+    not accepted: QCOM UW Equity (QUALCOMM INC) -> QCOM: share 0.9787, Yahoo days 4739; exp42 share 1.0000; Yahoo opens in c_yahoo16 True
+    not accepted: STLD UW Equity (STEEL DYNAMICS) -> STLD: share 0.9711, Yahoo days 4739; exp42 share 1.0000; Yahoo opens in c_yahoo16 True
+    not accepted: TPL UN Equity (TEXAS PACIFIC LA) -> TPL: share 0.6850, Yahoo days 4739; exp42 share 0.9459; Yahoo opens in c_yahoo16 False
+    not accepted: TTWO UW Equity (TAKE-TWO INTERAC) -> TTWO: share 0.9778, Yahoo days 4739; exp42 share 1.0000; Yahoo opens in c_yahoo16 True
+    not accepted: VRTX UW Equity (VERTEX PHARM) -> VRTX: share 0.9774, Yahoo days 4739; exp42 share 0.9991; Yahoo opens in c_yahoo16 True
+  c_yahoo16: 16 more stocks with Yahoo opens (share >= 0.9), exchanges [np.str_('UW')]; their opens replaced 0
+  opens replaced by the previous close (accepted stocks, market days): 0 of 1511741 (0.0000%, limit 0.5%); closed-market stock-days (no trade) 60720
+  by year: 2006: median |overnight| 0.18%, open = previous close 13.48%, replaced 0; 2007: median |overnight| 0.36%, open = previous close 6.27%, replaced 0; 2008: median |overnight| 0.64%, open = previous close 2.58%, replaced 0; 2009: median |overnight| 0.60%, open = previous close 2.55%, replaced 0; 2010: median |overnight| 0.43%, open = previous close 2.89%, replaced 0; 2011: median |overnight| 0.48%, open = previous close 2.09%, replaced 0; 2012: median |overnight| 0.34%, open = previous close 3.00%, replaced 0; 2013: median |overnight| 0.28%, open = previous close 3.27%, replaced 0; 2014: median |overnight| 0.27%, open = previous close 3.40%, replaced 0; 2015: median |overnight| 0.34%, open = previous close 3.15%, replaced 0; 2016: median |overnight| 0.33%, open = previous close 3.48%, replaced 0; 2017: median |overnight| 0.23%, open = previous close 4.49%, replaced 0; 2018: median |overnight| 0.33%, open = previous close 2.57%, replaced 0; 2019: median |overnight| 0.33%, open = previous close 2.41%, replaced 0; 2020: median |overnight| 0.64%, open = previous close 1.51%, replaced 0; 2021: median |overnight| 0.37%, open = previous close 2.37%, replaced 0; 2022: median |overnight| 0.56%, open = previous close 1.53%, replaced 0; 2023: median |overnight| 0.39%, open = previous close 2.16%, replaced 0; 2024: median |overnight| 0.36%, open = previous close 2.87%, replaced 0; 2025: median |overnight| 0.39%, open = previous close 2.48%, replaced 0
+  stop rule (opens replaced): passed
+  random: 5000 / 22240 baskets, 6 s
+  random: 10000 / 22240 baskets, 10 s
+  random: 15000 / 22240 baskets, 16 s
+  random: 20000 / 22240 baskets, 21 s
+every basket, 11 variants: 24 s
+(a) and (b) rebuilt vs exp45's book_daily.parquet: worst max |diff| / sd 4.45e-09
+          block                             config          variant    period                                                     measure      value  descriptive_extra
+           book                              found        c_2bp_0.5       all                                                      Sharpe     0.3698              False
+           book                              found        c_2bp_0.5       all                                           mean daily return     0.0003              False
+           book                              found        c_2bp_0.5       all                                    Newey-West t of the mean     2.3499              False
+           book                              found        c_2bp_0.5       all                                                        days  4913.0000              False
+           book                             random        c_2bp_0.5       all                                                      Sharpe     0.2676              False
+           book                             random        c_2bp_0.5       all                                           mean daily return     0.0001              False
+           book                             random        c_2bp_0.5       all                                    Newey-West t of the mean     1.6823              False
+           book                             random        c_2bp_0.5       all                                                        days  4913.0000              False
+           book                              found        c_2bp_0.5       all percentile of the Sharpe among the 20 in-place random books    95.0000              False
+           book                              place        c_2bp_0.5       all              Sharpe of the 20 in-place random books, median     0.2574              False
+           book                              place        c_2bp_0.5       all                 Sharpe of the 20 in-place random books, min     0.1643              False
+           book                              place        c_2bp_0.5       all                 Sharpe of the 20 in-place random books, max     0.3829              False
+     difference                     found - random        c_2bp_0.5       all                                mean daily return difference     0.0001              False
+     difference                     found - random        c_2bp_0.5       all                                               Newey-West se     0.0001              False
+     difference                     found - random        c_2bp_0.5       all                                                Newey-West t     1.4733              False
+     difference                     found - random        c_2bp_0.5       all                                                p, two-sided     0.1407              False
+     difference                     found - random        c_2bp_0.5       all                          daily correlation of the two books     0.7824              False
+           book                              found        c_2bp_0.5 2007-2016                                                      Sharpe     0.3916              False
+           book                              found        c_2bp_0.5 2007-2016                                           mean daily return     0.0004              False
+           book                              found        c_2bp_0.5 2007-2016                                    Newey-West t of the mean     1.9394              False
+           book                              found        c_2bp_0.5 2007-2016                                                        days  2609.0000              False
+           book                             random        c_2bp_0.5 2007-2016                                                      Sharpe     0.4745              False
+           book                             random        c_2bp_0.5 2007-2016                                           mean daily return     0.0003              False
+           book                             random        c_2bp_0.5 2007-2016                                    Newey-West t of the mean     2.5937              False
+           book                             random        c_2bp_0.5 2007-2016                                                        days  2609.0000              False
+           book                              found        c_2bp_0.5 2007-2016 percentile of the Sharpe among the 20 in-place random books    15.0000              False
+           book                              place        c_2bp_0.5 2007-2016              Sharpe of the 20 in-place random books, median     0.4481              False
+           book                              place        c_2bp_0.5 2007-2016                 Sharpe of the 20 in-place random books, min     0.3216              False
+           book                              place        c_2bp_0.5 2007-2016                 Sharpe of the 20 in-place random books, max     0.6349              False
+     difference                     found - random        c_2bp_0.5 2007-2016                                mean daily return difference     0.0001              False
+     difference                     found - random        c_2bp_0.5 2007-2016                                               Newey-West se     0.0001              False
+     difference                     found - random        c_2bp_0.5 2007-2016                                                Newey-West t     0.5070              False
+     difference                     found - random        c_2bp_0.5 2007-2016                                                p, two-sided     0.6122              False
+     difference                     found - random        c_2bp_0.5 2007-2016                          daily correlation of the two books     0.8211              False
+           book                              found        c_2bp_0.5 2017-2025                                                      Sharpe     0.3555              False
+           book                              found        c_2bp_0.5 2017-2025                                           mean daily return     0.0002              False
+           book                              found        c_2bp_0.5 2017-2025                                    Newey-West t of the mean     1.3330              False
+           book                              found        c_2bp_0.5 2017-2025                                                        days  2304.0000              False
+           book                             random        c_2bp_0.5 2017-2025                                                      Sharpe    -0.0858              False
+           book                             random        c_2bp_0.5 2017-2025                                           mean daily return    -0.0000              False
+           book                             random        c_2bp_0.5 2017-2025                                    Newey-West t of the mean    -0.2768              False
+           book                             random        c_2bp_0.5 2017-2025                                                        days  2304.0000              False
+           book                              found        c_2bp_0.5 2017-2025 percentile of the Sharpe among the 20 in-place random books   100.0000              False
+           book                              place        c_2bp_0.5 2017-2025              Sharpe of the 20 in-place random books, median    -0.0800              False
+           book                              place        c_2bp_0.5 2017-2025                 Sharpe of the 20 in-place random books, min    -0.3203              False
+           book                              place        c_2bp_0.5 2017-2025                 Sharpe of the 20 in-place random books, max     0.0624              False
+     difference                     found - random        c_2bp_0.5 2017-2025                                mean daily return difference     0.0002              False
+     difference                     found - random        c_2bp_0.5 2017-2025                                               Newey-West se     0.0002              False
+     difference                     found - random        c_2bp_0.5 2017-2025                                                Newey-West t     1.4849              False
+     difference                     found - random        c_2bp_0.5 2017-2025                                                p, two-sided     0.1377              False
+     difference                     found - random        c_2bp_0.5 2017-2025                          daily correlation of the two books     0.6728              False
+           book                              found          c_gross       all                                                      Sharpe     0.4643              False
+           book                              found          c_gross       all                                           mean daily return     0.0004              False
+           book                              found          c_gross       all                                    Newey-West t of the mean     2.9467              False
+           book                              found          c_gross       all                                                        days  4913.0000              False
+           book                             random          c_gross       all                                                      Sharpe     0.3937              False
+           book                             random          c_gross       all                                           mean daily return     0.0002              False
+           book                             random          c_gross       all                                    Newey-West t of the mean     2.4829              False
+           book                             random          c_gross       all                                                        days  4913.0000              False
+           book                              found          c_gross       all percentile of the Sharpe among the 20 in-place random books    85.0000              False
+           book                              place          c_gross       all              Sharpe of the 20 in-place random books, median     0.3815              False
+           book                              place          c_gross       all                 Sharpe of the 20 in-place random books, min     0.2777              False
+           book                              place          c_gross       all                 Sharpe of the 20 in-place random books, max     0.5072              False
+     difference                     found - random          c_gross       all                                mean daily return difference     0.0002              False
+     difference                     found - random          c_gross       all                                               Newey-West se     0.0001              False
+     difference                     found - random          c_gross       all                                                Newey-West t     1.5329              False
+     difference                     found - random          c_gross       all                                                p, two-sided     0.1254              False
+     difference                     found - random          c_gross       all                          daily correlation of the two books     0.7822              False
+           book                              found          c_gross 2007-2016                                                      Sharpe     0.4742              False
+           book                              found          c_gross 2007-2016                                           mean daily return     0.0004              False
+           book                              found          c_gross 2007-2016                                    Newey-West t of the mean     2.3450              False
+           book                              found          c_gross 2007-2016                                                        days  2609.0000              False
+           book                             random          c_gross 2007-2016                                                      Sharpe     0.5792              False
+           book                             random          c_gross 2007-2016                                           mean daily return     0.0004              False
+           book                             random          c_gross 2007-2016                                    Newey-West t of the mean     3.1606              False
+           book                             random          c_gross 2007-2016                                                        days  2609.0000              False
+           book                              found          c_gross 2007-2016 percentile of the Sharpe among the 20 in-place random books    15.0000              False
+           book                              place          c_gross 2007-2016              Sharpe of the 20 in-place random books, median     0.5555              False
+           book                              place          c_gross 2007-2016                 Sharpe of the 20 in-place random books, min     0.4130              False
+           book                              place          c_gross 2007-2016                 Sharpe of the 20 in-place random books, max     0.7369              False
+     difference                     found - random          c_gross 2007-2016                                mean daily return difference     0.0001              False
+     difference                     found - random          c_gross 2007-2016                                               Newey-West se     0.0001              False
+     difference                     found - random          c_gross 2007-2016                                                Newey-West t     0.5840              False
+     difference                     found - random          c_gross 2007-2016                                                p, two-sided     0.5592              False
+     difference                     found - random          c_gross 2007-2016                          daily correlation of the two books     0.8208              False
+           book                              found          c_gross 2017-2025                                                      Sharpe     0.4777              False
+           book                              found          c_gross 2017-2025                                           mean daily return     0.0003              False
+           book                              found          c_gross 2017-2025                                    Newey-West t of the mean     1.7892              False
+           book                              found          c_gross 2017-2025                                                        days  2304.0000              False
+           book                             random          c_gross 2017-2025                                                      Sharpe     0.0874              False
+           book                             random          c_gross 2017-2025                                           mean daily return     0.0000              False
+           book                             random          c_gross 2017-2025                                    Newey-West t of the mean     0.2842              False
+           book                             random          c_gross 2017-2025                                                        days  2304.0000              False
+           book                              found          c_gross 2017-2025 percentile of the Sharpe among the 20 in-place random books   100.0000              False
+           book                              place          c_gross 2017-2025              Sharpe of the 20 in-place random books, median     0.0875              False
+           book                              place          c_gross 2017-2025                 Sharpe of the 20 in-place random books, min    -0.1702              False
+           book                              place          c_gross 2017-2025                 Sharpe of the 20 in-place random books, max     0.2362              False
+     difference                     found - random          c_gross 2017-2025                                mean daily return difference     0.0002              False
+     difference                     found - random          c_gross 2017-2025                                               Newey-West se     0.0002              False
+     difference                     found - random          c_gross 2017-2025                                                Newey-West t     1.5005              False
+     difference                     found - random          c_gross 2017-2025                                                p, two-sided     0.1336              False
+     difference                     found - random          c_gross 2017-2025                          daily correlation of the two books     0.6729              False
+           book                              found        c_5bp_0.5       all                                                      Sharpe     0.2410              False
+           book                              found        c_5bp_0.5       all                                           mean daily return     0.0002              False
+           book                              found        c_5bp_0.5       all                                    Newey-West t of the mean     1.5358              False
+           book                              found        c_5bp_0.5       all                                                        days  4913.0000              False
+           book                             random        c_5bp_0.5       all                                                      Sharpe     0.1033              False
+           book                             random        c_5bp_0.5       all                                           mean daily return     0.0001              False
+           book                             random        c_5bp_0.5       all                                    Newey-West t of the mean     0.6501              False
+           book                             random        c_5bp_0.5       all                                                        days  4913.0000              False
+           book                              found        c_5bp_0.5       all percentile of the Sharpe among the 20 in-place random books   100.0000              False
+           book                              place        c_5bp_0.5       all              Sharpe of the 20 in-place random books, median     0.0939              False
+           book                              place        c_5bp_0.5       all                 Sharpe of the 20 in-place random books, min    -0.0060              False
+           book                              place        c_5bp_0.5       all                 Sharpe of the 20 in-place random books, max     0.2185              False
+     difference                     found - random        c_5bp_0.5       all                                mean daily return difference     0.0001              False
+     difference                     found - random        c_5bp_0.5       all                                               Newey-West se     0.0001              False
+     difference                     found - random        c_5bp_0.5       all                                                Newey-West t     1.3553              False
+     difference                     found - random        c_5bp_0.5       all                                                p, two-sided     0.1754              False
+     difference                     found - random        c_5bp_0.5       all                          daily correlation of the two books     0.7827              False
+           book                              found        c_5bp_0.5 2007-2016                                                      Sharpe     0.2817              False
+           book                              found        c_5bp_0.5 2007-2016                                           mean daily return     0.0003              False
+           book                              found        c_5bp_0.5 2007-2016                                    Newey-West t of the mean     1.3982              False
+           book                              found        c_5bp_0.5 2007-2016                                                        days  2609.0000              False
+           book                             random        c_5bp_0.5 2007-2016                                                      Sharpe     0.3359              False
+           book                             random        c_5bp_0.5 2007-2016                                           mean daily return     0.0002              False
+           book                             random        c_5bp_0.5 2007-2016                                    Newey-West t of the mean     1.8436              False
+           book                             random        c_5bp_0.5 2007-2016                                                        days  2609.0000              False
+           book                              found        c_5bp_0.5 2007-2016 percentile of the Sharpe among the 20 in-place random books    15.0000              False
+           book                              place        c_5bp_0.5 2007-2016              Sharpe of the 20 in-place random books, median     0.3086              False
+           book                              place        c_5bp_0.5 2007-2016                 Sharpe of the 20 in-place random books, min     0.1938              False
+           book                              place        c_5bp_0.5 2007-2016                 Sharpe of the 20 in-place random books, max     0.4993              False
+     difference                     found - random        c_5bp_0.5 2007-2016                                mean daily return difference     0.0000              False
+     difference                     found - random        c_5bp_0.5 2007-2016                                               Newey-West se     0.0001              False
+     difference                     found - random        c_5bp_0.5 2007-2016                                                Newey-West t     0.3949              False
+     difference                     found - random        c_5bp_0.5 2007-2016                                                p, two-sided     0.6930              False
+     difference                     found - random        c_5bp_0.5 2007-2016                          daily correlation of the two books     0.8212              False
+           book                              found        c_5bp_0.5 2017-2025                                                      Sharpe     0.1845              False
+           book                              found        c_5bp_0.5 2017-2025                                           mean daily return     0.0001              False
+           book                              found        c_5bp_0.5 2017-2025                                    Newey-West t of the mean     0.6942              False
+           book                              found        c_5bp_0.5 2017-2025                                                        days  2304.0000              False
+           book                             random        c_5bp_0.5 2017-2025                                                      Sharpe    -0.3094              False
+           book                             random        c_5bp_0.5 2017-2025                                           mean daily return    -0.0001              False
+           book                             random        c_5bp_0.5 2017-2025                                    Newey-West t of the mean    -0.9941              False
+           book                             random        c_5bp_0.5 2017-2025                                                        days  2304.0000              False
+           book                              found        c_5bp_0.5 2017-2025 percentile of the Sharpe among the 20 in-place random books   100.0000              False
+           book                              place        c_5bp_0.5 2017-2025              Sharpe of the 20 in-place random books, median    -0.2863              False
+           book                              place        c_5bp_0.5 2017-2025                 Sharpe of the 20 in-place random books, min    -0.5157              False
+           book                              place        c_5bp_0.5 2017-2025                 Sharpe of the 20 in-place random books, max    -0.1423              False
+     difference                     found - random        c_5bp_0.5 2017-2025                                mean daily return difference     0.0002              False
+     difference                     found - random        c_5bp_0.5 2017-2025                                               Newey-West se     0.0002              False
+     difference                     found - random        c_5bp_0.5 2017-2025                                                Newey-West t     1.4243              False
+     difference                     found - random        c_5bp_0.5 2017-2025                                                p, two-sided     0.1545              False
+     difference                     found - random        c_5bp_0.5 2017-2025                          daily correlation of the two books     0.6734              False
+           book                              found        c_2bp_2.5       all                                                      Sharpe     0.3242              False
+           book                              found        c_2bp_2.5       all                                           mean daily return     0.0003              False
+           book                              found        c_2bp_2.5       all                                    Newey-West t of the mean     2.0552              False
+           book                              found        c_2bp_2.5       all                                                        days  4913.0000              False
+           book                             random        c_2bp_2.5       all                                                      Sharpe     0.2061              False
+           book                             random        c_2bp_2.5       all                                           mean daily return     0.0001              False
+           book                             random        c_2bp_2.5       all                                    Newey-West t of the mean     1.2949              False
+           book                             random        c_2bp_2.5       all                                                        days  4913.0000              False
+           book                              found        c_2bp_2.5       all percentile of the Sharpe among the 20 in-place random books   100.0000              False
+           book                              place        c_2bp_2.5       all              Sharpe of the 20 in-place random books, median     0.1976              False
+           book                              place        c_2bp_2.5       all                 Sharpe of the 20 in-place random books, min     0.0962              False
+           book                              place        c_2bp_2.5       all                 Sharpe of the 20 in-place random books, max     0.3230              False
+     difference                     found - random        c_2bp_2.5       all                                mean daily return difference     0.0001              False
+     difference                     found - random        c_2bp_2.5       all                                               Newey-West se     0.0001              False
+     difference                     found - random        c_2bp_2.5       all                                                Newey-West t     1.4426              False
+     difference                     found - random        c_2bp_2.5       all                                                p, two-sided     0.1492              False
+     difference                     found - random        c_2bp_2.5       all                          daily correlation of the two books     0.7824              False
+           book                              found        c_2bp_2.5 2007-2016                                                      Sharpe     0.3540              False
+           book                              found        c_2bp_2.5 2007-2016                                           mean daily return     0.0003              False
+           book                              found        c_2bp_2.5 2007-2016                                    Newey-West t of the mean     1.7503              False
+           book                              found        c_2bp_2.5 2007-2016                                                        days  2609.0000              False
+           book                             random        c_2bp_2.5 2007-2016                                                      Sharpe     0.4246              False
+           book                             random        c_2bp_2.5 2007-2016                                           mean daily return     0.0003              False
+           book                             random        c_2bp_2.5 2007-2016                                    Newey-West t of the mean     2.3177              False
+           book                             random        c_2bp_2.5 2007-2016                                                        days  2609.0000              False
+           book                              found        c_2bp_2.5 2007-2016 percentile of the Sharpe among the 20 in-place random books    15.0000              False
+           book                              place        c_2bp_2.5 2007-2016              Sharpe of the 20 in-place random books, median     0.3954              False
+           book                              place        c_2bp_2.5 2007-2016                 Sharpe of the 20 in-place random books, min     0.2776              False
+           book                              place        c_2bp_2.5 2007-2016                 Sharpe of the 20 in-place random books, max     0.5877              False
+     difference                     found - random        c_2bp_2.5 2007-2016                                mean daily return difference     0.0001              False
+     difference                     found - random        c_2bp_2.5 2007-2016                                               Newey-West se     0.0001              False
+     difference                     found - random        c_2bp_2.5 2007-2016                                                Newey-West t     0.4799              False
+     difference                     found - random        c_2bp_2.5 2007-2016                                                p, two-sided     0.6313              False
+     difference                     found - random        c_2bp_2.5 2007-2016                          daily correlation of the two books     0.8210              False
+           book                              found        c_2bp_2.5 2017-2025                                                      Sharpe     0.2926              False
+           book                              found        c_2bp_2.5 2017-2025                                           mean daily return     0.0002              False
+           book                              found        c_2bp_2.5 2017-2025                                    Newey-West t of the mean     1.0930              False
+           book                              found        c_2bp_2.5 2017-2025                                                        days  2304.0000              False
+           book                             random        c_2bp_2.5 2017-2025                                                      Sharpe    -0.1728              False
+           book                             random        c_2bp_2.5 2017-2025                                           mean daily return    -0.0001              False
+           book                             random        c_2bp_2.5 2017-2025                                    Newey-West t of the mean    -0.5571              False
+           book                             random        c_2bp_2.5 2017-2025                                                        days  2304.0000              False
+           book                              found        c_2bp_2.5 2017-2025 percentile of the Sharpe among the 20 in-place random books   100.0000              False
+           book                              place        c_2bp_2.5 2017-2025              Sharpe of the 20 in-place random books, median    -0.1601              False
+           book                              place        c_2bp_2.5 2017-2025                 Sharpe of the 20 in-place random books, min    -0.3969              False
+           book                              place        c_2bp_2.5 2017-2025                 Sharpe of the 20 in-place random books, max    -0.0229              False
+     difference                     found - random        c_2bp_2.5 2017-2025                                mean daily return difference     0.0002              False
+     difference                     found - random        c_2bp_2.5 2017-2025                                               Newey-West se     0.0002              False
+     difference                     found - random        c_2bp_2.5 2017-2025                                                Newey-West t     1.4671              False
+     difference                     found - random        c_2bp_2.5 2017-2025                                                p, two-sided     0.1425              False
+     difference                     found - random        c_2bp_2.5 2017-2025                          daily correlation of the two books     0.6729              False
+           book                              found        a_2bp_0.5       all                                                      Sharpe     0.6420              False
+           book                              found        a_2bp_0.5       all                                           mean daily return     0.0005              False
+           book                              found        a_2bp_0.5       all                                    Newey-West t of the mean     3.5034              False
+           book                              found        a_2bp_0.5       all                                                        days  4913.0000              False
+           book                             random        a_2bp_0.5       all                                                      Sharpe     0.4429              False
+           book                             random        a_2bp_0.5       all                                           mean daily return     0.0003              False
+           book                             random        a_2bp_0.5       all                                    Newey-West t of the mean     3.5865              False
+           book                             random        a_2bp_0.5       all                                                        days  4913.0000              False
+           book                              found        a_2bp_0.5       all percentile of the Sharpe among the 20 in-place random books   100.0000              False
+           book                              place        a_2bp_0.5       all              Sharpe of the 20 in-place random books, median     0.4289              False
+           book                              place        a_2bp_0.5       all                 Sharpe of the 20 in-place random books, min     0.3340              False
+           book                              place        a_2bp_0.5       all                 Sharpe of the 20 in-place random books, max     0.5417              False
+     difference                     found - random        a_2bp_0.5       all                                mean daily return difference     0.0003              False
+     difference                     found - random        a_2bp_0.5       all                                               Newey-West se     0.0001              False
+     difference                     found - random        a_2bp_0.5       all                                                Newey-West t     2.3950              False
+     difference                     found - random        a_2bp_0.5       all                                                p, two-sided     0.0167              False
+     difference                     found - random        a_2bp_0.5       all                          daily correlation of the two books     0.7828              False
+           book                              found        a_2bp_0.5 2007-2016                                                      Sharpe     0.6985              False
+           book                              found        a_2bp_0.5 2007-2016                                           mean daily return     0.0007              False
+           book                              found        a_2bp_0.5 2007-2016                                    Newey-West t of the mean     3.1988              False
+           book                              found        a_2bp_0.5 2007-2016                                                        days  2609.0000              False
+           book                             random        a_2bp_0.5 2007-2016                                                      Sharpe     0.6350              False
+           book                             random        a_2bp_0.5 2007-2016                                           mean daily return     0.0004              False
+           book                             random        a_2bp_0.5 2007-2016                                    Newey-West t of the mean     3.5661              False
+           book                             random        a_2bp_0.5 2007-2016                                                        days  2609.0000              False
+           book                              found        a_2bp_0.5 2007-2016 percentile of the Sharpe among the 20 in-place random books    85.0000              False
+           book                              place        a_2bp_0.5 2007-2016              Sharpe of the 20 in-place random books, median     0.6097              False
+           book                              place        a_2bp_0.5 2007-2016                 Sharpe of the 20 in-place random books, min     0.4407              False
+           book                              place        a_2bp_0.5 2007-2016                 Sharpe of the 20 in-place random books, max     0.7968              False
+     difference                     found - random        a_2bp_0.5 2007-2016                                mean daily return difference     0.0003              False
+     difference                     found - random        a_2bp_0.5 2007-2016                                               Newey-West se     0.0001              False
+     difference                     found - random        a_2bp_0.5 2007-2016                                                Newey-West t     2.1303              False
+     difference                     found - random        a_2bp_0.5 2007-2016                                                p, two-sided     0.0332              False
+     difference                     found - random        a_2bp_0.5 2007-2016                          daily correlation of the two books     0.8349              False
+           book                              found        a_2bp_0.5 2017-2025                                                      Sharpe     0.5903              False
+           book                              found        a_2bp_0.5 2017-2025                                           mean daily return     0.0004              False
+           book                              found        a_2bp_0.5 2017-2025                                    Newey-West t of the mean     1.6692              False
+           book                              found        a_2bp_0.5 2017-2025                                                        days  2304.0000              False
+           book                             random        a_2bp_0.5 2017-2025                                                      Sharpe     0.1933              False
+           book                             random        a_2bp_0.5 2017-2025                                           mean daily return     0.0001              False
+           book                             random        a_2bp_0.5 2017-2025                                    Newey-West t of the mean     1.2022              False
+           book                             random        a_2bp_0.5 2017-2025                                                        days  2304.0000              False
+           book                              found        a_2bp_0.5 2017-2025 percentile of the Sharpe among the 20 in-place random books   100.0000              False
+           book                              place        a_2bp_0.5 2017-2025              Sharpe of the 20 in-place random books, median     0.2038              False
+           book                              place        a_2bp_0.5 2017-2025                 Sharpe of the 20 in-place random books, min     0.0142              False
+           book                              place        a_2bp_0.5 2017-2025                 Sharpe of the 20 in-place random books, max     0.3037              False
+     difference                     found - random        a_2bp_0.5 2017-2025                                mean daily return difference     0.0003              False
+     difference                     found - random        a_2bp_0.5 2017-2025                                               Newey-West se     0.0002              False
+     difference                     found - random        a_2bp_0.5 2017-2025                                                Newey-West t     1.3339              False
+     difference                     found - random        a_2bp_0.5 2017-2025                                                p, two-sided     0.1824              False
+     difference                     found - random        a_2bp_0.5 2017-2025                          daily correlation of the two books     0.7037              False
+           book                              found          a_gross       all                                                      Sharpe     0.7352              False
+           book                              found          a_gross       all                                           mean daily return     0.0006              False
+           book                              found          a_gross       all                                    Newey-West t of the mean     3.9957              False
+           book                              found          a_gross       all                                                        days  4913.0000              False
+           book                             random          a_gross       all                                                      Sharpe     0.5594              False
+           book                             random          a_gross       all                                           mean daily return     0.0003              False
+           book                             random          a_gross       all                                    Newey-West t of the mean     4.5139              False
+           book                             random          a_gross       all                                                        days  4913.0000              False
+           book                              found          a_gross       all percentile of the Sharpe among the 20 in-place random books   100.0000              False
+           book                              place          a_gross       all              Sharpe of the 20 in-place random books, median     0.5453              False
+           book                              place          a_gross       all                 Sharpe of the 20 in-place random books, min     0.4465              False
+           book                              place          a_gross       all                 Sharpe of the 20 in-place random books, max     0.6496              False
+     difference                     found - random          a_gross       all                                mean daily return difference     0.0003              False
+     difference                     found - random          a_gross       all                                               Newey-West se     0.0001              False
+     difference                     found - random          a_gross       all                                                Newey-West t     2.4681              False
+     difference                     found - random          a_gross       all                                                p, two-sided     0.0136              False
+     difference                     found - random          a_gross       all                          daily correlation of the two books     0.7819              False
+           book                              found          a_gross 2007-2016                                                      Sharpe     0.7770              False
+           book                              found          a_gross 2007-2016                                           mean daily return     0.0008              False
+           book                              found          a_gross 2007-2016                                    Newey-West t of the mean     3.5442              False
+           book                              found          a_gross 2007-2016                                                        days  2609.0000              False
+           book                             random          a_gross 2007-2016                                                      Sharpe     0.7441              False
+           book                             random          a_gross 2007-2016                                           mean daily return     0.0005              False
+           book                             random          a_gross 2007-2016                                    Newey-West t of the mean     4.1610              False
+           book                             random          a_gross 2007-2016                                                        days  2609.0000              False
+           book                              found          a_gross 2007-2016 percentile of the Sharpe among the 20 in-place random books    80.0000              False
+           book                              place          a_gross 2007-2016              Sharpe of the 20 in-place random books, median     0.7134              False
+           book                              place          a_gross 2007-2016                 Sharpe of the 20 in-place random books, min     0.5380              False
+           book                              place          a_gross 2007-2016                 Sharpe of the 20 in-place random books, max     0.8998              False
+     difference                     found - random          a_gross 2007-2016                                mean daily return difference     0.0003              False
+     difference                     found - random          a_gross 2007-2016                                               Newey-West se     0.0001              False
+     difference                     found - random          a_gross 2007-2016                                                Newey-West t     2.1979              False
+     difference                     found - random          a_gross 2007-2016                                                p, two-sided     0.0280              False
+     difference                     found - random          a_gross 2007-2016                          daily correlation of the two books     0.8349              False
+           book                              found          a_gross 2017-2025                                                      Sharpe     0.7187              False
+           book                              found          a_gross 2017-2025                                           mean daily return     0.0004              False
+           book                              found          a_gross 2017-2025                                    Newey-West t of the mean     2.0247              False
+           book                              found          a_gross 2017-2025                                                        days  2304.0000              False
+           book                             random          a_gross 2017-2025                                                      Sharpe     0.3216              False
+           book                             random          a_gross 2017-2025                                           mean daily return     0.0002              False
+           book                             random          a_gross 2017-2025                                    Newey-West t of the mean     1.9911              False
+           book                             random          a_gross 2017-2025                                                        days  2304.0000              False
+           book                              found          a_gross 2017-2025 percentile of the Sharpe among the 20 in-place random books   100.0000              False
+           book                              place          a_gross 2017-2025              Sharpe of the 20 in-place random books, median     0.3242              False
+           book                              place          a_gross 2017-2025                 Sharpe of the 20 in-place random books, min     0.1472              False
+           book                              place          a_gross 2017-2025                 Sharpe of the 20 in-place random books, max     0.4593              False
+     difference                     found - random          a_gross 2017-2025                                mean daily return difference     0.0003              False
+     difference                     found - random          a_gross 2017-2025                                               Newey-West se     0.0002              False
+     difference                     found - random          a_gross 2017-2025                                                Newey-West t     1.3714              False
+     difference                     found - random          a_gross 2017-2025                                                p, two-sided     0.1704              False
+     difference                     found - random          a_gross 2017-2025                          daily correlation of the two books     0.7028              False
+           book                              found        b_2bp_0.5       all                                                      Sharpe     0.0605              False
+           book                              found        b_2bp_0.5       all                                           mean daily return     0.0000              False
+           book                              found        b_2bp_0.5       all                                    Newey-West t of the mean     0.3121              False
+           book                              found        b_2bp_0.5       all                                                        days  4913.0000              False
+           book                             random        b_2bp_0.5       all                                                      Sharpe     0.0753              False
+           book                             random        b_2bp_0.5       all                                           mean daily return     0.0000              False
+           book                             random        b_2bp_0.5       all                                    Newey-West t of the mean     0.4590              False
+           book                             random        b_2bp_0.5       all                                                        days  4913.0000              False
+           book                              found        b_2bp_0.5       all percentile of the Sharpe among the 20 in-place random books    45.0000              False
+           book                              place        b_2bp_0.5       all              Sharpe of the 20 in-place random books, median     0.0718              False
+           book                              place        b_2bp_0.5       all                 Sharpe of the 20 in-place random books, min    -0.0005              False
+           book                              place        b_2bp_0.5       all                 Sharpe of the 20 in-place random books, max     0.1870              False
+     difference                     found - random        b_2bp_0.5       all                                mean daily return difference     0.0000              False
+     difference                     found - random        b_2bp_0.5       all                                               Newey-West se     0.0001              False
+     difference                     found - random        b_2bp_0.5       all                                                Newey-West t     0.0171              False
+     difference                     found - random        b_2bp_0.5       all                                                p, two-sided     0.9864              False
+     difference                     found - random        b_2bp_0.5       all                          daily correlation of the two books     0.7910              False
+           book                              found        b_2bp_0.5 2007-2016                                                      Sharpe     0.0329              False
+           book                              found        b_2bp_0.5 2007-2016                                           mean daily return     0.0000              False
+           book                              found        b_2bp_0.5 2007-2016                                    Newey-West t of the mean     0.1240              False
+           book                              found        b_2bp_0.5 2007-2016                                                        days  2609.0000              False
+           book                             random        b_2bp_0.5 2007-2016                                                      Sharpe     0.2300              False
+           book                             random        b_2bp_0.5 2007-2016                                           mean daily return     0.0001              False
+           book                             random        b_2bp_0.5 2007-2016                                    Newey-West t of the mean     1.1191              False
+           book                             random        b_2bp_0.5 2007-2016                                                        days  2609.0000              False
+           book                              found        b_2bp_0.5 2007-2016 percentile of the Sharpe among the 20 in-place random books     0.0000              False
+           book                              place        b_2bp_0.5 2007-2016              Sharpe of the 20 in-place random books, median     0.2152              False
+           book                              place        b_2bp_0.5 2007-2016                 Sharpe of the 20 in-place random books, min     0.1082              False
+           book                              place        b_2bp_0.5 2007-2016                 Sharpe of the 20 in-place random books, max     0.3837              False
+     difference                     found - random        b_2bp_0.5 2007-2016                                mean daily return difference    -0.0001              False
+     difference                     found - random        b_2bp_0.5 2007-2016                                               Newey-West se     0.0001              False
+     difference                     found - random        b_2bp_0.5 2007-2016                                                Newey-West t    -0.8419              False
+     difference                     found - random        b_2bp_0.5 2007-2016                                                p, two-sided     0.3999              False
+     difference                     found - random        b_2bp_0.5 2007-2016                          daily correlation of the two books     0.8145              False
+           book                              found        b_2bp_0.5 2017-2025                                                      Sharpe     0.1034              False
+           book                              found        b_2bp_0.5 2017-2025                                           mean daily return     0.0001              False
+           book                              found        b_2bp_0.5 2017-2025                                    Newey-West t of the mean     0.3647              False
+           book                              found        b_2bp_0.5 2017-2025                                                        days  2304.0000              False
+           book                             random        b_2bp_0.5 2017-2025                                                      Sharpe    -0.1308              False
+           book                             random        b_2bp_0.5 2017-2025                                           mean daily return    -0.0001              False
+           book                             random        b_2bp_0.5 2017-2025                                    Newey-West t of the mean    -0.4894              False
+           book                             random        b_2bp_0.5 2017-2025                                                        days  2304.0000              False
+           book                              found        b_2bp_0.5 2017-2025 percentile of the Sharpe among the 20 in-place random books   100.0000              False
+           book                              place        b_2bp_0.5 2017-2025              Sharpe of the 20 in-place random books, median    -0.1204              False
+           book                              place        b_2bp_0.5 2017-2025                 Sharpe of the 20 in-place random books, min    -0.3007              False
+           book                              place        b_2bp_0.5 2017-2025                 Sharpe of the 20 in-place random books, max    -0.0172              False
+     difference                     found - random        b_2bp_0.5 2017-2025                                mean daily return difference     0.0001              False
+     difference                     found - random        b_2bp_0.5 2017-2025                                               Newey-West se     0.0001              False
+     difference                     found - random        b_2bp_0.5 2017-2025                                                Newey-West t     1.0108              False
+     difference                     found - random        b_2bp_0.5 2017-2025                                                p, two-sided     0.3122              False
+     difference                     found - random        b_2bp_0.5 2017-2025                          daily correlation of the two books     0.7531              False
+           book                              found          b_gross       all                                                      Sharpe     0.1711              False
+           book                              found          b_gross       all                                           mean daily return     0.0001              False
+           book                              found          b_gross       all                                    Newey-West t of the mean     0.8842              False
+           book                              found          b_gross       all                                                        days  4913.0000              False
+           book                             random          b_gross       all                                                      Sharpe     0.2021              False
+           book                             random          b_gross       all                                           mean daily return     0.0001              False
+           book                             random          b_gross       all                                    Newey-West t of the mean     1.2356              False
+           book                             random          b_gross       all                                                        days  4913.0000              False
+           book                              found          b_gross       all percentile of the Sharpe among the 20 in-place random books    30.0000              False
+           book                              place          b_gross       all              Sharpe of the 20 in-place random books, median     0.1984              False
+           book                              place          b_gross       all                 Sharpe of the 20 in-place random books, min     0.1141              False
+           book                              place          b_gross       all                 Sharpe of the 20 in-place random books, max     0.3128              False
+     difference                     found - random          b_gross       all                                mean daily return difference     0.0000              False
+     difference                     found - random          b_gross       all                                               Newey-West se     0.0001              False
+     difference                     found - random          b_gross       all                                                Newey-West t     0.1122              False
+     difference                     found - random          b_gross       all                                                p, two-sided     0.9107              False
+     difference                     found - random          b_gross       all                          daily correlation of the two books     0.7909              False
+           book                              found          b_gross 2007-2016                                                      Sharpe     0.1310              False
+           book                              found          b_gross 2007-2016                                           mean daily return     0.0001              False
+           book                              found          b_gross 2007-2016                                    Newey-West t of the mean     0.4938              False
+           book                              found          b_gross 2007-2016                                                        days  2609.0000              False
+           book                             random          b_gross 2007-2016                                                      Sharpe     0.3474              False
+           book                             random          b_gross 2007-2016                                           mean daily return     0.0002              False
+           book                             random          b_gross 2007-2016                                    Newey-West t of the mean     1.6940              False
+           book                             random          b_gross 2007-2016                                                        days  2609.0000              False
+           book                              found          b_gross 2007-2016 percentile of the Sharpe among the 20 in-place random books     0.0000              False
+           book                              place          b_gross 2007-2016              Sharpe of the 20 in-place random books, median     0.3288              False
+           book                              place          b_gross 2007-2016                 Sharpe of the 20 in-place random books, min     0.2194              False
+           book                              place          b_gross 2007-2016                 Sharpe of the 20 in-place random books, max     0.5023              False
+     difference                     found - random          b_gross 2007-2016                                mean daily return difference    -0.0001              False
+     difference                     found - random          b_gross 2007-2016                                               Newey-West se     0.0001              False
+     difference                     found - random          b_gross 2007-2016                                                Newey-West t    -0.7772              False
+     difference                     found - random          b_gross 2007-2016                                                p, two-sided     0.4371              False
+     difference                     found - random          b_gross 2007-2016                          daily correlation of the two books     0.8143              False
+           book                              found          b_gross 2017-2025                                                      Sharpe     0.2355              False
+           book                              found          b_gross 2017-2025                                           mean daily return     0.0001              False
+           book                              found          b_gross 2017-2025                                    Newey-West t of the mean     0.8325              False
+           book                              found          b_gross 2017-2025                                                        days  2304.0000              False
+           book                             random          b_gross 2017-2025                                                      Sharpe     0.0094              False
+           book                             random          b_gross 2017-2025                                           mean daily return     0.0000              False
+           book                             random          b_gross 2017-2025                                    Newey-West t of the mean     0.0351              False
+           book                             random          b_gross 2017-2025                                                        days  2304.0000              False
+           book                              found          b_gross 2017-2025 percentile of the Sharpe among the 20 in-place random books   100.0000              False
+           book                              place          b_gross 2017-2025              Sharpe of the 20 in-place random books, median     0.0269              False
+           book                              place          b_gross 2017-2025                 Sharpe of the 20 in-place random books, min    -0.1694              False
+           book                              place          b_gross 2017-2025                 Sharpe of the 20 in-place random books, max     0.1312              False
+     difference                     found - random          b_gross 2017-2025                                mean daily return difference     0.0001              False
+     difference                     found - random          b_gross 2017-2025                                               Newey-West se     0.0001              False
+     difference                     found - random          b_gross 2017-2025                                                Newey-West t     1.0826              False
+     difference                     found - random          b_gross 2017-2025                                                p, two-sided     0.2791              False
+     difference                     found - random          b_gross 2017-2025                          daily correlation of the two books     0.7530              False
+           book                              found        c_yahoo16       all                                                      Sharpe     0.3675               True
+           book                              found        c_yahoo16       all                                           mean daily return     0.0003               True
+           book                              found        c_yahoo16       all                                    Newey-West t of the mean     2.4646               True
+           book                              found        c_yahoo16       all                                                        days  4913.0000               True
+           book                             random        c_yahoo16       all                                                      Sharpe     0.2774               True
+           book                             random        c_yahoo16       all                                           mean daily return     0.0002               True
+           book                             random        c_yahoo16       all                                    Newey-West t of the mean     1.7956               True
+           book                             random        c_yahoo16       all                                                        days  4913.0000               True
+           book                              found        c_yahoo16       all percentile of the Sharpe among the 20 in-place random books    95.0000               True
+           book                              place        c_yahoo16       all              Sharpe of the 20 in-place random books, median     0.2690               True
+           book                              place        c_yahoo16       all                 Sharpe of the 20 in-place random books, min     0.1616               True
+           book                              place        c_yahoo16       all                 Sharpe of the 20 in-place random books, max     0.3853               True
+     difference                     found - random        c_yahoo16       all                                mean daily return difference     0.0002               True
+     difference                     found - random        c_yahoo16       all                                               Newey-West se     0.0001               True
+     difference                     found - random        c_yahoo16       all                                                Newey-West t     1.5510               True
+     difference                     found - random        c_yahoo16       all                                                p, two-sided     0.1210               True
+     difference                     found - random        c_yahoo16       all                          daily correlation of the two books     0.8167               True
+           book                              found        c_yahoo16 2007-2016                                                      Sharpe     0.3831               True
+           book                              found        c_yahoo16 2007-2016                                           mean daily return     0.0004               True
+           book                              found        c_yahoo16 2007-2016                                    Newey-West t of the mean     2.0601               True
+           book                              found        c_yahoo16 2007-2016                                                        days  2609.0000               True
+           book                             random        c_yahoo16 2007-2016                                                      Sharpe     0.4696               True
+           book                             random        c_yahoo16 2007-2016                                           mean daily return     0.0003               True
+           book                             random        c_yahoo16 2007-2016                                    Newey-West t of the mean     2.6141               True
+           book                             random        c_yahoo16 2007-2016                                                        days  2609.0000               True
+           book                              found        c_yahoo16 2007-2016 percentile of the Sharpe among the 20 in-place random books    15.0000               True
+           book                              place        c_yahoo16 2007-2016              Sharpe of the 20 in-place random books, median     0.4482               True
+           book                              place        c_yahoo16 2007-2016                 Sharpe of the 20 in-place random books, min     0.3148               True
+           book                              place        c_yahoo16 2007-2016                 Sharpe of the 20 in-place random books, max     0.6240               True
+     difference                     found - random        c_yahoo16 2007-2016                                mean daily return difference     0.0001               True
+     difference                     found - random        c_yahoo16 2007-2016                                               Newey-West se     0.0001               True
+     difference                     found - random        c_yahoo16 2007-2016                                                Newey-West t     0.6976               True
+     difference                     found - random        c_yahoo16 2007-2016                                                p, two-sided     0.4855               True
+     difference                     found - random        c_yahoo16 2007-2016                          daily correlation of the two books     0.8587               True
+           book                              found        c_yahoo16 2017-2025                                                      Sharpe     0.3762               True
+           book                              found        c_yahoo16 2017-2025                                           mean daily return     0.0002               True
+           book                              found        c_yahoo16 2017-2025                                    Newey-West t of the mean     1.3638               True
+           book                              found        c_yahoo16 2017-2025                                                        days  2304.0000               True
+           book                             random        c_yahoo16 2017-2025                                                      Sharpe    -0.0507               True
+           book                             random        c_yahoo16 2017-2025                                           mean daily return    -0.0000               True
+           book                             random        c_yahoo16 2017-2025                                    Newey-West t of the mean    -0.1697               True
+           book                             random        c_yahoo16 2017-2025                                                        days  2304.0000               True
+           book                              found        c_yahoo16 2017-2025 percentile of the Sharpe among the 20 in-place random books   100.0000               True
+           book                              place        c_yahoo16 2017-2025              Sharpe of the 20 in-place random books, median    -0.0465               True
+           book                              place        c_yahoo16 2017-2025                 Sharpe of the 20 in-place random books, min    -0.2784               True
+           book                              place        c_yahoo16 2017-2025                 Sharpe of the 20 in-place random books, max     0.0955               True
+     difference                     found - random        c_yahoo16 2017-2025                                mean daily return difference     0.0002               True
+     difference                     found - random        c_yahoo16 2017-2025                                               Newey-West se     0.0002               True
+     difference                     found - random        c_yahoo16 2017-2025                                                Newey-West t     1.4241               True
+     difference                     found - random        c_yahoo16 2017-2025                                                p, two-sided     0.1546               True
+     difference                     found - random        c_yahoo16 2017-2025                          daily correlation of the two books     0.6855               True
+           book                              found b_closed_2bp_0.5       all                                                      Sharpe     0.0433               True
+           book                              found b_closed_2bp_0.5       all                                           mean daily return     0.0000               True
+           book                              found b_closed_2bp_0.5       all                                    Newey-West t of the mean     0.2241               True
+           book                              found b_closed_2bp_0.5       all                                                        days  4913.0000               True
+           book                             random b_closed_2bp_0.5       all                                                      Sharpe     0.0610               True
+           book                             random b_closed_2bp_0.5       all                                           mean daily return     0.0000               True
+           book                             random b_closed_2bp_0.5       all                                    Newey-West t of the mean     0.3722               True
+           book                             random b_closed_2bp_0.5       all                                                        days  4913.0000               True
+           book                              found b_closed_2bp_0.5       all percentile of the Sharpe among the 20 in-place random books    45.0000               True
+           book                              place b_closed_2bp_0.5       all              Sharpe of the 20 in-place random books, median     0.0563               True
+           book                              place b_closed_2bp_0.5       all                 Sharpe of the 20 in-place random books, min    -0.0214               True
+           book                              place b_closed_2bp_0.5       all                 Sharpe of the 20 in-place random books, max     0.1719               True
+     difference                     found - random b_closed_2bp_0.5       all                                mean daily return difference    -0.0000               True
+     difference                     found - random b_closed_2bp_0.5       all                                               Newey-West se     0.0001               True
+     difference                     found - random b_closed_2bp_0.5       all                                                Newey-West t    -0.0316               True
+     difference                     found - random b_closed_2bp_0.5       all                                                p, two-sided     0.9748               True
+     difference                     found - random b_closed_2bp_0.5       all                          daily correlation of the two books     0.7903               True
+           book                              found b_closed_2bp_0.5 2007-2016                                                      Sharpe     0.0312               True
+           book                              found b_closed_2bp_0.5 2007-2016                                           mean daily return     0.0000               True
+           book                              found b_closed_2bp_0.5 2007-2016                                    Newey-West t of the mean     0.1182               True
+           book                              found b_closed_2bp_0.5 2007-2016                                                        days  2609.0000               True
+           book                             random b_closed_2bp_0.5 2007-2016                                                      Sharpe     0.2335               True
+           book                             random b_closed_2bp_0.5 2007-2016                                           mean daily return     0.0001               True
+           book                             random b_closed_2bp_0.5 2007-2016                                    Newey-West t of the mean     1.1372               True
+           book                             random b_closed_2bp_0.5 2007-2016                                                        days  2609.0000               True
+           book                              found b_closed_2bp_0.5 2007-2016 percentile of the Sharpe among the 20 in-place random books     0.0000               True
+           book                              place b_closed_2bp_0.5 2007-2016              Sharpe of the 20 in-place random books, median     0.2167               True
+           book                              place b_closed_2bp_0.5 2007-2016                 Sharpe of the 20 in-place random books, min     0.1114               True
+           book                              place b_closed_2bp_0.5 2007-2016                 Sharpe of the 20 in-place random books, max     0.3873               True
+     difference                     found - random b_closed_2bp_0.5 2007-2016                                mean daily return difference    -0.0001               True
+     difference                     found - random b_closed_2bp_0.5 2007-2016                                               Newey-West se     0.0001               True
+     difference                     found - random b_closed_2bp_0.5 2007-2016                                                Newey-West t    -0.8716               True
+     difference                     found - random b_closed_2bp_0.5 2007-2016                                                p, two-sided     0.3835               True
+     difference                     found - random b_closed_2bp_0.5 2007-2016                          daily correlation of the two books     0.8140               True
+           book                              found b_closed_2bp_0.5 2017-2025                                                      Sharpe     0.0627               True
+           book                              found b_closed_2bp_0.5 2017-2025                                           mean daily return     0.0000               True
+           book                              found b_closed_2bp_0.5 2017-2025                                    Newey-West t of the mean     0.2210               True
+           book                              found b_closed_2bp_0.5 2017-2025                                                        days  2304.0000               True
+           book                             random b_closed_2bp_0.5 2017-2025                                                      Sharpe    -0.1695               True
+           book                             random b_closed_2bp_0.5 2017-2025                                           mean daily return    -0.0001               True
+           book                             random b_closed_2bp_0.5 2017-2025                                    Newey-West t of the mean    -0.6344               True
+           book                             random b_closed_2bp_0.5 2017-2025                                                        days  2304.0000               True
+           book                              found b_closed_2bp_0.5 2017-2025 percentile of the Sharpe among the 20 in-place random books   100.0000               True
+           book                              place b_closed_2bp_0.5 2017-2025              Sharpe of the 20 in-place random books, median    -0.1522               True
+           book                              place b_closed_2bp_0.5 2017-2025                 Sharpe of the 20 in-place random books, min    -0.3405               True
+           book                              place b_closed_2bp_0.5 2017-2025                 Sharpe of the 20 in-place random books, max    -0.0680               True
+     difference                     found - random b_closed_2bp_0.5 2017-2025                                mean daily return difference     0.0001               True
+     difference                     found - random b_closed_2bp_0.5 2017-2025                                               Newey-West se     0.0001               True
+     difference                     found - random b_closed_2bp_0.5 2017-2025                                                Newey-West t     0.9724               True
+     difference                     found - random b_closed_2bp_0.5 2017-2025                                                p, two-sided     0.3310               True
+     difference                     found - random b_closed_2bp_0.5 2017-2025                          daily correlation of the two books     0.7518               True
+           book                              found   b_closed_gross       all                                                      Sharpe     0.1538               True
+           book                              found   b_closed_gross       all                                           mean daily return     0.0001               True
+           book                              found   b_closed_gross       all                                    Newey-West t of the mean     0.7974               True
+           book                              found   b_closed_gross       all                                                        days  4913.0000               True
+           book                             random   b_closed_gross       all                                                      Sharpe     0.1866               True
+           book                             random   b_closed_gross       all                                           mean daily return     0.0001               True
+           book                             random   b_closed_gross       all                                    Newey-West t of the mean     1.1421               True
+           book                             random   b_closed_gross       all                                                        days  4913.0000               True
+           book                              found   b_closed_gross       all percentile of the Sharpe among the 20 in-place random books    30.0000               True
+           book                              place   b_closed_gross       all              Sharpe of the 20 in-place random books, median     0.1806               True
+           book                              place   b_closed_gross       all                 Sharpe of the 20 in-place random books, min     0.0984               True
+           book                              place   b_closed_gross       all                 Sharpe of the 20 in-place random books, max     0.2971               True
+     difference                     found - random   b_closed_gross       all                                mean daily return difference     0.0000               True
+     difference                     found - random   b_closed_gross       all                                               Newey-West se     0.0001               True
+     difference                     found - random   b_closed_gross       all                                                Newey-West t     0.0687               True
+     difference                     found - random   b_closed_gross       all                                                p, two-sided     0.9452               True
+     difference                     found - random   b_closed_gross       all                          daily correlation of the two books     0.7900               True
+           book                              found   b_closed_gross 2007-2016                                                      Sharpe     0.1288               True
+           book                              found   b_closed_gross 2007-2016                                           mean daily return     0.0001               True
+           book                              found   b_closed_gross 2007-2016                                    Newey-West t of the mean     0.4877               True
+           book                              found   b_closed_gross 2007-2016                                                        days  2609.0000               True
+           book                             random   b_closed_gross 2007-2016                                                      Sharpe     0.3492               True
+           book                             random   b_closed_gross 2007-2016                                           mean daily return     0.0002               True
+           book                             random   b_closed_gross 2007-2016                                    Newey-West t of the mean     1.7032               True
+           book                             random   b_closed_gross 2007-2016                                                        days  2609.0000               True
+           book                              found   b_closed_gross 2007-2016 percentile of the Sharpe among the 20 in-place random books     0.0000               True
+           book                              place   b_closed_gross 2007-2016              Sharpe of the 20 in-place random books, median     0.3311               True
+           book                              place   b_closed_gross 2007-2016                 Sharpe of the 20 in-place random books, min     0.2186               True
+           book                              place   b_closed_gross 2007-2016                 Sharpe of the 20 in-place random books, max     0.5052               True
+     difference                     found - random   b_closed_gross 2007-2016                                mean daily return difference    -0.0001               True
+     difference                     found - random   b_closed_gross 2007-2016                                               Newey-West se     0.0001               True
+     difference                     found - random   b_closed_gross 2007-2016                                                Newey-West t    -0.8023               True
+     difference                     found - random   b_closed_gross 2007-2016                                                p, two-sided     0.4224               True
+     difference                     found - random   b_closed_gross 2007-2016                          daily correlation of the two books     0.8137               True
+           book                              found   b_closed_gross 2017-2025                                                      Sharpe     0.1958               True
+           book                              found   b_closed_gross 2017-2025                                           mean daily return     0.0001               True
+           book                              found   b_closed_gross 2017-2025                                    Newey-West t of the mean     0.6914               True
+           book                              found   b_closed_gross 2017-2025                                                        days  2304.0000               True
+           book                             random   b_closed_gross 2017-2025                                                      Sharpe    -0.0298               True
+           book                             random   b_closed_gross 2017-2025                                           mean daily return    -0.0000               True
+           book                             random   b_closed_gross 2017-2025                                    Newey-West t of the mean    -0.1122               True
+           book                             random   b_closed_gross 2017-2025                                                        days  2304.0000               True
+           book                              found   b_closed_gross 2017-2025 percentile of the Sharpe among the 20 in-place random books   100.0000               True
+           book                              place   b_closed_gross 2017-2025              Sharpe of the 20 in-place random books, median    -0.0115               True
+           book                              place   b_closed_gross 2017-2025                 Sharpe of the 20 in-place random books, min    -0.2095               True
+           book                              place   b_closed_gross 2017-2025                 Sharpe of the 20 in-place random books, max     0.0801               True
+     difference                     found - random   b_closed_gross 2017-2025                                mean daily return difference     0.0001               True
+     difference                     found - random   b_closed_gross 2017-2025                                               Newey-West se     0.0001               True
+     difference                     found - random   b_closed_gross 2017-2025                                                Newey-West t     1.0477               True
+     difference                     found - random   b_closed_gross 2017-2025                                                p, two-sided     0.2949               True
+     difference                     found - random   b_closed_gross 2017-2025                          daily correlation of the two books     0.7516               True
+       recovery                              found       main costs       all         Sharpe of the found book: (X_c - X_b) / (X_a - X_b)     0.5319              False
+       recovery                              found       main costs       all                               Sharpe of the found book: X_a     0.6420              False
+       recovery                              found       main costs       all                               Sharpe of the found book: X_b     0.0605              False
+       recovery                              found       main costs       all                               Sharpe of the found book: X_c     0.3698              False
+       recovery                             random       main costs       all        Sharpe of the random book: (X_c - X_b) / (X_a - X_b)     0.5231              False
+       recovery                             random       main costs       all                              Sharpe of the random book: X_a     0.4429              False
+       recovery                             random       main costs       all                              Sharpe of the random book: X_b     0.0753              False
+       recovery                             random       main costs       all                              Sharpe of the random book: X_c     0.2676              False
+       recovery                         difference       main costs       all     mean daily return difference: (X_c - X_b) / (X_a - X_b)     0.5287              False
+       recovery                         difference       main costs       all                           mean daily return difference: X_a     0.0003              False
+       recovery                         difference       main costs       all                           mean daily return difference: X_b     0.0000              False
+       recovery                         difference       main costs       all                           mean daily return difference: X_c     0.0001              False
+       recovery                              found       main costs 2007-2016         Sharpe of the found book: (X_c - X_b) / (X_a - X_b)     0.5390              False
+       recovery                              found       main costs 2007-2016                               Sharpe of the found book: X_a     0.6985              False
+       recovery                              found       main costs 2007-2016                               Sharpe of the found book: X_b     0.0329              False
+       recovery                              found       main costs 2007-2016                               Sharpe of the found book: X_c     0.3916              False
+       recovery                             random       main costs 2007-2016        Sharpe of the random book: (X_c - X_b) / (X_a - X_b)     0.6038              False
+       recovery                             random       main costs 2007-2016                              Sharpe of the random book: X_a     0.6350              False
+       recovery                             random       main costs 2007-2016                              Sharpe of the random book: X_b     0.2300              False
+       recovery                             random       main costs 2007-2016                              Sharpe of the random book: X_c     0.4745              False
+       recovery                         difference       main costs 2007-2016     mean daily return difference: (X_c - X_b) / (X_a - X_b)     0.4120              False
+       recovery                         difference       main costs 2007-2016                           mean daily return difference: X_a     0.0003              False
+       recovery                         difference       main costs 2007-2016                           mean daily return difference: X_b    -0.0001              False
+       recovery                         difference       main costs 2007-2016                           mean daily return difference: X_c     0.0001              False
+       recovery                              found       main costs 2017-2025         Sharpe of the found book: (X_c - X_b) / (X_a - X_b)     0.5177              False
+       recovery                              found       main costs 2017-2025                               Sharpe of the found book: X_a     0.5903              False
+       recovery                              found       main costs 2017-2025                               Sharpe of the found book: X_b     0.1034              False
+       recovery                              found       main costs 2017-2025                               Sharpe of the found book: X_c     0.3555              False
+       recovery                             random       main costs 2017-2025        Sharpe of the random book: (X_c - X_b) / (X_a - X_b)     0.1388              False
+       recovery                             random       main costs 2017-2025                              Sharpe of the random book: X_a     0.1933              False
+       recovery                             random       main costs 2017-2025                              Sharpe of the random book: X_b    -0.1308              False
+       recovery                             random       main costs 2017-2025                              Sharpe of the random book: X_c    -0.0858              False
+       recovery                         difference       main costs 2017-2025     mean daily return difference: (X_c - X_b) / (X_a - X_b)     0.9654              False
+       recovery                         difference       main costs 2017-2025                           mean daily return difference: X_a     0.0003              False
+       recovery                         difference       main costs 2017-2025                           mean daily return difference: X_b     0.0001              False
+       recovery                         difference       main costs 2017-2025                           mean daily return difference: X_c     0.0002              False
+       recovery                              found            gross       all         Sharpe of the found book: (X_c - X_b) / (X_a - X_b)     0.5198              False
+       recovery                              found            gross       all                               Sharpe of the found book: X_a     0.7352              False
+       recovery                              found            gross       all                               Sharpe of the found book: X_b     0.1711              False
+       recovery                              found            gross       all                               Sharpe of the found book: X_c     0.4643              False
+       recovery                             random            gross       all        Sharpe of the random book: (X_c - X_b) / (X_a - X_b)     0.5362              False
+       recovery                             random            gross       all                              Sharpe of the random book: X_a     0.5594              False
+       recovery                             random            gross       all                              Sharpe of the random book: X_b     0.2021              False
+       recovery                             random            gross       all                              Sharpe of the random book: X_c     0.3937              False
+       recovery                         difference            gross       all     mean daily return difference: (X_c - X_b) / (X_a - X_b)     0.5178              False
+       recovery                         difference            gross       all                           mean daily return difference: X_a     0.0003              False
+       recovery                         difference            gross       all                           mean daily return difference: X_b     0.0000              False
+       recovery                         difference            gross       all                           mean daily return difference: X_c     0.0002              False
+       recovery                              found            gross 2007-2016         Sharpe of the found book: (X_c - X_b) / (X_a - X_b)     0.5313              False
+       recovery                              found            gross 2007-2016                               Sharpe of the found book: X_a     0.7770              False
+       recovery                              found            gross 2007-2016                               Sharpe of the found book: X_b     0.1310              False
+       recovery                              found            gross 2007-2016                               Sharpe of the found book: X_c     0.4742              False
+       recovery                             random            gross 2007-2016        Sharpe of the random book: (X_c - X_b) / (X_a - X_b)     0.5842              False
+       recovery                             random            gross 2007-2016                              Sharpe of the random book: X_a     0.7441              False
+       recovery                             random            gross 2007-2016                              Sharpe of the random book: X_b     0.3474              False
+       recovery                             random            gross 2007-2016                              Sharpe of the random book: X_c     0.5792              False
+       recovery                         difference            gross 2007-2016     mean daily return difference: (X_c - X_b) / (X_a - X_b)     0.4117              False
+       recovery                         difference            gross 2007-2016                           mean daily return difference: X_a     0.0003              False
+       recovery                         difference            gross 2007-2016                           mean daily return difference: X_b    -0.0001              False
+       recovery                         difference            gross 2007-2016                           mean daily return difference: X_c     0.0001              False
+       recovery                              found            gross 2017-2025         Sharpe of the found book: (X_c - X_b) / (X_a - X_b)     0.5012              False
+       recovery                              found            gross 2017-2025                               Sharpe of the found book: X_a     0.7187              False
+       recovery                              found            gross 2017-2025                               Sharpe of the found book: X_b     0.2355              False
+       recovery                              found            gross 2017-2025                               Sharpe of the found book: X_c     0.4777              False
+       recovery                             random            gross 2017-2025        Sharpe of the random book: (X_c - X_b) / (X_a - X_b)     0.2499              False
+       recovery                             random            gross 2017-2025                              Sharpe of the random book: X_a     0.3216              False
+       recovery                             random            gross 2017-2025                              Sharpe of the random book: X_b     0.0094              False
+       recovery                             random            gross 2017-2025                              Sharpe of the random book: X_c     0.0874              False
+       recovery                         difference            gross 2017-2025     mean daily return difference: (X_c - X_b) / (X_a - X_b)     0.9224              False
+       recovery                         difference            gross 2017-2025                           mean daily return difference: X_a     0.0003              False
+       recovery                         difference            gross 2017-2025                           mean daily return difference: X_b     0.0001              False
+       recovery                         difference            gross 2017-2025                           mean daily return difference: X_c     0.0002              False
+        baskets                              found                        all                                                     baskets  1112.0000              False
+        baskets                              found                        all             baskets with the life extended (day 145 closed)    53.0000              False
+        baskets                              found        c_2bp_0.5       all                              share with positive net profit     0.6385              False
+        baskets                              found        c_2bp_0.5       all                                      mean Sharpe per basket     0.3235              False
+        baskets                              found        c_2bp_0.5       all                                    median Sharpe per basket     0.4284              False
+        baskets                              found        c_2bp_0.5       all                                            share liquidated     0.0081              False
+        baskets                              found        c_2bp_0.5       all                                   leverage at entry, median     0.6233              False
+        baskets                              found        c_2bp_0.5       all                         turnover over the life / C0, median    46.1455              False
+        baskets                              found          c_gross       all                              share with positive net profit     0.6673              False
+        baskets                              found          c_gross       all                                      mean Sharpe per basket     0.4451              False
+        baskets                              found          c_gross       all                                    median Sharpe per basket     0.5480              False
+        baskets                              found          c_gross       all                                            share liquidated     0.0072              False
+        baskets                              found          c_gross       all                                   leverage at entry, median     0.6233              False
+        baskets                              found          c_gross       all                         turnover over the life / C0, median    46.1455              False
+        baskets                              found        c_5bp_0.5       all                              share with positive net profit     0.5908              False
+        baskets                              found        c_5bp_0.5       all                                      mean Sharpe per basket     0.1616              False
+        baskets                              found        c_5bp_0.5       all                                    median Sharpe per basket     0.2635              False
+        baskets                              found        c_5bp_0.5       all                                            share liquidated     0.0081              False
+        baskets                              found        c_5bp_0.5       all                                   leverage at entry, median     0.6233              False
+        baskets                              found        c_5bp_0.5       all                         turnover over the life / C0, median    46.1455              False
+        baskets                              found        c_2bp_2.5       all                              share with positive net profit     0.6214              False
+        baskets                              found        c_2bp_2.5       all                                      mean Sharpe per basket     0.2636              False
+        baskets                              found        c_2bp_2.5       all                                    median Sharpe per basket     0.3795              False
+        baskets                              found        c_2bp_2.5       all                                            share liquidated     0.0081              False
+        baskets                              found        c_2bp_2.5       all                                   leverage at entry, median     0.6233              False
+        baskets                              found        c_2bp_2.5       all                         turnover over the life / C0, median    46.1455              False
+        baskets                              found        a_2bp_0.5       all                              share with positive net profit     0.6556              False
+        baskets                              found        a_2bp_0.5       all                                      mean Sharpe per basket     0.4562              False
+        baskets                              found        a_2bp_0.5       all                                    median Sharpe per basket     0.5382              False
+        baskets                              found        a_2bp_0.5       all                                            share liquidated     0.0054              False
+        baskets                              found        a_2bp_0.5       all                                   leverage at entry, median     0.6254              False
+        baskets                              found        a_2bp_0.5       all                         turnover over the life / C0, median    46.5944              False
+        baskets                              found          a_gross       all                              share with positive net profit     0.6799              False
+        baskets                              found          a_gross       all                                      mean Sharpe per basket     0.5793              False
+        baskets                              found          a_gross       all                                    median Sharpe per basket     0.6604              False
+        baskets                              found          a_gross       all                                            share liquidated     0.0054              False
+        baskets                              found          a_gross       all                                   leverage at entry, median     0.6254              False
+        baskets                              found          a_gross       all                         turnover over the life / C0, median    46.5944              False
+        baskets                              found        b_2bp_0.5       all                              share with positive net profit     0.5665              False
+        baskets                              found        b_2bp_0.5       all                                      mean Sharpe per basket     0.1995              False
+        baskets                              found        b_2bp_0.5       all                                    median Sharpe per basket     0.2191              False
+        baskets                              found        b_2bp_0.5       all                                            share liquidated     0.0144              False
+        baskets                              found        b_2bp_0.5       all                                   leverage at entry, median     0.6288              False
+        baskets                              found        b_2bp_0.5       all                         turnover over the life / C0, median    46.3379              False
+        baskets                              found          b_gross       all                              share with positive net profit     0.6061              False
+        baskets                              found          b_gross       all                                      mean Sharpe per basket     0.3258              False
+        baskets                              found          b_gross       all                                    median Sharpe per basket     0.3500              False
+        baskets                              found          b_gross       all                                            share liquidated     0.0135              False
+        baskets                              found          b_gross       all                                   leverage at entry, median     0.6288              False
+        baskets                              found          b_gross       all                         turnover over the life / C0, median    46.3379              False
+        baskets                              found        c_yahoo16       all                              share with positive net profit     0.6412               True
+        baskets                              found        c_yahoo16       all                                      mean Sharpe per basket     0.3185               True
+        baskets                              found        c_yahoo16       all                                    median Sharpe per basket     0.4433               True
+        baskets                              found        c_yahoo16       all                                            share liquidated     0.0099               True
+        baskets                              found        c_yahoo16       all                                   leverage at entry, median     0.6234               True
+        baskets                              found        c_yahoo16       all                         turnover over the life / C0, median    46.1049               True
+        baskets                              found b_closed_2bp_0.5       all                              share with positive net profit     0.5656               True
+        baskets                              found b_closed_2bp_0.5       all                                      mean Sharpe per basket     0.1813               True
+        baskets                              found b_closed_2bp_0.5       all                                    median Sharpe per basket     0.1788               True
+        baskets                              found b_closed_2bp_0.5       all                                            share liquidated     0.0144               True
+        baskets                              found b_closed_2bp_0.5       all                                   leverage at entry, median     0.6274               True
+        baskets                              found b_closed_2bp_0.5       all                         turnover over the life / C0, median    46.0905               True
+        baskets                              found   b_closed_gross       all                              share with positive net profit     0.5989               True
+        baskets                              found   b_closed_gross       all                                      mean Sharpe per basket     0.3072               True
+        baskets                              found   b_closed_gross       all                                    median Sharpe per basket     0.3112               True
+        baskets                              found   b_closed_gross       all                                            share liquidated     0.0135               True
+        baskets                              found   b_closed_gross       all                                   leverage at entry, median     0.6274               True
+        baskets                              found   b_closed_gross       all                         turnover over the life / C0, median    46.0905               True
+        baskets                             random                        all                                                     baskets 22240.0000              False
+        baskets                             random                        all             baskets with the life extended (day 145 closed)  1060.0000              False
+        baskets                             random        c_2bp_0.5       all                              share with positive net profit     0.6098              False
+        baskets                             random        c_2bp_0.5       all                                      mean Sharpe per basket     0.2998              False
+        baskets                             random        c_2bp_0.5       all                                    median Sharpe per basket     0.3231              False
+        baskets                             random        c_2bp_0.5       all                                            share liquidated     0.0129              False
+        baskets                             random        c_2bp_0.5       all                                   leverage at entry, median     0.6080              False
+        baskets                             random        c_2bp_0.5       all                         turnover over the life / C0, median    42.0278              False
+        baskets                             random          c_gross       all                              share with positive net profit     0.6501              False
+        baskets                             random          c_gross       all                                      mean Sharpe per basket     0.4231              False
+        baskets                             random          c_gross       all                                    median Sharpe per basket     0.4447              False
+        baskets                             random          c_gross       all                                            share liquidated     0.0127              False
+        baskets                             random          c_gross       all                                   leverage at entry, median     0.6080              False
+        baskets                             random          c_gross       all                         turnover over the life / C0, median    42.0279              False
+        baskets                             random        c_5bp_0.5       all                              share with positive net profit     0.5592              False
+        baskets                             random        c_5bp_0.5       all                                      mean Sharpe per basket     0.1376              False
+        baskets                             random        c_5bp_0.5       all                                    median Sharpe per basket     0.1684              False
+        baskets                             random        c_5bp_0.5       all                                            share liquidated     0.0131              False
+        baskets                             random        c_5bp_0.5       all                                   leverage at entry, median     0.6080              False
+        baskets                             random        c_5bp_0.5       all                         turnover over the life / C0, median    42.0244              False
+        baskets                             random        c_2bp_2.5       all                              share with positive net profit     0.5911              False
+        baskets                             random        c_2bp_2.5       all                                      mean Sharpe per basket     0.2386              False
+        baskets                             random        c_2bp_2.5       all                                    median Sharpe per basket     0.2653              False
+        baskets                             random        c_2bp_2.5       all                                            share liquidated     0.0130              False
+        baskets                             random        c_2bp_2.5       all                                   leverage at entry, median     0.6080              False
+        baskets                             random        c_2bp_2.5       all                         turnover over the life / C0, median    42.0268              False
+        baskets                             random        a_2bp_0.5       all                              share with positive net profit     0.6384              False
+        baskets                             random        a_2bp_0.5       all                                      mean Sharpe per basket     0.3898              False
+        baskets                             random        a_2bp_0.5       all                                    median Sharpe per basket     0.4141              False
+        baskets                             random        a_2bp_0.5       all                                            share liquidated     0.0092              False
+        baskets                             random        a_2bp_0.5       all                                   leverage at entry, median     0.6095              False
+        baskets                             random        a_2bp_0.5       all                         turnover over the life / C0, median    42.3484              False
+        baskets                             random          a_gross       all                              share with positive net profit     0.6771              False
+        baskets                             random          a_gross       all                                      mean Sharpe per basket     0.5142              False
+        baskets                             random          a_gross       all                                    median Sharpe per basket     0.5343              False
+        baskets                             random          a_gross       all                                            share liquidated     0.0090              False
+        baskets                             random          a_gross       all                                   leverage at entry, median     0.6095              False
+        baskets                             random          a_gross       all                         turnover over the life / C0, median    42.3530              False
+        baskets                             random        b_2bp_0.5       all                              share with positive net profit     0.5871              False
+        baskets                             random        b_2bp_0.5       all                                      mean Sharpe per basket     0.2458              False
+        baskets                             random        b_2bp_0.5       all                                    median Sharpe per basket     0.2526              False
+        baskets                             random        b_2bp_0.5       all                                            share liquidated     0.0156              False
+        baskets                             random        b_2bp_0.5       all                                   leverage at entry, median     0.6091              False
+        baskets                             random        b_2bp_0.5       all                         turnover over the life / C0, median    42.2511              False
+        baskets                             random          b_gross       all                              share with positive net profit     0.6263              False
+        baskets                             random          b_gross       all                                      mean Sharpe per basket     0.3731              False
+        baskets                             random          b_gross       all                                    median Sharpe per basket     0.3755              False
+        baskets                             random          b_gross       all                                            share liquidated     0.0152              False
+        baskets                             random          b_gross       all                                   leverage at entry, median     0.6091              False
+        baskets                             random          b_gross       all                         turnover over the life / C0, median    42.2573              False
+        baskets                             random        c_yahoo16       all                              share with positive net profit     0.6132               True
+        baskets                             random        c_yahoo16       all                                      mean Sharpe per basket     0.3055               True
+        baskets                             random        c_yahoo16       all                                    median Sharpe per basket     0.3290               True
+        baskets                             random        c_yahoo16       all                                            share liquidated     0.0126               True
+        baskets                             random        c_yahoo16       all                                   leverage at entry, median     0.6078               True
+        baskets                             random        c_yahoo16       all                         turnover over the life / C0, median    42.0268               True
+        baskets                             random b_closed_2bp_0.5       all                              share with positive net profit     0.5823               True
+        baskets                             random b_closed_2bp_0.5       all                                      mean Sharpe per basket     0.2287               True
+        baskets                             random b_closed_2bp_0.5       all                                    median Sharpe per basket     0.2404               True
+        baskets                             random b_closed_2bp_0.5       all                                            share liquidated     0.0155               True
+        baskets                             random b_closed_2bp_0.5       all                                   leverage at entry, median     0.6073               True
+        baskets                             random b_closed_2bp_0.5       all                         turnover over the life / C0, median    41.9687               True
+        baskets                             random   b_closed_gross       all                              share with positive net profit     0.6202               True
+        baskets                             random   b_closed_gross       all                                      mean Sharpe per basket     0.3553               True
+        baskets                             random   b_closed_gross       all                                    median Sharpe per basket     0.3642               True
+        baskets                             random   b_closed_gross       all                                            share liquidated     0.0152               True
+        baskets                             random   b_closed_gross       all                                   leverage at entry, median     0.6073               True
+        baskets                             random   b_closed_gross       all                         turnover over the life / C0, median    41.9750               True
+       calendar                          book days                        all                                                   book days  4913.0000              False
+       calendar                          book days                        all                                     closed-market book days   175.0000              False
+exp42 reference CNN with costs (mean of the seeds) c (exp42 'open') 2017-2025                                          net Sharpe at 2 bp     0.3839              False
+exp42 reference          residual reversal 20 days c (exp42 'open') 2017-2025                                          net Sharpe at 2 bp     0.1793              False
+exp42 reference           residual reversal 5 days c (exp42 'open') 2017-2025                                          net Sharpe at 2 bp     0.2181              False
+                                                                                                                                              item     value  mean_diff        se        t  days holds     low      high
+                      main test: mean daily net return, found book minus random book, timing (c), 2 bp, 0.5% borrow, Newey-West 21 lags, two-sided    0.1407  0.0001474    0.0001    1.473  4913   NaN     NaN       NaN
+reading rule: p >= 0.05: at the open the choice of the assets is not distinguishable from chance, and the advantage seen in (a) cannot be executed       NaN        NaN       NaN      NaN   NaN   NaN     NaN       NaN
+                                                                                   prediction 1, found book: net Sharpe in (c) between (b) and (a)    0.3698        NaN       NaN      NaN   NaN  True 0.06049     0.642
+                                                                                  prediction 1, random book: net Sharpe in (c) between (b) and (a)    0.2676        NaN       NaN      NaN   NaN  True 0.07526    0.4429
+                                                                                                                         prediction 1 (both books)       NaN        NaN       NaN      NaN   NaN  True     NaN       NaN
+                                                                                 prediction 2: mean difference in (c) between 0 and the one in (a) 0.0001474        NaN       NaN      NaN   NaN  True       0 0.0002774
+                                                                                                                  prediction 3: main test p > 0.05    0.1407        NaN       NaN      NaN   NaN  True     NaN       NaN
+                                                                                           descriptive, not a test: c_yahoo16, found - random, all     0.121   0.000155 9.991e-05    1.551  4913   NaN     NaN       NaN
+                                                                                     descriptive, not a test: c_yahoo16, found - random, 2007-2016    0.4855  8.018e-05 0.0001149   0.6976  2609   NaN     NaN       NaN
+                                                                                     descriptive, not a test: c_yahoo16, found - random, 2017-2025    0.1546  0.0002396 0.0001683    1.424  2304   NaN     NaN       NaN
+                                                                                    descriptive, not a test: b_closed_2bp_0.5, found - random, all    0.9748 -2.866e-06 9.061e-05 -0.03162  4913   NaN     NaN       NaN
+                                                                              descriptive, not a test: b_closed_2bp_0.5, found - random, 2007-2016    0.3835 -0.0001127 0.0001293  -0.8716  2609   NaN     NaN       NaN
+                                                                              descriptive, not a test: b_closed_2bp_0.5, found - random, 2017-2025     0.331  0.0001215  0.000125   0.9724  2304   NaN     NaN       NaN
+                                                                                      descriptive, not a test: b_closed_gross, found - random, all    0.9452   6.22e-06 9.056e-05  0.06868  4913   NaN     NaN       NaN
+                                                                                descriptive, not a test: b_closed_gross, found - random, 2007-2016    0.4224 -0.0001037 0.0001293  -0.8023  2609   NaN     NaN       NaN
+                                                                                descriptive, not a test: b_closed_gross, found - random, 2017-2025    0.2949  0.0001307 0.0001248    1.048  2304   NaN     NaN       NaN
+md5 results/baskets_c.csv: dfaf03c4d1b4832b97b00d2753f2dd64 (1.10 MB)
+md5 results/book_daily.parquet: 33dcb2e986b2dc9f9065d942af52376f (11.59 MB)
+md5 results/check_exposure.csv: e0c805525512514c9efcc516a7edb028 (0.00 MB)
+md5 results/check_loop.csv: 746b50d86b64b60c2119a63eeebf835b (0.28 MB)
+md5 results/check_md5.csv: c776532d5f7f24d3d9f1b37682a8c281 (0.00 MB)
+md5 results/check_misc.csv: 858f07fad7ba2c14c38a9e3ba7d703bb (0.00 MB)
+md5 results/check_reproduction.csv: d073edf73dc9346effe7672672b3fd59 (0.00 MB)
+md5 results/data_check.csv: 5b60c6da2d840b041f5058a037f7dde9 (0.03 MB)
+md5 results/data_check_exchange_years.csv: c1a3a3817af2c375c83b0bb75e3d693c (0.00 MB)
+md5 results/data_check_mismatch.csv: 61210e85355d9d285e5bdc909c2ef1f2 (0.01 MB)
+md5 results/data_check_years.csv: c580989dd381a22c266529388eaae16f (0.00 MB)
+md5 results/random_baskets_c.parquet: 38cd121efc19f07b5635ad7a39753fd5 (9.95 MB)
+md5 results/summary.csv: d2bf6480dfcfd4c3214990ff098e5139 (0.07 MB)
+md5 results/tests.csv: 3579eee14d0b8b50e4994a201c6c2002 (0.00 MB)
+done in 0.5 min

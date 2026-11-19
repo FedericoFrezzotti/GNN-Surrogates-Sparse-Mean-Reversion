@@ -1,0 +1,17 @@
+item,value,mean_diff,se,t,days,holds,low,high
+"main test: mean daily net return, found book minus random book, timing (c), 2 bp, 0.5% borrow, Newey-West 21 lags, two-sided",0.14074352847173335,0.00014738545971489784,0.00010003998413374072,1.4732655246912298,4913.0,,,
+"reading rule: p >= 0.05: at the open the choice of the assets is not distinguishable from chance, and the advantage seen in (a) cannot be executed",,,,,,,,
+"prediction 1, found book: net Sharpe in (c) between (b) and (a)",0.3697943424387235,,,,,True,0.06048664650155531,0.642043725416173
+"prediction 1, random book: net Sharpe in (c) between (b) and (a)",0.2675620121540619,,,,,True,0.07526026281698216,0.4428670258311141
+prediction 1 (both books),,,,,,True,,
+prediction 2: mean difference in (c) between 0 and the one in (a),0.00014738545971489784,,,,,True,0.0,0.00027736938160857896
+prediction 3: main test p > 0.05,0.14074352847173335,,,,,True,,
+"descriptive, not a test: c_yahoo16, found - random, all",0.12097012947195396,0.00015495835062398773,9.990975338430116e-05,1.5509832161024668,4913.0,,,
+"descriptive, not a test: c_yahoo16, found - random, 2007-2016",0.48550629650586796,8.017961328750306e-05,0.00011494077963068788,0.6975732507220267,2609.0,,,
+"descriptive, not a test: c_yahoo16, found - random, 2017-2025",0.1545628120745234,0.00023963618296378298,0.0001682760249906137,1.424066101972338,2304.0,,,
+"descriptive, not a test: b_closed_2bp_0.5, found - random, all",0.9747730749438672,-2.865556734799277e-06,9.061294666824913e-05,-0.03162414246708711,4913.0,,,
+"descriptive, not a test: b_closed_2bp_0.5, found - random, 2007-2016",0.3835207317209819,-0.0001127031863166113,0.00012930986025678015,-0.8715745736079852,2609.0,,,
+"descriptive, not a test: b_closed_2bp_0.5, found - random, 2017-2025",0.3309766367808742,0.0001215122104435634,0.00012496706380970022,0.9723538886102191,2304.0,,,
+"descriptive, not a test: b_closed_gross, found - random, all",0.9452456126137687,6.219846226147509e-06,9.056017988335318e-05,0.06868191112428261,4913.0,,,
+"descriptive, not a test: b_closed_gross, found - random, 2007-2016",0.4224418632963529,-0.00010374599186205267,0.00012930774473130435,-0.8023184696139597,2609.0,,,
+"descriptive, not a test: b_closed_gross, found - random, 2017-2025",0.29489437125176604,0.0001307427939570999,0.00012479225717413456,1.047683541573112,2304.0,,,

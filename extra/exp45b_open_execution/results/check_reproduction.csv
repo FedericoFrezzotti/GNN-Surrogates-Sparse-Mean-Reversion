@@ -1,0 +1,34 @@
+check,value,ok
+same book days as exp45,4913 vs 4913,True
+c0_found: max |diff| / sd,1.05e-10,True
+c0_random: max |diff| / sd,2.03e-11,True
+n_found_active: max |diff| / sd,0.00e+00,True
+"88 book columns ((a), (b) x main, gross x 22 books): worst max |diff| / sd",4.45e-09,True
+"per basket, found, a_2bp_0.5_sharpe: max |diff|",1.22e-09,True
+"per basket, found, a_2bp_0.5_net_return: max |diff|",3.62e-10,True
+"per basket, found, a_2bp_0.5: liquidation flags that differ",0,True
+"per basket, found, a_gross_sharpe: max |diff|",1.23e-09,True
+"per basket, found, a_gross_net_return: max |diff|",3.67e-10,True
+"per basket, found, a_gross: liquidation flags that differ",0,True
+"per basket, found, b_2bp_0.5_sharpe: max |diff|",1.21e-09,True
+"per basket, found, b_2bp_0.5_net_return: max |diff|",3.56e-10,True
+"per basket, found, b_2bp_0.5: liquidation flags that differ",0,True
+"per basket, found, b_gross_sharpe: max |diff|",1.20e-09,True
+"per basket, found, b_gross_net_return: max |diff|",3.60e-10,True
+"per basket, found, b_gross: liquidation flags that differ",0,True
+"per basket, random, a_2bp_0.5_sharpe: max |diff|",2.41e-09,True
+"per basket, random, a_2bp_0.5_net_return: max |diff|",6.47e-10,True
+"per basket, random, a_2bp_0.5: liquidation flags that differ",0,True
+"per basket, random, a_gross_sharpe: max |diff|",2.42e-09,True
+"per basket, random, a_gross_net_return: max |diff|",6.44e-10,True
+"per basket, random, a_gross: liquidation flags that differ",0,True
+"per basket, random, b_2bp_0.5_sharpe: max |diff|",2.80e-09,True
+"per basket, random, b_2bp_0.5_net_return: max |diff|",6.97e-10,True
+"per basket, random, b_2bp_0.5: liquidation flags that differ",0,True
+"per basket, random, b_gross_sharpe: max |diff|",2.84e-09,True
+"per basket, random, b_gross_net_return: max |diff|",6.95e-10,True
+"per basket, random, b_gross: liquidation flags that differ",0,True
+"exp45 main test (b, 2 bp, 0.5%): mean, t, p","1.557329e-06, 0.017099, 0.986358 (exp45 1.557329e-06, 0.017099, 0.986358)",True
+"posthoc (a, 2 bp, 0.5%), all: t, p","2.395015, 0.016657 (posthoc 2.395015, 0.016657)",True
+"posthoc (a, 2 bp, 0.5%), 2007-2016: t, p","2.130318, 0.033239 (posthoc 2.130318, 0.033239)",True
+"posthoc (a, 2 bp, 0.5%), 2017-2025: t, p","1.333926, 0.182360 (posthoc 1.333926, 0.182360)",True
