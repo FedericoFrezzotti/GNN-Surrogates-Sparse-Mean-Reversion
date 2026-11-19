@@ -73,3 +73,23 @@ Nuovo, in `exp45_moving_band.py`:
   `place_1` … `place_20`; varianti `b_2bp_0.5` (principale), `b_gross`, `b_0bp_0.5`, `b_5bp_0.5`, `b_2bp_2.5` e le
   stesse in (a).
 - `summary.csv`, `tests.csv`, `inits.csv`, `check_*.csv`, `log.txt`.
+
+## Conti post hoc (non preregistrati)
+
+`posthoc.py`, scritto il 2026-11-19 dopo il run: due conti **descrittivi, post hoc, non preregistrati**, sui file già
+scritti. Non cerca panieri; `exp45_moving_band.py` e i risultati del run sono soltanto letti.
+
+```
+python -I -B extra/exp45_moving_band/posthoc.py
+```
+
+- `results/posthoc_diff.csv`: per ognuna delle 10 varianti e per i tre periodi (tutto, 2007–2016, 2017–2025), la
+  differenza di rendimento medio giornaliero fra libro trovato e libro casuale, con errore standard, t e p di
+  Newey–West a 21 ritardi (la `newey_west` del test principale, caricata da `exp45_moving_band.py`), e la correlazione
+  giornaliera fra i due libri. Da `results/book_daily.parquet` (md5 controllato); la riga principale riproduce
+  `tests.csv`.
+- `results/posthoc_vr_reference.csv`: VR(5), VR(10) e VR(20) di `src.features.variance_ratio`, chiamata come in
+  `evaluate` (125 valori), su 100.000 passeggiate aleatorie: gaussiane in livelli aritmetici e geometriche
+  (volatilità giornaliera 1,5%, da 100, deriva nulla del log-prezzo), con le stesse innovazioni. Seme:
+  `SeedSequence(45).spawn(1)[0]`, il primo figlio di `default_rng(45)`, mai usato nel run. Su 1.000 cammini la
+  funzione è confrontata con la formula scritta per esteso.
