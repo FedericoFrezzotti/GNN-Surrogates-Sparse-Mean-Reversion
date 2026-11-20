@@ -1,0 +1,8 @@
+item,value
+phase_sim_train_hours,2.3596841770370354
+phase_real_val_hours,2.3745749467286004
+phase_real_test_hours,3.297403560272732
+step2_hours,2.570524553481494
+step3_hours,6.241520544668004
+total_hours,8.812045098149499
+A_s_per_trainday_epoch_parallel,0.0005403908355809862

@@ -1,0 +1,5 @@
+part,arm,opened,diff,se,p,p_holm,success,outcome
+main,A,True,0.06226490913057923,0.5118233608557838,0.9031737415873563,1.0,False,
+main,B,False,,,,,False,does not pass the simulated gate
+descriptive_a,A,True,0.13018897142889826,0.5077445634752652,0.7976370225141558,,,
+descriptive_c,A,True,0.042924055121871266,0.5054111041827504,0.9323178435563267,,,

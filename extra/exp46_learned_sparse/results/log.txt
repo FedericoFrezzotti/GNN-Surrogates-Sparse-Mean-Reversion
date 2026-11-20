@@ -1,0 +1,457 @@
+====================================================================================================
+exp46 --check  2026-11-19T15:20:42  (Frezzo)
+HEAD 7bef5d8fb1139886e199e52f0169f081e97994ed; tag consegna-17-11: exists, b0c1c051607c853e9b70dbb48fd61c7bf5bd5a36
+python 3.12.9, numpy 2.0.1, pandas 2.2.3, scipy 1.15.3, torch 2.5.1+cpu; torch threads per process 5, workers 3; cores 22; BLAS threads default
+md5 data/prices.pkl: 2fb87fd16ef464d635b294966ded15e4
+md5 data/treasury_yields.csv: 21ef1476dbc8201c49c1e52902e7248a
+md5 extra/exp42_open_execution/data/yahoo_ohlc_2026-11-15.parquet: 6c8fe42cad550ba3f37ab147eb415fa7
+md5 extra/exp42_open_execution/results/data_check.csv: eb589f489878f1b50c577797ef01dc07
+md5 results/exp34_daily.parquet: 0ffd1948f079aab88cf511b32daa58da
+md5 results/exp34_bands.csv: 3a2166d6c6b509d9f72f165f6eaaa4df
+md5 config.py: 7890ed88b04c3148ef232611adce1989
+md5 experiments/exp32_residual_ltr.py: 0cc87dd8d5138e84a9b606d6f20e0f73
+md5 experiments/exp33_gpz_replication.py: ee58c4bb9d879a7d548ffcf739d65f60
+md5 experiments/exp33b_addendum.py: ffba1c8cbeb11702f27320f85de99074
+md5 experiments/exp34_cost_aware.py: d47e0a16401aa93f1cdc45a378599170
+md5 extra/exp42_open_execution/exp42_open_execution.py: 95c60d17c70dd8f045e044a951366767
+md5 src/data_io.py: b70de7fd083cb75936ba6d75da202a5a
+md5 src/features.py: 9a2bb77d172b304995e5bbbe2acedec0
+md5 src/diagnostics.py: 2fa78b5dc7a7d93c87ec31df91a8d005
+md5 data/bloomberg_prices.xlsx: 97328b338753db26b8769455babba368
+panel: 345 stocks, 5256 days 2005-01-03 .. 2025-11-20; holidays dropped by trading_panel 193; days left with every return zero 0
+  residuals: 1000 days (51 s)
+  residuals: 2000 days (94 s)
+  residuals: 3000 days (135 s)
+  residuals: 4000 days (180 s)
+  residuals: 5000 days (224 s)
+residuals (real panel): 3.7 min
+reproduction of exp34's dense rev20 (band k = 1), 2017-2025, gross/turnover/short vs exp34_daily.parquet: exp34.series max gap 0.00e+00, lib46.book_series (no drift) 0.00e+00; net 2 bp Sharpe (a) +0.2884, (b) +0.0388
+  features: 1000 days (4 s)
+  features: 2000 days (9 s)
+  features: 3000 days (14 s)
+  features: 4000 days (18 s)
+  real: features 21 s
+  real: cached in <tmp>\exp46_cache (26 s)
+  look-ahead day 609 (2007-06-06): DIFFERENT; max gap 2.7e-14 (13 s)
+  look-ahead day 1068 (2009-04-01): DIFFERENT; max gap 2.9e-14 (12 s)
+  look-ahead day 1083 (2009-04-23): DIFFERENT; max gap 2.1e-14 (15 s)
+  look-ahead day 1818 (2012-03-22): DIFFERENT; max gap 2.6e-14 (15 s)
+  look-ahead day 2397 (2014-07-14): DIFFERENT; max gap 2.3e-14 (14 s)
+  look-ahead day 2770 (2016-01-05): DIFFERENT; max gap 2.8e-14 (15 s)
+  look-ahead day 2901 (2016-07-13): DIFFERENT; max gap 2.4e-14 (15 s)
+  look-ahead day 3195 (2017-09-12): DIFFERENT; max gap 2.7e-14 (13 s)
+  look-ahead day 3205 (2017-09-26): DIFFERENT; max gap 2.2e-14 (16 s)
+  look-ahead day 3508 (2018-12-10): DIFFERENT; max gap 3.5e-14 (15 s)
+  look-ahead day 3756 (2019-12-04): DIFFERENT; max gap 2.8e-14 (13 s)
+  look-ahead day 3883 (2020-06-08): DIFFERENT; max gap 2.1e-14 (14 s)
+  look-ahead day 4023 (2020-12-24): DIFFERENT; max gap 3.1e-14 (14 s)
+  look-ahead day 4306 (2022-02-09): DIFFERENT; max gap 3.3e-14 (15 s)
+  look-ahead day 4638 (2023-06-07): DIFFERENT; max gap 3.9e-14 (14 s)
+  look-ahead day 4697 (2023-08-31): DIFFERENT; max gap 3.8e-14 (17 s)
+  look-ahead day 4873 (2024-05-14): DIFFERENT; max gap 3.2e-14 (16 s)
+  look-ahead day 4954 (2024-09-10): DIFFERENT; max gap 4.8e-14 (14 s)
+  look-ahead day 5102 (2025-04-14): DIFFERENT; max gap 2.5e-14 (15 s)
+  look-ahead day 5142 (2025-06-11): DIFFERENT; max gap 3.4e-14 (15 s)
+look-ahead check: 20 days, all exact False, max gap 4.8e-14
+microstructure missing on 2.64% of the stock-days (9 stocks always); Treasury slope missing on 0.00% of the days
+data: yahoo_columns date bbg yahoo Open High Low Close Adj Close Volume; yahoo_rows 1766352; yahoo_tickers 336; yahoo_first_last 2005-01-03 2025-11-21; yahoo_md5_ok True; treasury_DGS2_coverage_2005_2025 2005-01-03 .. 2025-11-20, 5226 values; treasury_DGS10_coverage_2005_2025 2005-01-03 .. 2025-11-20, 5226 values; torch 2.5.1+cpu; torch_threads_per_process 5; workers 3
+book vs day-by-day loop (synthetic, 5 bands, timings a and b, 2 bp, 0.5% borrow, drift): all within 1e-10 and same positions: True; max gaps weights 4.2e-17, series 4.4e-16
+soft top-K vs exact top-K (max abs weight gap): T_0.1 9.6e-02, T_0.01 7.0e-02, T_0.001 6.1e-02, T_0.0001 2.7e-02, T_1e-06 5.6e-17 -> True
+Plackett-Luce + keep (6 stocks, K = 2, 6 feasible states): sums of probabilities 1.000000000000000 .. 1.000000000000000, max log-prob gap 1.8e-15; sampler, 100,000 draws per state: max |frequency - probability| 0.0020 -> True
+signature: shuffle identities max gap 2.9e-15; Chen vs explicit iterated sums 1.8e-15; vectorised vs single 0.0e+00; Chen vs left Riemann sums with 200 / 2000 sub-steps 2.3e-02 / 2.3e-03 -> True
+simulator: share_mean_reverting_min 0.2; share_mean_reverting_max 0.2; phi_true_median 0.954; phi_ar1_estimated_median 0.9353; phi_est_minus_true_median -0.01293; phi_est_minus_true_mean -0.01661; stretches 22; abs_std_increment_at_switch_max 4.22; abs_std_increment_at_switch_mean 0.8125; abs_std_increment_other_days_mean 0.7997; abs_std_increment_other_days_max 4.993
+  residuals: 1000 days (47 s)
+  residuals: 2000 days (96 s)
+  residuals: 3000 days (136 s)
+  residuals: 4000 days (177 s)
+  residuals: 5000 days (219 s)
+  features: 1000 days (4 s)
+  features: 2000 days (8 s)
+  features: 3000 days (13 s)
+  features: 4000 days (17 s)
+  sim: features 20 s
+  sim: cached in <tmp>\exp46_cache (23 s)
+simulator: residuals and features 4.0 min
+    A H=5 seed 197: epoch 20/100, T 0.563, loss -10.230
+    A H=5 seed 197: epoch 40/100, T 0.307, loss -17.232
+    A H=5 seed 197: epoch 60/100, T 0.168, loss -18.751
+    A H=5 seed 197: epoch 80/100, T 0.092, loss -13.457
+    A H=5 seed 197: epoch 100/100, T 0.050, loss -8.515
+arm A, one training: H = 5, 1507 simulated training days, 100 epochs, 1.0 min; loss first/last epoch +6.50 / -8.51; by 10 epochs -2.29 -8.38 -12.06 -15.30 -18.88 -19.61 -17.97 -15.16 -11.33 -8.82
+  PPO update 1: rollout 3.4 s, update 8.4 s; mean reward -0.0225; pg -0.003, value loss 1.844, entropy 34.05, |ratio-1| 0.048
+  PPO update 2: rollout 3.2 s, update 9.8 s; mean reward -0.0353; pg -0.003, value loss 2.016, entropy 33.86, |ratio-1| 0.050
+  PPO update 3: rollout 4.5 s, update 9.5 s; mean reward -0.0206; pg -0.005, value loss 2.153, entropy 33.92, |ratio-1| 0.060
+PPO in this process: 12000 env-days in 39 s = 310 env-days/s (rollouts 11 s, updates 28 s)
+PPO in 3 parallel workers: per worker 235 env-days/s (wall 42 s incl. start)
+PPO budget proposed: 1,920,000 env-days per seed (480 updates); arm B estimate 7.89 h
+total estimate: preparation 0.19 h + arm A 0.57 h + arm B 7.89 h + descriptives ~0.5 h = 9.15 h
+arm A: 0.410 ms per training day per epoch; fits (training days x fits): {'sim': 18168, 'val': 21144, 'test': 95151, 'ablations': 15108}; hours on 3 workers: sim 0.07, val 0.08, test 0.36, ablations 0.06
+step 0: all checks passed False; total 15.9 min
+paths: {'inputs': '<tmp>\\exp46_cache\\real_inputs.npy', 'common': '<tmp>\\exp46_cache\\real_common.npy', 'beta': '<tmp>\\exp46_cache\\real_beta.npy', 'sig': '<tmp>\\exp46_cache\\real_sig.npy', 'c20': '<tmp>\\exp46_cache\\real_c20.npy', 'X': '<tmp>\\exp46_cache\\real_X.npy', 'Rtot': '<tmp>\\exp46_cache\\real_Rtot.npy', 'eps': '<tmp>\\exp46_cache\\real_eps.npy', 'nbidx': '<tmp>\\exp46_cache\\real_nbidx.npy', 'own': '<tmp>\\exp46_cache\\real_own.npy', 'C1': '<tmp>\\exp46_cache\\real_C1.npy', 'C5': '<tmp>\\exp46_cache\\real_C5.npy', 'C10': '<tmp>\\exp46_cache\\real_C10.npy', 'C20': '<tmp>\\exp46_cache\\real_C20.npy'}
+====================================================================================================
+exp46 --lookahead  2026-11-19T15:39:20  (Frezzo)
+HEAD 7bef5d8fb1139886e199e52f0169f081e97994ed; tag consegna-17-11: exists, b0c1c051607c853e9b70dbb48fd61c7bf5bd5a36
+python 3.12.9, numpy 2.0.1, pandas 2.2.3, scipy 1.15.3, torch 2.5.1+cpu; torch threads per process 5, workers 3; cores 22; BLAS threads default
+  features: 1000 days (4 s)
+  features: 2000 days (8 s)
+  features: 3000 days (12 s)
+  features: 4000 days (16 s)
+  look-ahead day 609 (2007-06-06): exact; max gap 0.0e+00 (13 s)
+  look-ahead day 1068 (2009-04-01): exact; max gap 0.0e+00 (14 s)
+  look-ahead day 1083 (2009-04-23): exact; max gap 0.0e+00 (14 s)
+  look-ahead day 1818 (2012-03-22): exact; max gap 0.0e+00 (13 s)
+  look-ahead day 2397 (2014-07-14): exact; max gap 0.0e+00 (14 s)
+  look-ahead day 2770 (2016-01-05): exact; max gap 0.0e+00 (14 s)
+  look-ahead day 2901 (2016-07-13): exact; max gap 0.0e+00 (14 s)
+  look-ahead day 3195 (2017-09-12): exact; max gap 0.0e+00 (14 s)
+  look-ahead day 3205 (2017-09-26): exact; max gap 0.0e+00 (14 s)
+  look-ahead day 3508 (2018-12-10): exact; max gap 0.0e+00 (14 s)
+  look-ahead day 3756 (2019-12-04): exact; max gap 0.0e+00 (14 s)
+  look-ahead day 3883 (2020-06-08): exact; max gap 0.0e+00 (14 s)
+  look-ahead day 4023 (2020-12-24): exact; max gap 0.0e+00 (14 s)
+  look-ahead day 4306 (2022-02-09): exact; max gap 0.0e+00 (14 s)
+  look-ahead day 4638 (2023-06-07): exact; max gap 0.0e+00 (14 s)
+  look-ahead day 4697 (2023-08-31): exact; max gap 0.0e+00 (14 s)
+  look-ahead day 4873 (2024-05-14): exact; max gap 0.0e+00 (15 s)
+  look-ahead day 4954 (2024-09-10): exact; max gap 0.0e+00 (15 s)
+  look-ahead day 5102 (2025-04-14): exact; max gap 0.0e+00 (14 s)
+  look-ahead day 5142 (2025-06-11): exact; max gap 0.0e+00 (15 s)
+look-ahead check: 20 days, all exact True, max gap 0.0e+00
+look-ahead check again (after the fix of residuals_range): all exact True; 5.1 min
+estimates by phase (h): sim_train 2.36, real_val 2.37, real_test 3.30; by step: step2 2.57, step3 6.24; total 8.81
+check 5 again (synthetic book): the book-beta column now on the days that are not dollar-neutral (before: on the days outside 50-69, which also counted dollar-neutral days); first table kept as check_book_run1.csv
+book vs day-by-day loop (synthetic, 5 bands, timings a and b, 2 bp, 0.5% borrow, drift): all within 1e-10 and same positions: True; max gaps weights 4.2e-17, series 4.4e-16
+  book beta on the days not dollar-neutral, max over the 5 bands: 2.9e-16; dollar-neutral days by band band_0 35, band_5 30, band_10 34, band_25 36, band_50 33; all hold True
+====================================================================================================
+exp46 --sim  2026-11-19T18:52:14  (Frezzo)
+HEAD c60aeae9aa0bb19418a18646790449d8fb980b32; tag consegna-17-11: exists, b0c1c051607c853e9b70dbb48fd61c7bf5bd5a36
+python 3.12.9, numpy 2.0.1, pandas 2.2.3, scipy 1.15.3, torch 2.5.1+cpu; torch threads per process 5, workers 3; cores 22; BLAS threads default
+free RAM before the run: 2.71 GiB (2.91 GB) of 15.50 GiB (16.64 GB); stop if below 2 GiB
+fixed at step 0: PPO budget 1,920,000 env-days per seed, arm A 100 epochs (schedule of T), weights kept at epochs (25, 50, 75, 100); gate: t > 3, Ledoit-Wolf vs the sparse reversal diff > 0 and p < 0.01, median holding >= 5; stop if a phase runs past sim_train 4.72 h, real_val 4.75 h, real_test 6.59 h
+preregistration committed: c60aeae9aa0bb19418a18646790449d8fb980b32 2026-11-19T18:51:50+01:00; md5 fcbb1227fbe760e5b03869a5c7dbe3ae
+simulated market: 5256 days x 345 stocks, same draws as step 0: True
+  residuals: 1000 days (48 s)
+  residuals: 2000 days (89 s)
+  residuals: 3000 days (129 s)
+  residuals: 4000 days (170 s)
+  residuals: 5000 days (210 s)
+  features: 1000 days (4 s)
+  features: 2000 days (8 s)
+  features: 3000 days (11 s)
+  features: 4000 days (15 s)
+  sim: features 18 s
+  sim: cached in <tmp>\exp46_cache (24 s)
+residuals, features, signature: 4.7 min
+training: 12 arm-A fits (100 epochs, kept at (25, 50, 75, 100)), 3 PPO seeds x 1,920,000 env-days, on 3 workers
+  phase sim_train: 15 jobs, stop if it runs past 4.72 h (twice the estimate)
+  A sim full H=1 seed 3 cut 2015: 1511 days, 100 epochs, loss +7.72 -> -6.15, 1.7 min
+  phase sim_train: 1/15 jobs done, 2 min
+  A sim full H=1 seed 1 cut 2015: 1511 days, 100 epochs, loss +12.76 -> -5.10, 1.7 min
+  phase sim_train: 2/15 jobs done, 2 min
+  A sim full H=1 seed 2 cut 2015: 1511 days, 100 epochs, loss +8.27 -> -1.13, 1.7 min
+  phase sim_train: 3/15 jobs done, 2 min
+  A sim full H=5 seed 1 cut 2015: 1507 days, 100 epochs, loss +1.28 -> -25.63, 1.5 min
+  phase sim_train: 4/15 jobs done, 3 min
+  A sim full H=5 seed 3 cut 2015: 1507 days, 100 epochs, loss +0.20 -> -10.21, 1.5 min
+  phase sim_train: 5/15 jobs done, 3 min
+  A sim full H=5 seed 2 cut 2015: 1507 days, 100 epochs, loss +0.09 -> -7.61, 1.6 min
+  phase sim_train: 6/15 jobs done, 3 min
+  A sim full H=10 seed 1 cut 2015: 1502 days, 100 epochs, loss -0.01 -> -10.52, 1.6 min
+  phase sim_train: 7/15 jobs done, 5 min
+  A sim full H=10 seed 2 cut 2015: 1502 days, 100 epochs, loss -0.24 -> -42.40, 1.6 min
+  phase sim_train: 8/15 jobs done, 5 min
+  A sim full H=10 seed 3 cut 2015: 1502 days, 100 epochs, loss +1.45 -> -24.10, 1.6 min
+  phase sim_train: 9/15 jobs done, 5 min
+  A sim full H=20 seed 1 cut 2015: 1492 days, 100 epochs, loss +0.37 -> -27.29, 1.5 min
+  phase sim_train: 10/15 jobs done, 6 min
+  A sim full H=20 seed 2 cut 2015: 1492 days, 100 epochs, loss -4.65 -> -19.36, 1.5 min
+  phase sim_train: 11/15 jobs done, 6 min
+  A sim full H=20 seed 3 cut 2015: 1492 days, 100 epochs, loss -2.60 -> -20.32, 1.5 min
+  phase sim_train: 12/15 jobs done, 6 min
+  B sim seed 1: update 24/480, mean reward (x100) -0.0221, entropy 34.6, 6 min
+  B sim seed 2: update 24/480, mean reward (x100) -0.0180, entropy 33.9, 6 min
+  B sim seed 3: update 24/480, mean reward (x100) -0.0193, entropy 34.6, 6 min
+  B sim seed 2: update 48/480, mean reward (x100) -0.0166, entropy 32.8, 13 min
+  B sim seed 1: update 48/480, mean reward (x100) -0.0171, entropy 32.4, 13 min
+  B sim seed 3: update 48/480, mean reward (x100) -0.0187, entropy 31.9, 13 min
+  B sim seed 2: update 72/480, mean reward (x100) -0.0143, entropy 32.3, 19 min
+  B sim seed 1: update 72/480, mean reward (x100) -0.0150, entropy 32.6, 19 min
+  B sim seed 3: update 72/480, mean reward (x100) -0.0165, entropy 31.2, 19 min
+  B sim seed 2: update 96/480, mean reward (x100) -0.0139, entropy 31.4, 25 min
+  B sim seed 1: update 96/480, mean reward (x100) -0.0139, entropy 30.6, 25 min
+  B sim seed 3: update 96/480, mean reward (x100) -0.0139, entropy 31.4, 25 min
+  B sim seed 2: update 120/480, mean reward (x100) -0.0124, entropy 30.0, 32 min
+  B sim seed 1: update 120/480, mean reward (x100) -0.0091, entropy 30.5, 32 min
+  B sim seed 3: update 120/480, mean reward (x100) -0.0176, entropy 31.0, 33 min
+  B sim seed 2: update 144/480, mean reward (x100) -0.0105, entropy 27.9, 40 min
+  B sim seed 1: update 144/480, mean reward (x100) -0.0070, entropy 29.8, 40 min
+  B sim seed 3: update 144/480, mean reward (x100) -0.0153, entropy 31.1, 40 min
+  B sim seed 2: update 168/480, mean reward (x100) -0.0067, entropy 26.1, 47 min
+  B sim seed 1: update 168/480, mean reward (x100) -0.0087, entropy 30.1, 47 min
+  B sim seed 3: update 168/480, mean reward (x100) -0.0051, entropy 28.0, 48 min
+  B sim seed 2: update 192/480, mean reward (x100) -0.0030, entropy 19.9, 60 min
+  B sim seed 1: update 192/480, mean reward (x100) -0.0070, entropy 29.4, 60 min
+  B sim seed 3: update 192/480, mean reward (x100) -0.0023, entropy 26.4, 61 min
+  B sim seed 2: update 216/480, mean reward (x100) +0.0009, entropy 20.8, 73 min
+  B sim seed 1: update 216/480, mean reward (x100) -0.0041, entropy 27.7, 74 min
+  B sim seed 3: update 216/480, mean reward (x100) -0.0005, entropy 22.7, 74 min
+  B sim seed 2: update 240/480, mean reward (x100) +0.0035, entropy 21.2, 87 min
+  B sim seed 1: update 240/480, mean reward (x100) -0.0010, entropy 27.6, 87 min
+  B sim seed 3: update 240/480, mean reward (x100) +0.0047, entropy 20.3, 88 min
+  B sim seed 2: update 264/480, mean reward (x100) +0.0103, entropy 14.3, 97 min
+  B sim seed 1: update 264/480, mean reward (x100) -0.0010, entropy 28.8, 97 min
+  B sim seed 3: update 264/480, mean reward (x100) +0.0057, entropy 20.2, 97 min
+  B sim seed 2: update 288/480, mean reward (x100) +0.0176, entropy 14.8, 103 min
+  B sim seed 1: update 288/480, mean reward (x100) +0.0046, entropy 29.6, 103 min
+  B sim seed 3: update 288/480, mean reward (x100) +0.0153, entropy 19.5, 104 min
+  B sim seed 2: update 312/480, mean reward (x100) +0.0246, entropy 15.5, 109 min
+  B sim seed 1: update 312/480, mean reward (x100) +0.0065, entropy 26.6, 110 min
+  B sim seed 3: update 312/480, mean reward (x100) +0.0197, entropy 21.4, 110 min
+  B sim seed 2: update 336/480, mean reward (x100) +0.0259, entropy 17.7, 115 min
+  B sim seed 3: update 336/480, mean reward (x100) +0.0194, entropy 23.1, 116 min
+  B sim seed 1: update 336/480, mean reward (x100) +0.0106, entropy 27.1, 116 min
+  B sim seed 2: update 360/480, mean reward (x100) +0.0342, entropy 18.3, 122 min
+  B sim seed 3: update 360/480, mean reward (x100) +0.0196, entropy 21.1, 123 min
+  B sim seed 1: update 360/480, mean reward (x100) +0.0106, entropy 26.0, 123 min
+  B sim seed 2: update 384/480, mean reward (x100) +0.0334, entropy 19.0, 128 min
+  B sim seed 3: update 384/480, mean reward (x100) +0.0257, entropy 18.6, 129 min
+  B sim seed 1: update 384/480, mean reward (x100) +0.0156, entropy 27.3, 129 min
+  B sim seed 2: update 408/480, mean reward (x100) +0.0442, entropy 19.1, 134 min
+  B sim seed 3: update 408/480, mean reward (x100) +0.0331, entropy 18.6, 135 min
+  B sim seed 1: update 408/480, mean reward (x100) +0.0182, entropy 26.8, 135 min
+  B sim seed 2: update 432/480, mean reward (x100) +0.0492, entropy 17.4, 140 min
+  B sim seed 3: update 432/480, mean reward (x100) +0.0449, entropy 17.5, 141 min
+  B sim seed 1: update 432/480, mean reward (x100) +0.0251, entropy 25.6, 142 min
+  B sim seed 2: update 456/480, mean reward (x100) +0.0559, entropy 20.6, 147 min
+  B sim seed 3: update 456/480, mean reward (x100) +0.0493, entropy 19.5, 148 min
+  B sim seed 1: update 456/480, mean reward (x100) +0.0323, entropy 25.1, 148 min
+  B sim seed 2: update 480/480, mean reward (x100) +0.0540, entropy 21.6, 153 min
+  phase sim_train: 13/15 jobs done, 159 min
+  B sim seed 3: update 480/480, mean reward (x100) +0.0586, entropy 21.2, 154 min
+  phase sim_train: 14/15 jobs done, 160 min
+  B sim seed 1: update 480/480, mean reward (x100) +0.0413, entropy 25.0, 154 min
+  phase sim_train: 15/15 jobs done, 161 min
+training done: 161 min
+validation (net b, years 9-11): oracle +13.44 (oracle, band 0); rev20 +0.72 (rev20, band 5); A +2.66 ((5, 25), band 25); sig +2.11 (0.0001, band 50); B +2.27 (seed1_ck10, band -1)
+
+simulated test (years 12-20+), net (b) 2 bp + 0.5% borrow:
+  oracle     Sharpe +12.75, t +40.0, gross +13.17, turnover 0.588; holding median 2, mean 3.7 days
+  rev20      Sharpe +0.57, t +1.8, gross +0.82, turnover 0.383; holding median 4, mean 5.8 days
+  A          Sharpe +2.74, t +8.6, gross +2.91, turnover 0.206; holding median 9, mean 11.3 days
+  sig        Sharpe +0.32, t +1.0, gross +0.52, turnover 0.248; holding median 9, mean 9.2 days
+  B          Sharpe +1.04, t +3.3, gross +1.16, turnover 0.160; holding median 13, mean 15.0 days
+  random_LA  mean -0.16, median -0.15, 95th pct +0.31; arm percentile 100
+  random_LB  mean -0.16, median -0.15, 95th pct +0.35; arm percentile 100
+  weeks A          F = +0.64 [+0.54, +0.71], G5 +0.306%, G20 +0.842%
+  weeks B          F = +0.72 [+0.52, +0.89], G5 +0.143%, G20 +0.514%
+  weeks rev20      F = +1.81 [-3.11, +5.11], G5 -0.015%, G20 +0.019%
+  weeks oracle     F = +0.64 [+0.63, +0.66], G5 +1.736%, G20 +4.817%
+  weeks sig        F = +0.84 [+0.47, +1.47], G5 +0.040%, G20 +0.256%
+  weeks random_LA  F = -0.06 [-1.24, +0.26], G5 -0.044%, G20 -0.042%
+  weeks random_LB  F = +0.35 [+0.12, +0.49], G5 -0.051%, G20 -0.079%
+  gate A: t +8.6 (> 3 True), Sharpe +2.74 vs reversal +0.57: diff +2.17, LW p 2.8e-07 (True), median holding 9 (>= 5 True) -> PASSES; oracle +12.75, share 0.21 (descriptive)
+  gate B: t +3.3 (> 3 True), Sharpe +1.04 vs reversal +0.57: diff +0.47, LW p 0.24 (False), median holding 13 (>= 5 True) -> does not pass; oracle +12.75, share 0.08 (descriptive)
+step 2 done: 169 min
+====================================================================================================
+exp46 --run  2026-11-20T03:40:20  (Frezzo)
+HEAD c60aeae9aa0bb19418a18646790449d8fb980b32; tag consegna-17-11: exists, b0c1c051607c853e9b70dbb48fd61c7bf5bd5a36
+python 3.12.9, numpy 2.0.1, pandas 2.2.3, scipy 1.15.3, torch 2.5.1+cpu; torch threads per process 5, workers 3; cores 22; BLAS threads default
+free RAM before the run: 4.25 GiB (4.57 GB) of 15.50 GiB (16.64 GB); stop if below 2 GiB
+fixed at step 0: PPO budget 1,920,000 env-days per seed, arm A 100 epochs (schedule of T), weights kept at epochs (25, 50, 75, 100); gate: t > 3, Ledoit-Wolf vs the sparse reversal diff > 0 and p < 0.01, median holding >= 5; stop if a phase runs past sim_train 4.72 h, real_val 4.75 h, real_test 6.59 h
+preregistration committed: c60aeae9aa0bb19418a18646790449d8fb980b32 2026-11-19T18:51:50+01:00; md5 fcbb1227fbe760e5b03869a5c7dbe3ae
+arms on the real data (simulated gate): A True, B False
+  residuals: 1000 days (40 s)
+  residuals: 2000 days (79 s)
+  residuals: 3000 days (114 s)
+  residuals: 4000 days (150 s)
+  residuals: 5000 days (195 s)
+  features: 1000 days (4 s)
+  features: 2000 days (8 s)
+  features: 3000 days (13 s)
+  features: 4000 days (17 s)
+  real: features 20 s
+  real: cached in <tmp>\exp46_cache (24 s)
+residuals, features, signature: 4.5 min
+data check: Yahoo days not in the panel 1; window 2016-12-01 .. 2025-11-20, 2256 panel days
+  stocks with Yahoo data 336 / 345; accepted 335, not accepted 10 (limit 17); min share within 0.001 among accepted 0.9991
+    not accepted: AVB UN Equity (AVALONBAY COMMUN) -> AVB: share 0.000, Yahoo days 0
+    not accepted: BK UN Equity (BANK NY MELLON) -> BK: share 0.000, Yahoo days 0
+    not accepted: CTRA UN Equity (COTERRA ENERGY I) -> CTRA: share 0.000, Yahoo days 0
+    not accepted: EA UW Equity (ELECTRONIC ARTS) -> EA: share 0.000, Yahoo days 0
+    not accepted: EQR UN Equity (EQUITY RESIDENTI) -> EQR: share 0.000, Yahoo days 0
+    not accepted: HOLX UW Equity (HOLOGIC INC) -> HOLX: share 0.000, Yahoo days 0
+    not accepted: IPG UN Equity (INTERPUBLIC GRP) -> IPG: share 0.000, Yahoo days 0
+    not accepted: K UN Equity (KELLANOVA) -> K: share 0.000, Yahoo days 0
+    not accepted: MMC UN Equity (MARSH & MCLENNAN) -> MMC: share 0.000, Yahoo days 0
+    not accepted: TPL UN Equity (TEXAS PACIFIC LA) -> TPL: share 0.946, Yahoo days 2256
+  opens needed 2236 days x 335 accepted stocks = 749060 stock-days; missing, zero or non-positive 0 (0.000%, limit 0.5%), of which without a previous close 0; stock-days of (c) on the (b) return for lack of an open 0
+  by year (accepted stocks): 2016: median |overnight| 0.23%, open = previous close 3.74%, |overnight| > 20% 0.000%; 2017: median |overnight| 0.23%, open = previous close 4.46%, |overnight| > 20% 0.001%; 2018: median |overnight| 0.33%, open = previous close 2.55%, |overnight| > 20% 0.005%; 2019: median |overnight| 0.34%, open = previous close 2.39%, |overnight| > 20% 0.012%; 2020: median |overnight| 0.65%, open = previous close 1.51%, |overnight| > 20% 0.038%; 2021: median |overnight| 0.37%, open = previous close 2.37%, |overnight| > 20% 0.001%; 2022: median |overnight| 0.57%, open = previous close 1.54%, |overnight| > 20% 0.012%; 2023: median |overnight| 0.39%, open = previous close 2.19%, |overnight| > 20% 0.008%; 2024: median |overnight| 0.36%, open = previous close 2.89%, |overnight| > 20% 0.009%; 2025: median |overnight| 0.40%, open = previous close 2.54%, |overnight| > 20% 0.015%
+  stop rule: passed
+timing (c): exp42's check recomputed, 335 stocks accepted; stop rule passed and same stocks as exp42's data_check.csv (335): True
+validation decisions from 2014-01-02, (b) returns 2014-01-06 .. 2016-12-30; test 2017-01-03 .. 2025-11-20 (2235 days)
+  phase real_val: 12 jobs, stop if it runs past 4.75 h (twice the estimate)
+  A val full H=1 seed 1 cut 2264: 1760 days, 100 epochs, loss +5.05 -> -8.59, 2.0 min
+  phase real_val: 1/12 jobs done, 2 min
+  A val full H=1 seed 3 cut 2264: 1760 days, 100 epochs, loss +2.17 -> -5.88, 2.0 min
+  phase real_val: 2/12 jobs done, 2 min
+  A val full H=1 seed 2 cut 2264: 1760 days, 100 epochs, loss +4.29 -> -7.91, 2.0 min
+  phase real_val: 3/12 jobs done, 2 min
+  A val full H=5 seed 2 cut 2264: 1756 days, 100 epochs, loss -0.32 -> -27.66, 1.7 min
+  phase real_val: 4/12 jobs done, 4 min
+  A val full H=5 seed 1 cut 2264: 1756 days, 100 epochs, loss -0.90 -> -19.25, 1.8 min
+  phase real_val: 5/12 jobs done, 4 min
+  A val full H=5 seed 3 cut 2264: 1756 days, 100 epochs, loss +0.02 -> -21.71, 1.8 min
+  phase real_val: 6/12 jobs done, 4 min
+  A val full H=10 seed 1 cut 2264: 1751 days, 100 epochs, loss -1.89 -> -31.77, 1.7 min
+  phase real_val: 7/12 jobs done, 5 min
+  A val full H=10 seed 2 cut 2264: 1751 days, 100 epochs, loss -2.08 -> -26.98, 1.7 min
+  phase real_val: 8/12 jobs done, 6 min
+  A val full H=10 seed 3 cut 2264: 1751 days, 100 epochs, loss +0.45 -> -31.34, 1.7 min
+  phase real_val: 9/12 jobs done, 6 min
+  A val full H=20 seed 1 cut 2264: 1741 days, 100 epochs, loss -3.64 -> -26.80, 1.7 min
+  phase real_val: 10/12 jobs done, 7 min
+  A val full H=20 seed 2 cut 2264: 1741 days, 100 epochs, loss -2.36 -> -30.63, 1.7 min
+  A val full H=20 seed 3 cut 2264: 1741 days, 100 epochs, loss -0.41 -> -35.60, 1.7 min
+  phase real_val: 11/12 jobs done, 7 min
+  phase real_val: 12/12 jobs done, 7 min
+phase 1 (validation fits): 7 min
+validation (net b, 2014-2016): reversal +0.019 (band 50); A +1.165 ((20, 25), band 25); sig +0.838 ((20, 0.01), band 50); opens the test: {'A': True, 'B': False}
+  phase real_test: 33 jobs, stop if it runs past 6.59 h (twice the estimate)
+  A test2017 full H=20 seed 2 cut 3020: 2497 days, 25 epochs, loss +0.84 -> -24.92, 0.6 min
+  phase real_test: 1/33 jobs done, 1 min
+  A test2017 full H=20 seed 3 cut 3020: 2497 days, 25 epochs, loss -2.40 -> -27.04, 0.6 min
+  phase real_test: 2/33 jobs done, 1 min
+  A test2017 full H=20 seed 1 cut 3020: 2497 days, 25 epochs, loss -1.76 -> -23.95, 0.6 min
+  phase real_test: 3/33 jobs done, 1 min
+  A test2018 full H=20 seed 1 cut 3271: 2748 days, 25 epochs, loss +1.78 -> -23.58, 0.7 min
+  phase real_test: 4/33 jobs done, 1 min
+  A test2018 full H=20 seed 2 cut 3271: 2748 days, 25 epochs, loss -2.54 -> -26.68, 0.7 min
+  phase real_test: 5/33 jobs done, 1 min
+  A test2018 full H=20 seed 3 cut 3271: 2748 days, 25 epochs, loss -2.59 -> -24.73, 0.7 min
+  phase real_test: 6/33 jobs done, 1 min
+  A test2019 full H=20 seed 1 cut 3522: 2999 days, 25 epochs, loss -3.88 -> -27.67, 0.7 min
+  phase real_test: 7/33 jobs done, 2 min
+  A test2019 full H=20 seed 2 cut 3522: 2999 days, 25 epochs, loss +0.04 -> -23.74, 0.7 min
+  phase real_test: 8/33 jobs done, 2 min
+  A test2019 full H=20 seed 3 cut 3522: 2999 days, 25 epochs, loss +1.40 -> -26.92, 0.7 min
+  phase real_test: 9/33 jobs done, 2 min
+  A test2020 full H=20 seed 1 cut 3774: 3251 days, 25 epochs, loss +1.17 -> -26.40, 0.8 min
+  phase real_test: 10/33 jobs done, 3 min
+  A test2020 full H=20 seed 2 cut 3774: 3251 days, 25 epochs, loss -2.04 -> -25.47, 0.8 min
+  phase real_test: 11/33 jobs done, 3 min
+  A test2020 full H=20 seed 3 cut 3774: 3251 days, 25 epochs, loss -1.10 -> -27.64, 0.8 min
+  phase real_test: 12/33 jobs done, 3 min
+  A test2021 full H=20 seed 1 cut 4027: 3504 days, 25 epochs, loss -1.67 -> -27.35, 0.8 min
+  phase real_test: 13/33 jobs done, 4 min
+  A test2021 full H=20 seed 2 cut 4027: 3504 days, 25 epochs, loss -1.95 -> -27.47, 0.8 min
+  phase real_test: 14/33 jobs done, 4 min
+  A test2021 full H=20 seed 3 cut 4027: 3504 days, 25 epochs, loss -1.31 -> -28.07, 0.8 min
+  phase real_test: 15/33 jobs done, 4 min
+  A test2022 full H=20 seed 1 cut 4279: 3756 days, 25 epochs, loss -1.49 -> -25.74, 0.9 min
+  phase real_test: 16/33 jobs done, 5 min
+  A test2022 full H=20 seed 2 cut 4279: 3756 days, 25 epochs, loss -2.01 -> -25.16, 0.9 min
+  phase real_test: 17/33 jobs done, 5 min
+  A test2022 full H=20 seed 3 cut 4279: 3756 days, 25 epochs, loss -1.91 -> -25.33, 0.9 min
+  phase real_test: 18/33 jobs done, 5 min
+  A test2023 full H=20 seed 1 cut 4530: 4007 days, 25 epochs, loss -0.51 -> -22.82, 1.0 min
+  phase real_test: 19/33 jobs done, 6 min
+  A test2023 full H=20 seed 2 cut 4530: 4007 days, 25 epochs, loss -1.88 -> -23.87, 1.0 min
+  phase real_test: 20/33 jobs done, 6 min
+  A test2023 full H=20 seed 3 cut 4530: 4007 days, 25 epochs, loss -2.44 -> -24.59, 1.0 min
+  phase real_test: 21/33 jobs done, 6 min
+  A test2024 full H=20 seed 1 cut 4780: 4257 days, 25 epochs, loss -1.67 -> -21.29, 1.0 min
+  phase real_test: 22/33 jobs done, 7 min
+  A test2024 full H=20 seed 2 cut 4780: 4257 days, 25 epochs, loss -1.92 -> -21.87, 1.0 min
+  phase real_test: 23/33 jobs done, 7 min
+  A test2024 full H=20 seed 3 cut 4780: 4257 days, 25 epochs, loss -1.91 -> -20.57, 1.0 min
+  phase real_test: 24/33 jobs done, 7 min
+  A test2025 full H=20 seed 1 cut 5032: 4509 days, 25 epochs, loss +0.26 -> -22.12, 1.1 min
+  phase real_test: 25/33 jobs done, 8 min
+  A test2025 full H=20 seed 2 cut 5032: 4509 days, 25 epochs, loss -1.32 -> -19.68, 1.1 min
+  phase real_test: 26/33 jobs done, 8 min
+  A test2025 full H=20 seed 3 cut 5032: 4509 days, 25 epochs, loss -2.36 -> -22.24, 1.1 min
+  phase real_test: 27/33 jobs done, 8 min
+  A abl nograph H=20 seed 1 cut 3020: 2497 days, 25 epochs, loss +0.04 -> -17.50, 0.5 min
+  phase real_test: 28/33 jobs done, 8 min
+  A abl nograph H=20 seed 2 cut 3020: 2497 days, 25 epochs, loss -2.79 -> -17.34, 0.5 min
+  phase real_test: 29/33 jobs done, 8 min
+  A abl nograph H=20 seed 3 cut 3020: 2497 days, 25 epochs, loss -0.99 -> -16.57, 0.5 min
+  phase real_test: 30/33 jobs done, 8 min
+  A abl nomicro H=20 seed 2 cut 3020: 2497 days, 25 epochs, loss -2.13 -> -22.68, 0.6 min
+  phase real_test: 31/33 jobs done, 9 min
+  A abl nomicro H=20 seed 1 cut 3020: 2497 days, 25 epochs, loss -3.06 -> -21.88, 0.6 min
+  phase real_test: 32/33 jobs done, 9 min
+  A abl nomicro H=20 seed 3 cut 3020: 2497 days, 25 epochs, loss -0.28 -> -23.23, 0.6 min
+  phase real_test: 33/33 jobs done, 9 min
+phase 2 (yearly retraining): 9 min
+
+test 2017-2025, net 2 bp + 0.5% borrow:
+  rev20        (a) net +0.04, gross +0.12, turnover 0.165
+  rev20        (b) net +0.04, gross +0.12, turnover 0.165
+  rev20        (c) net -0.02, gross +0.06, turnover 0.165
+  A            (a) net +0.17, gross +0.33, turnover 0.222
+  A            (b) net +0.11, gross +0.27, turnover 0.223
+  A            (c) net +0.03, gross +0.18, turnover 0.223
+  sig          (a) net +0.04, gross +0.15, turnover 0.185
+  sig          (b) net -0.08, gross +0.03, turnover 0.185
+  sig          (c) net -0.11, gross -0.01, turnover 0.185
+  random_LA    (b) mean -0.15, median -0.14, 95th +0.35; arm percentile 83
+  A_K3         (a) net +0.20, gross +0.32, turnover 0.215
+  A_K3         (b) net +0.14, gross +0.26, turnover 0.215
+  A_K3         (c) net +0.11, gross +0.24, turnover 0.215
+  A_K10        (a) net +0.05, gross +0.27, turnover 0.236
+  A_K10        (b) net +0.06, gross +0.28, turnover 0.236
+  A_K10        (c) net -0.06, gross +0.15, turnover 0.236
+  A_K15        (a) net +0.17, gross +0.45, turnover 0.243
+  A_K15        (b) net +0.12, gross +0.40, turnover 0.243
+  A_K15        (c) net +0.15, gross +0.42, turnover 0.243
+  A_K20        (a) net -0.00, gross +0.31, turnover 0.245
+  A_K20        (b) net -0.08, gross +0.23, turnover 0.246
+  A_K20        (c) net -0.10, gross +0.21, turnover 0.246
+  A_nograph    (a) net +0.05, gross +0.18, turnover 0.218
+  A_nograph    (b) net +0.00, gross +0.13, turnover 0.218
+  A_nograph    (c) net +0.07, gross +0.19, turnover 0.218
+  A_nomicro    (a) net -0.17, gross -0.04, turnover 0.207
+  A_nomicro    (b) net -0.24, gross -0.11, turnover 0.207
+  A_nomicro    (c) net -0.28, gross -0.14, turnover 0.207
+  main A: diff +0.062, p 0.9032, p Holm 1.0000
+  main B: not opened (does not pass the simulated gate)
+  descriptive_a A: diff +0.130, p 0.7976, p Holm nan
+  descriptive_c A: diff +0.043, p 0.9323, p Holm nan
+  weeks A          F = +0.95 [-1.17, +3.62]
+  weeks rev20      F = +0.67 [-2.72, +4.39]
+  weeks sig        F = +0.81 [-0.65, +2.55]
+  weeks random_LA  F = +0.24 [-0.18, +0.44]
+step 3 done: 22 min
+md5 check after step 3 (by hand, 2026-11-20T04:03:50): inputs logged at step 0
+  data/prices.pkl: same
+  data/treasury_yields.csv: same
+  extra/exp42_open_execution/data/yahoo_ohlc_2026-11-15.parquet: same
+  extra/exp42_open_execution/results/data_check.csv: same
+  results/exp34_daily.parquet: same
+  results/exp34_bands.csv: same
+  config.py: same
+  experiments/exp32_residual_ltr.py: same
+  experiments/exp33_gpz_replication.py: same
+  experiments/exp33b_addendum.py: same
+  experiments/exp34_cost_aware.py: same
+  extra/exp42_open_execution/exp42_open_execution.py: same
+  src/data_io.py: same
+  src/features.py: same
+  src/diagnostics.py: same
+  data/bloomberg_prices.xlsx: same
+  all inputs unchanged: True
+md5 of the step 3 result files:
+  validation.csv: 73b6c4f15d238e73ed372c3fb6c4870c
+  summary.csv: 3a7b9d302d09a0e6571aa3a37661f8b3
+  tests.csv: 0315cd365261cbe5f6ca61e89eed4e1b
+  weeks.csv: e9d13348439af856e19dedc96727b578
+  decay.csv: d5a1f14142ca01ba8c311eb6af799e9e
+  regimes.csv: 4ab69f679b24b663f1ec78715543d94c
+  years.csv: abaa3e4c54705a6ec9e7aba491b0b260
+  fits_A.csv: ca2c1ea74dedd19f6d520f210a14db7a
+  A_loss.csv: 7965fffa69dae44e8bf0c94ddd37c27a
+  ppo_train.csv: 81051bcc2cf1bedf378224b0a93e2877
+  positions_A.csv: 203424b127428ec4fe91de74c12786f4
+  daily.parquet: 42551961a7c86c56dcaf6402343e6759
+  holdings.parquet: 97a0e9750b08ead19e81aadbf223f3cf
