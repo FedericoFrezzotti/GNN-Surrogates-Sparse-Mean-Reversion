@@ -1,0 +1,234 @@
+
+==== exp48 --check, 2026-11-20T06:32:26
+HEAD 2118ec2ebe9ae41383ebdbd819620fc54e7e5609; tag consegna-17-11 exists -> b0c1c051607c853e9b70dbb48fd61c7bf5bd5a36
+python 3.12.9, numpy 2.0.1, pandas 2.2.3, torch 2.5.1+cpu
+RAM available 2.33 GiB of 15.5
+  md5 2fb87fd16ef464d635b294966ded15e4  data/prices.pkl
+  md5 21ef1476dbc8201c49c1e52902e7248a  data/treasury_yields.csv
+  md5 97328b338753db26b8769455babba368  data/bloomberg_prices.xlsx
+  md5 0e19ca84861d14f91161240bafeb6062  results/exp34_weights.npz
+  md5 0ffd1948f079aab88cf511b32daa58da  results/exp34_daily.parquet
+  md5 3a2166d6c6b509d9f72f165f6eaaa4df  results/exp34_bands.csv
+  md5 4702340e81808ac40852ab8a94b55cc0  results/exp34_rules.csv
+  md5 abc3b491396d6dd05e93bc28bffa7925  results/exp34_summary.csv
+  md5 98f6220b742610120d811b75fe63d909  results/exp34_years.csv
+  md5 6c8fe42cad550ba3f37ab147eb415fa7  extra/exp42_open_execution/data/yahoo_ohlc_2026-11-15.parquet
+  md5 eb589f489878f1b50c577797ef01dc07  extra/exp42_open_execution/results/data_check.csv
+  md5 ac4f63891a36641f8580b76924a40545  extra/exp42_open_execution/results/daily.parquet
+  md5 bb5c27c7cb243e532cef34303747483c  extra/exp42_open_execution/results/summary.csv
+  md5 a09ae1e2d3132eef7000d61f4982f0dd  extra/exp42_open_execution/results/tests.csv
+  md5 1507f3a7a83b4d7678bc4e69f95327ef  results/check_2026-11-12_dividends.csv
+  md5 0c4356c333d633ca35d1f04f0072ba5b  results/check_2026-11-12_dividends_yahoo.csv
+  md5 0cc87dd8d5138e84a9b606d6f20e0f73  experiments/exp32_residual_ltr.py
+  md5 ee58c4bb9d879a7d548ffcf739d65f60  experiments/exp33_gpz_replication.py
+  md5 ffba1c8cbeb11702f27320f85de99074  experiments/exp33b_addendum.py
+  md5 d47e0a16401aa93f1cdc45a378599170  experiments/exp34_cost_aware.py
+  md5 95c60d17c70dd8f045e044a951366767  extra/exp42_open_execution/exp42_open_execution.py
+  md5 fbe2e8d433f80a577da09c5f4de39169  experiments/check_2026_11_12_dividends.py
+  md5 7890ed88b04c3148ef232611adce1989  config.py
+  Yahoo parquet md5 as in the prompt: True
+step 0.1: exp34_weights.npz keys {'days': (2237,), 'dates': (2237,), 'hat_days': (3973,), 'cnncost_lambda': (), 'cnncost_seed1': (2237, 345), 'cnn_seed1': (2237, 345), 'cnncost_seed2': (2237, 345), 'cnn_seed2': (2237, 345), 'cnncost_seed3': (2237, 345), 'cnn_seed3': (2237, 345), 'cnncost_hat_seed1': (3973, 345), 'cnncost_hat_seed2': (3973, 345), 'cnncost_hat_seed3': (3973, 345)}
+  exp34_daily.parquet (40230, 7), columns ['date', 'config', 'timing', 'seed', 'gross', 'turnover', 'short'], configs ['cnn', 'cnncost', 'ou', 'rev20', 'rev5'], timings ['delay', 'paper']
+  parameter files in the repo (*.pt, *.pth, *.ckpt, *.safetensors, *state_dict*): none; in exp33/exp34 code: {'exp33_gpz_replication.py': [], 'exp34_cost_aware.py': []}
+  cache folders in results/: ['exp24_cache', 'exp27_cache', 'exp38_cache', 'exp38_repro', 'exp38b_cache', 'exp38b_repro', 'exp38b_trial', 'exp38c_cache', 'exp38c_repro', 'exp38c_trial', 'exp38d_cache', 'exp38d_repro', 'exp38d_trial', 'exp39_cache', 'exp39_repro', 'exp39_smoke', 'exp40_cache', 'exp40_repro', 'exp40_smoke', 'exp41_cache', 'exp41_repro', 'exp41_smoke'] (none belongs to exp33 or exp34)
+  level C: NOT possible: exp34 saved the traded weights, not the networks
+345 stocks, 5256 days 2005-01-03 .. 2025-11-20 (193 holidays dropped); choices on 2010-02-09 .. 2016-12-30; test 2017-01-03 .. 2025-11-20 (2235 days)
+  residuals: 1000 days (50 s)
+  residuals: 2000 days (93 s)
+  residuals: 3000 days (146 s)
+  residuals: 4000 days (189 s)
+  residuals: 5000 days (231 s)
+residuals and inputs: 3.9 min
+rebuild done: 3.9 min; k and lambda chosen on 2010-2016: {'rev20': 1, 'rev5': 10, 'ou': 20, 'cnncost': 0.2}
+check daily series vs exp34_daily.parquet: 18 series x 3 columns, max abs gap 0.00e+00 (< 1e-10: True)
+check bands: chosen now {'rev20': 1, 'rev5': 10, 'ou': 20, 'cnncost': 0.2}, in exp34_bands.csv {'rev20': 1, 'rev5': 10, 'ou': 20, 'cnncost': 0.2}: same True; lambda in npz 0.2: same True; max gap of the selection Sharpe ratios 6.25e-17; smoothed chain vs npz 0.0e+00
+check Sharpe ratios of (a), (b) vs exp34_summary.csv (gross, net 2 bp, 2 bp + short): max gap 4.44e-16
+  LW cnncost_one_vs_rev20: +0.1745 p 0.5322  (exp34: +0.1745 p 0.5322)
+  LW cnncost_two_vs_rev20: +0.0746 p 0.8113  (exp34: +0.0746 p 0.8113)
+  LW cnncost_three_vs_rev20: +0.3053 p 0.2591  (exp34: +0.3053 p 0.2591)
+  LW cnncost_mean_vs_rev20: +0.2136 p 0.4382  (exp34: +0.2136 p 0.4382)
+check Ledoit-Wolf vs exp34_rules.csv: best rule rev20, max gap of value and p 6.94e-17
+  cnn      mean sum_i H_i on the test decisions +0.001, mean |sum| 0.023
+  cnncost  mean sum_i H_i on the test decisions +0.017, mean |sum| 0.032
+  ou       mean sum_i H_i on the test decisions -0.004, mean |sum| 0.033
+  rev20    mean sum_i H_i on the test decisions -0.008, mean |sum| 0.045
+  rev5     mean sum_i H_i on the test decisions -0.008, mean |sum| 0.040
+Yahoo data yahoo_ohlc_2026-11-15.parquet: 1766352 rows, 336 tickers, md5 6c8fe42cad550ba3f37ab147eb415fa7
+data check: Yahoo days not in the panel 1; window 2016-12-01 .. 2025-11-20, 2256 panel days
+  stocks with Yahoo data 336 / 345; accepted 335, not accepted 10 (limit 17); min share within 0.001 among accepted 0.9991
+    not accepted: AVB UN Equity (AVALONBAY COMMUN) -> AVB: share 0.000, Yahoo days 0
+    not accepted: BK UN Equity (BANK NY MELLON) -> BK: share 0.000, Yahoo days 0
+    not accepted: CTRA UN Equity (COTERRA ENERGY I) -> CTRA: share 0.000, Yahoo days 0
+    not accepted: EA UW Equity (ELECTRONIC ARTS) -> EA: share 0.000, Yahoo days 0
+    not accepted: EQR UN Equity (EQUITY RESIDENTI) -> EQR: share 0.000, Yahoo days 0
+    not accepted: HOLX UW Equity (HOLOGIC INC) -> HOLX: share 0.000, Yahoo days 0
+    not accepted: IPG UN Equity (INTERPUBLIC GRP) -> IPG: share 0.000, Yahoo days 0
+    not accepted: K UN Equity (KELLANOVA) -> K: share 0.000, Yahoo days 0
+    not accepted: MMC UN Equity (MARSH & MCLENNAN) -> MMC: share 0.000, Yahoo days 0
+    not accepted: TPL UN Equity (TEXAS PACIFIC LA) -> TPL: share 0.946, Yahoo days 2256
+  opens needed 2236 days x 335 accepted stocks = 749060 stock-days; missing, zero or non-positive 0 (0.000%, limit 0.5%), of which without a previous close 0; stock-days of (c) on the (b) return for lack of an open 0
+  by year (accepted stocks): 2016: median |overnight| 0.23%, open = previous close 3.74%, |overnight| > 20% 0.000%; 2017: median |overnight| 0.23%, open = previous close 4.46%, |overnight| > 20% 0.001%; 2018: median |overnight| 0.33%, open = previous close 2.55%, |overnight| > 20% 0.005%; 2019: median |overnight| 0.34%, open = previous close 2.39%, |overnight| > 20% 0.012%; 2020: median |overnight| 0.65%, open = previous close 1.51%, |overnight| > 20% 0.038%; 2021: median |overnight| 0.37%, open = previous close 2.37%, |overnight| > 20% 0.001%; 2022: median |overnight| 0.57%, open = previous close 1.54%, |overnight| > 20% 0.012%; 2023: median |overnight| 0.39%, open = previous close 2.19%, |overnight| > 20% 0.008%; 2024: median |overnight| 0.36%, open = previous close 2.89%, |overnight| > 20% 0.009%; 2025: median |overnight| 0.40%, open = previous close 2.54%, |overnight| > 20% 0.015%
+  stop rule: passed
+check (c) vs exp42: daily max gap 0.00e+00, summary max gap 4.44e-16, Ledoit-Wolf max gap 6.94e-17; exp42 stop rule passed -> OK
+dividends: 22225 events with delta >= 1 bp on accepted stocks (335 stocks), anomalies (delta <= -1 bp) 0, extraordinary (> 10%) 14, Yahoo days not in the panel ['2025-11-21']: events moved to the next panel day 0, after the last panel day (dropped) 6
+step 0.3, ex-days with delta > 0.2% (accepted, 2005-2025): n 19780, mean_delta 0.00689, median_delta 0.00589, mean_panel_minus_close 0.000176, median_panel_minus_close -5.34e-16, mean_panel_minus_adj -0.00673, median_panel_minus_adj -0.00589, share_panel_within_1e3_of_close 0.995, share_panel_within_1e3_of_adj 0.000506, share_closer_to_close 0.999
+  the panel follows Close on the ex-days: True; the panel has the dividends (follows Adj Close): False
+  2005_2016: 12222 events; panel within 1e-3 of Close 12120; panel closer to Adj Close 31; kept by the refined rule 12190
+  2017_2025: 9997 events; panel within 1e-3 of Close 9997; panel closer to Adj Close 0; kept by the refined rule 9997
+  check of 12/11 (results/check_2026-11-12_dividends.csv): 7 stocks ['XOM', 'CVX', 'VZ', 'KO', 'SO', 'O', 'JNJ'], verdicts ['Close (no dividends)']; median |r_file - r_Close| on the ex-days 5.3e-07 (max over stocks), |r_file - r_Adj| 0.0042 (min over stocks)
+  extraordinary 2007-04-02 MO UN Equity     delta 0.250; panel [Bloomberg, not redistributed], Yahoo Close -0.2231, Adj Close +0.0352; panel closer to adj; refined rule drops
+  extraordinary 2007-07-02 JCI UN Equity    delta 0.152; panel [Bloomberg, not redistributed], Yahoo Close -0.6052, Adj Close -0.5345; panel closer to adj; refined rule drops
+  extraordinary 2007-07-02 MS UN Equity     delta 0.170; panel [Bloomberg, not redistributed], Yahoo Close -0.1496, Adj Close +0.0244; panel closer to adj; refined rule drops
+  extraordinary 2008-03-31 MO UN Equity     delta 0.692; panel [Bloomberg, not redistributed], Yahoo Close -0.6993, Adj Close -0.0250; panel closer to adj; refined rule drops
+  extraordinary 2008-07-03 FIS UN Equity    delta 0.443; panel [Bloomberg, not redistributed], Yahoo Close -0.4593, Adj Close -0.0294; panel closer to adj; refined rule drops
+  extraordinary 2009-09-01 CAH UN Equity    delta 0.282; panel [Bloomberg, not redistributed], Yahoo Close -0.2739, Adj Close +0.0113; panel closer to adj; refined rule drops
+  extraordinary 2010-07-20 WY UN Equity     delta 0.632; panel [Bloomberg, not redistributed], Yahoo Close -0.6189, Adj Close +0.0344; panel closer to adj; refined rule drops
+  extraordinary 2011-01-20 AIG UN Equity    delta 0.171; panel [Bloomberg, not redistributed], Yahoo Close -0.1537, Adj Close +0.0203; panel closer to adj; refined rule drops
+  extraordinary 2012-10-18 IRM UN Equity    delta 0.108; panel [Bloomberg, not redistributed], Yahoo Close -0.1037, Adj Close +0.0048; panel closer to adj; refined rule drops
+  extraordinary 2014-11-26 KLAC UW Equity   delta 0.196; panel [Bloomberg, not redistributed], Yahoo Close -0.2002, Adj Close -0.0052; panel closer to close; refined rule keeps
+  extraordinary 2016-03-04 GEN UW Equity    delta 0.195; panel [Bloomberg, not redistributed], Yahoo Close -0.1901, Adj Close +0.0061; panel closer to close; refined rule keeps
+  extraordinary 2016-07-05 DHR UN Equity    delta 0.357; panel [Bloomberg, not redistributed], Yahoo Close +0.0364, Adj Close +0.6122; panel closer to close; refined rule drops
+  extraordinary 2016-10-31 JCI UN Equity    delta 0.107; panel [Bloomberg, not redistributed], Yahoo Close -0.0786, Adj Close +0.0323; panel closer to adj; refined rule drops
+  extraordinary 2020-02-03 GEN UW Equity    delta 0.422; panel [Bloomberg, not redistributed], Yahoo Close -0.3966, Adj Close +0.0445; panel closer to close; refined rule keeps
+step 0.4 (accepted, 2017-2025): years 8.879, payers 295, share_without_dividends 0.1194, events_per_payer_year_median 3.942, events_per_payer_year_mean 3.817, events_per_payer_full_year_median 4, yield_median 0.01909, yield_q25 0.009122, yield_q75 0.02996, yield_max 0.07209, yield_max_stock T UN Equity, yield_median_payers 0.02183, yield_median_refined 0.01909, events_2017_2025 9997, extraordinary_2017_2025 1, anomalies 0, anomalies_share_of_events 0, noise_n 1738535, noise_abs_g_minus_1_q50 1.107e-07, noise_abs_g_minus_1_q90 3.704e-07, noise_abs_g_minus_1_q99 6.717e-07, noise_abs_g_minus_1_q99.9 9.262e-07, noise_abs_g_minus_1_q99.99 1.188e-06, noise_max 9.579e-05, below_threshold_events_3e5_1e4 26
+  |g - 1| histogram (2005-2025, accepted): [0, 1e-07) 816703; [1e-07, 1e-06) 920945; [1e-06, 1e-05) 861; [1e-05, 3e-05) 0; [3e-05, 0.0001) 26; [0.0001, 0.0002) 41; [0.0002, 0.0005) 310; [0.0005, 0.001) 484; [0.001, 0.003) 4008; [0.003, 0.01) 14389; [0.01, 0.03) 2912; [0.03, 0.1) 67; [0.1, 1) 12; [1, inf) 2
+  plausible (median yield in [0.5%, 3.5%], anomalies <= 1% of events): True; noise well below the threshold (99.99th percentile < 1e-5): True
+  events per year (accepted): 2017: 1120 (3.80 per payer); 2018: 1117 (3.79 per payer); 2019: 1135 (3.85 per payer); 2020: 1092 (3.70 per payer); 2021: 1109 (3.76 per payer); 2022: 1133 (3.84 per payer); 2023: 1144 (3.88 per payer); 2024: 1139 (3.86 per payer); 2025: 1008 (3.42 per payer)
+  residuals: 1000 days (45 s)
+  residuals: 2000 days (90 s)
+  residuals: 3000 days (136 s)
+  residuals: 4000 days (179 s)
+  residuals: 5000 days (219 s)
+check daily series vs exp34_daily.parquet: 18 series x 3 columns, max abs gap 0.00e+00 (< 1e-10: True)
+check bands: chosen now {'rev20': 1, 'rev5': 10, 'ou': 20, 'cnncost': 0.2}, in exp34_bands.csv {'rev20': 1, 'rev5': 10, 'ou': 20, 'cnncost': 0.2}: same True; lambda in npz 0.2: same True; max gap of the selection Sharpe ratios 6.25e-17; smoothed chain vs npz 0.0e+00
+check Sharpe ratios of (a), (b) vs exp34_summary.csv (gross, net 2 bp, 2 bp + short): max gap 4.44e-16
+  LW cnncost_one_vs_rev20: +0.1745 p 0.5322  (exp34: +0.1745 p 0.5322)
+  LW cnncost_two_vs_rev20: +0.0746 p 0.8113  (exp34: +0.0746 p 0.8113)
+  LW cnncost_three_vs_rev20: +0.3053 p 0.2591  (exp34: +0.3053 p 0.2591)
+  LW cnncost_mean_vs_rev20: +0.2136 p 0.4382  (exp34: +0.2136 p 0.4382)
+check Ledoit-Wolf vs exp34_rules.csv: best rule rev20, max gap of value and p 6.94e-17
+  cnn      mean sum_i H_i on the test decisions +0.001, mean |sum| 0.023
+  cnncost  mean sum_i H_i on the test decisions +0.017, mean |sum| 0.032
+  ou       mean sum_i H_i on the test decisions -0.004, mean |sum| 0.033
+  rev20    mean sum_i H_i on the test decisions -0.008, mean |sum| 0.045
+  rev5     mean sum_i H_i on the test decisions -0.008, mean |sum| 0.040
+step 0.5, delta = 0: X identical True; residuals (md5 of Q, B, eps) identical to exp42's rebuild True; exp42's check_exp34 on the new pipeline passed; positions max gap 0.0e+00, series (a, b) 0.0e+00, series (c) 0.0e+00, dividend contribution 0.0e+00 -> OK
+step 0.6: exp34's test (CNN with costs, mean of seeds, vs rev20, net 2 bp, (a)): difference +0.2136, se 0.2755, p 0.4382; difference that gives p = 0.05: +-0.540 (the difference must move by +0.326 up or -0.754 down)
+step 0.7: rebuild 3.9 min, positions 3.7 min, timing (c) 0.6 min, dividends 0.1 min; estimate of step 2 0.17 h (limit 2.0 h)
+step 0: ALL CHECKS PASSED; level C no; 8.4 min
+
+==== exp48 --run, 2026-11-20T08:41:40
+HEAD e1de23778b9dbcdc4145ffa7ebde802ea23901d5; tag consegna-17-11 exists -> b0c1c051607c853e9b70dbb48fd61c7bf5bd5a36
+python 3.12.9, numpy 2.0.1, pandas 2.2.3, torch 2.5.1+cpu
+RAM available 1.79 GiB of 15.5
+preregistration committed: e1de23778b9dbcdc4145ffa7ebde802ea23901d5 2026-11-20T08:40:51+01:00; md5 0b9b933521de4f7646d3cd472e4d4c10
+  md5 2fb87fd16ef464d635b294966ded15e4  data/prices.pkl
+  md5 21ef1476dbc8201c49c1e52902e7248a  data/treasury_yields.csv
+  md5 97328b338753db26b8769455babba368  data/bloomberg_prices.xlsx
+  md5 0e19ca84861d14f91161240bafeb6062  results/exp34_weights.npz
+  md5 0ffd1948f079aab88cf511b32daa58da  results/exp34_daily.parquet
+  md5 3a2166d6c6b509d9f72f165f6eaaa4df  results/exp34_bands.csv
+  md5 4702340e81808ac40852ab8a94b55cc0  results/exp34_rules.csv
+  md5 abc3b491396d6dd05e93bc28bffa7925  results/exp34_summary.csv
+  md5 98f6220b742610120d811b75fe63d909  results/exp34_years.csv
+  md5 6c8fe42cad550ba3f37ab147eb415fa7  extra/exp42_open_execution/data/yahoo_ohlc_2026-11-15.parquet
+  md5 eb589f489878f1b50c577797ef01dc07  extra/exp42_open_execution/results/data_check.csv
+  md5 ac4f63891a36641f8580b76924a40545  extra/exp42_open_execution/results/daily.parquet
+  md5 bb5c27c7cb243e532cef34303747483c  extra/exp42_open_execution/results/summary.csv
+  md5 a09ae1e2d3132eef7000d61f4982f0dd  extra/exp42_open_execution/results/tests.csv
+  md5 1507f3a7a83b4d7678bc4e69f95327ef  results/check_2026-11-12_dividends.csv
+  md5 0c4356c333d633ca35d1f04f0072ba5b  results/check_2026-11-12_dividends_yahoo.csv
+  md5 0cc87dd8d5138e84a9b606d6f20e0f73  experiments/exp32_residual_ltr.py
+  md5 ee58c4bb9d879a7d548ffcf739d65f60  experiments/exp33_gpz_replication.py
+  md5 ffba1c8cbeb11702f27320f85de99074  experiments/exp33b_addendum.py
+  md5 d47e0a16401aa93f1cdc45a378599170  experiments/exp34_cost_aware.py
+  md5 95c60d17c70dd8f045e044a951366767  extra/exp42_open_execution/exp42_open_execution.py
+  md5 fbe2e8d433f80a577da09c5f4de39169  experiments/check_2026_11_12_dividends.py
+  md5 7890ed88b04c3148ef232611adce1989  config.py
+  Yahoo parquet md5 as in the prompt: True
+dividend rule: refined
+  residuals: 1000 days (52 s)
+  residuals: 2000 days (96 s)
+  residuals: 3000 days (134 s)
+  residuals: 4000 days (169 s)
+  residuals: 5000 days (210 s)
+check daily series vs exp34_daily.parquet: 18 series x 3 columns, max abs gap 0.00e+00 (< 1e-10: True)
+check bands: chosen now {'rev20': 1, 'rev5': 10, 'ou': 20, 'cnncost': 0.2}, in exp34_bands.csv {'rev20': 1, 'rev5': 10, 'ou': 20, 'cnncost': 0.2}: same True; lambda in npz 0.2: same True; max gap of the selection Sharpe ratios 6.25e-17; smoothed chain vs npz 0.0e+00
+check Sharpe ratios of (a), (b) vs exp34_summary.csv (gross, net 2 bp, 2 bp + short): max gap 4.44e-16
+  LW cnncost_one_vs_rev20: +0.1745 p 0.5322  (exp34: +0.1745 p 0.5322)
+  LW cnncost_two_vs_rev20: +0.0746 p 0.8113  (exp34: +0.0746 p 0.8113)
+  LW cnncost_three_vs_rev20: +0.3053 p 0.2591  (exp34: +0.3053 p 0.2591)
+  LW cnncost_mean_vs_rev20: +0.2136 p 0.4382  (exp34: +0.2136 p 0.4382)
+check Ledoit-Wolf vs exp34_rules.csv: best rule rev20, max gap of value and p 6.94e-17
+  cnn      mean sum_i H_i on the test decisions +0.001, mean |sum| 0.023
+  cnncost  mean sum_i H_i on the test decisions +0.017, mean |sum| 0.032
+  ou       mean sum_i H_i on the test decisions -0.004, mean |sum| 0.033
+  rev20    mean sum_i H_i on the test decisions -0.008, mean |sum| 0.045
+  rev5     mean sum_i H_i on the test decisions -0.008, mean |sum| 0.040
+Yahoo data yahoo_ohlc_2026-11-15.parquet: 1766352 rows, 336 tickers, md5 6c8fe42cad550ba3f37ab147eb415fa7
+data check: Yahoo days not in the panel 1; window 2016-12-01 .. 2025-11-20, 2256 panel days
+  stocks with Yahoo data 336 / 345; accepted 335, not accepted 10 (limit 17); min share within 0.001 among accepted 0.9991
+    not accepted: AVB UN Equity (AVALONBAY COMMUN) -> AVB: share 0.000, Yahoo days 0
+    not accepted: BK UN Equity (BANK NY MELLON) -> BK: share 0.000, Yahoo days 0
+    not accepted: CTRA UN Equity (COTERRA ENERGY I) -> CTRA: share 0.000, Yahoo days 0
+    not accepted: EA UW Equity (ELECTRONIC ARTS) -> EA: share 0.000, Yahoo days 0
+    not accepted: EQR UN Equity (EQUITY RESIDENTI) -> EQR: share 0.000, Yahoo days 0
+    not accepted: HOLX UW Equity (HOLOGIC INC) -> HOLX: share 0.000, Yahoo days 0
+    not accepted: IPG UN Equity (INTERPUBLIC GRP) -> IPG: share 0.000, Yahoo days 0
+    not accepted: K UN Equity (KELLANOVA) -> K: share 0.000, Yahoo days 0
+    not accepted: MMC UN Equity (MARSH & MCLENNAN) -> MMC: share 0.000, Yahoo days 0
+    not accepted: TPL UN Equity (TEXAS PACIFIC LA) -> TPL: share 0.946, Yahoo days 2256
+  opens needed 2236 days x 335 accepted stocks = 749060 stock-days; missing, zero or non-positive 0 (0.000%, limit 0.5%), of which without a previous close 0; stock-days of (c) on the (b) return for lack of an open 0
+  by year (accepted stocks): 2016: median |overnight| 0.23%, open = previous close 3.74%, |overnight| > 20% 0.000%; 2017: median |overnight| 0.23%, open = previous close 4.46%, |overnight| > 20% 0.001%; 2018: median |overnight| 0.33%, open = previous close 2.55%, |overnight| > 20% 0.005%; 2019: median |overnight| 0.34%, open = previous close 2.39%, |overnight| > 20% 0.012%; 2020: median |overnight| 0.65%, open = previous close 1.51%, |overnight| > 20% 0.038%; 2021: median |overnight| 0.37%, open = previous close 2.37%, |overnight| > 20% 0.001%; 2022: median |overnight| 0.57%, open = previous close 1.54%, |overnight| > 20% 0.012%; 2023: median |overnight| 0.39%, open = previous close 2.19%, |overnight| > 20% 0.008%; 2024: median |overnight| 0.36%, open = previous close 2.89%, |overnight| > 20% 0.009%; 2025: median |overnight| 0.40%, open = previous close 2.54%, |overnight| > 20% 0.015%
+  stop rule: passed
+dividends: 22225 events with delta >= 1 bp on accepted stocks (335 stocks), anomalies (delta <= -1 bp) 0, extraordinary (> 10%) 14, Yahoo days not in the panel ['2025-11-21']: events moved to the next panel day 0, after the last panel day (dropped) 6
+step 0.3, ex-days with delta > 0.2% (accepted, 2005-2025): n 19780, mean_delta 0.00689, median_delta 0.00589, mean_panel_minus_close 0.000176, median_panel_minus_close -5.34e-16, mean_panel_minus_adj -0.00673, median_panel_minus_adj -0.00589, share_panel_within_1e3_of_close 0.995, share_panel_within_1e3_of_adj 0.000506, share_closer_to_close 0.999
+  the panel follows Close on the ex-days: True; the panel has the dividends (follows Adj Close): False
+  2005_2016: 12222 events; panel within 1e-3 of Close 12120; panel closer to Adj Close 31; kept by the refined rule 12190
+  2017_2025: 9997 events; panel within 1e-3 of Close 9997; panel closer to Adj Close 0; kept by the refined rule 9997
+  check of 12/11 (results/check_2026-11-12_dividends.csv): 7 stocks ['XOM', 'CVX', 'VZ', 'KO', 'SO', 'O', 'JNJ'], verdicts ['Close (no dividends)']; median |r_file - r_Close| on the ex-days 5.3e-07 (max over stocks), |r_file - r_Adj| 0.0042 (min over stocks)
+  extraordinary 2007-04-02 MO UN Equity     delta 0.250; panel [Bloomberg, not redistributed], Yahoo Close -0.2231, Adj Close +0.0352; panel closer to adj; refined rule drops
+  extraordinary 2007-07-02 JCI UN Equity    delta 0.152; panel [Bloomberg, not redistributed], Yahoo Close -0.6052, Adj Close -0.5345; panel closer to adj; refined rule drops
+  extraordinary 2007-07-02 MS UN Equity     delta 0.170; panel [Bloomberg, not redistributed], Yahoo Close -0.1496, Adj Close +0.0244; panel closer to adj; refined rule drops
+  extraordinary 2008-03-31 MO UN Equity     delta 0.692; panel [Bloomberg, not redistributed], Yahoo Close -0.6993, Adj Close -0.0250; panel closer to adj; refined rule drops
+  extraordinary 2008-07-03 FIS UN Equity    delta 0.443; panel [Bloomberg, not redistributed], Yahoo Close -0.4593, Adj Close -0.0294; panel closer to adj; refined rule drops
+  extraordinary 2009-09-01 CAH UN Equity    delta 0.282; panel [Bloomberg, not redistributed], Yahoo Close -0.2739, Adj Close +0.0113; panel closer to adj; refined rule drops
+  extraordinary 2010-07-20 WY UN Equity     delta 0.632; panel [Bloomberg, not redistributed], Yahoo Close -0.6189, Adj Close +0.0344; panel closer to adj; refined rule drops
+  extraordinary 2011-01-20 AIG UN Equity    delta 0.171; panel [Bloomberg, not redistributed], Yahoo Close -0.1537, Adj Close +0.0203; panel closer to adj; refined rule drops
+  extraordinary 2012-10-18 IRM UN Equity    delta 0.108; panel [Bloomberg, not redistributed], Yahoo Close -0.1037, Adj Close +0.0048; panel closer to adj; refined rule drops
+  extraordinary 2014-11-26 KLAC UW Equity   delta 0.196; panel [Bloomberg, not redistributed], Yahoo Close -0.2002, Adj Close -0.0052; panel closer to close; refined rule keeps
+  extraordinary 2016-03-04 GEN UW Equity    delta 0.195; panel [Bloomberg, not redistributed], Yahoo Close -0.1901, Adj Close +0.0061; panel closer to close; refined rule keeps
+  extraordinary 2016-07-05 DHR UN Equity    delta 0.357; panel [Bloomberg, not redistributed], Yahoo Close +0.0364, Adj Close +0.6122; panel closer to close; refined rule drops
+  extraordinary 2016-10-31 JCI UN Equity    delta 0.107; panel [Bloomberg, not redistributed], Yahoo Close -0.0786, Adj Close +0.0323; panel closer to adj; refined rule drops
+  extraordinary 2020-02-03 GEN UW Equity    delta 0.422; panel [Bloomberg, not redistributed], Yahoo Close -0.3966, Adj Close +0.0445; panel closer to close; refined rule keeps
+step 0.4 (accepted, 2017-2025): years 8.879, payers 295, share_without_dividends 0.1194, events_per_payer_year_median 3.942, events_per_payer_year_mean 3.817, events_per_payer_full_year_median 4, yield_median 0.01909, yield_q25 0.009122, yield_q75 0.02996, yield_max 0.07209, yield_max_stock T UN Equity, yield_median_payers 0.02183, yield_median_refined 0.01909, events_2017_2025 9997, extraordinary_2017_2025 1, anomalies 0, anomalies_share_of_events 0, noise_n 1738535, noise_abs_g_minus_1_q50 1.107e-07, noise_abs_g_minus_1_q90 3.704e-07, noise_abs_g_minus_1_q99 6.717e-07, noise_abs_g_minus_1_q99.9 9.262e-07, noise_abs_g_minus_1_q99.99 1.188e-06, noise_max 9.579e-05, below_threshold_events_3e5_1e4 26
+  |g - 1| histogram (2005-2025, accepted): [0, 1e-07) 816703; [1e-07, 1e-06) 920945; [1e-06, 1e-05) 861; [1e-05, 3e-05) 0; [3e-05, 0.0001) 26; [0.0001, 0.0002) 41; [0.0002, 0.0005) 310; [0.0005, 0.001) 484; [0.001, 0.003) 4008; [0.003, 0.01) 14389; [0.01, 0.03) 2912; [0.03, 0.1) 67; [0.1, 1) 12; [1, inf) 2
+  plausible (median yield in [0.5%, 3.5%], anomalies <= 1% of events): True; noise well below the threshold (99.99th percentile < 1e-5): True
+  events per year (accepted): 2017: 1120 (3.80 per payer); 2018: 1117 (3.79 per payer); 2019: 1135 (3.85 per payer); 2020: 1092 (3.70 per payer); 2021: 1109 (3.76 per payer); 2022: 1133 (3.84 per payer); 2023: 1144 (3.88 per payer); 2024: 1139 (3.86 per payer); 2025: 1008 (3.42 per payer)
+dividends (refined): 22187 stock-days with delta > 0, sum 135.638; in the test 9997, sum 60.128
+baseline (exp34 a, b; exp42 c) net 2 bp Sharpe ratios vs their files: max gap 4.4e-16
+  residuals: 1000 days (40 s)
+  residuals: 2000 days (79 s)
+  residuals: 3000 days (122 s)
+  residuals: 4000 days (163 s)
+  residuals: 5000 days (203 s)
+level B: k chosen on 2010-2016 with total returns {'rev20': 1, 'rev5': 20, 'ou': 20, 'cnncost': 0.2} (exp34: {'rev20': 1, 'rev5': 10, 'ou': 20, 'cnncost': 0.2})
+
+net Sharpe at 2 bp per side, test 2017-2025 (networks: mean of the 3 seeds): baseline -> A (B for the rules)
+  cnncost  (a) +0.473 -> +0.464   (b) +0.394 -> +0.389   (c) +0.384 -> +0.379
+  cnn      (a) -2.274 -> -2.302   (b) -3.000 -> -3.007   (c) -2.503 -> -2.512
+  rev20    (a) +0.288 -> +0.269 / B +0.218   (b) +0.039 -> +0.015 / B -0.007   (c) +0.179 -> +0.155 / B +0.117
+  rev5     (a) +0.202 -> +0.184 / B +0.258   (b) +0.022 -> -0.000 / B +0.319   (c) +0.218 -> +0.196 / B +0.327
+  ou       (a) -0.532 -> -0.541 / B -0.344   (b) -0.518 -> -0.534 / B -0.369   (c) -0.551 -> -0.568 / B -0.360
+  dividend contribution cnncost: (a) -0.02% a year, -0.009 Sharpe; (b) -0.01% a year, -0.005 Sharpe; (c) -0.01% a year, -0.005 Sharpe
+  dividend contribution rev20: (a) -0.08% a year, -0.020 Sharpe; (b) -0.10% a year, -0.024 Sharpe; (c) -0.10% a year, -0.024 Sharpe
+main test (LW, A, (a), net 2 bp, cnncost mean vs rev20): +0.2237 (exp34 +0.2136), p 0.4172; minimum visible difference 0.540 -> not significant, as in the thesis
+  prediction 1_panel_without_dividends_95pct: +1.0000 -> True
+  prediction 2_median_yield_1_2.5pct_80pct: +0.0191 -> True
+  prediction 3_levelA_all_net2_moves_lt_0.05_70pct: +0.0274 -> True
+  prediction 4_levelA_diff_cnncost_rev20_a_moves_lt_0.05_75pct: +0.0101 -> True
+  prediction 5_main_p_gt_0.05_95pct: +0.4172 -> True
+  prediction 6a_levelB_rev20_a_improves_65pct: -0.0503 -> False
+  prediction 6b_levelB_rev20_a_improves_gt_0.10_20pct: -0.0503 -> False
+times: level A positions 3.6 min, level B positions 3.5 min; total 7.8 min
+==== end --run, 2026-11-20T08:49:26
