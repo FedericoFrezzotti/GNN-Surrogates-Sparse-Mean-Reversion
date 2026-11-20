@@ -1,0 +1,37 @@
+script,reads_panel,drops_closed_days,reads_outputs_of,loads_functions_of,uses_closed_days
+experiments/check_2026_11_12_dividends.py,True,False,,,True
+experiments/check_2026_11_12_exp17_objective.py,False,False,exp17,exp17,False
+experiments/check_2026_11_12_wf_table.py,False,False,exp04,,True
+experiments/check_leakage_exp08.py,False,False,,exp08,False
+experiments/exp00_prepare_data.py,True,False,,,True
+experiments/exp01_premise.py,True,False,,,True
+experiments/exp02_pure_noise.py,False,False,,,False
+experiments/exp03_trading.py,True,False,exp01,,True
+experiments/exp04_walkforward.py,True,False,,,True
+experiments/exp05_planted.py,False,False,,,False
+experiments/exp06_graph_stability.py,True,False,exp04,,True
+experiments/exp07_sector_universes.py,True,False,exp06,,True
+experiments/exp08_dataset.py,True,False,exp04,,True
+experiments/exp09_dataset_diagnostics.py,False,False,exp08,exp08,True
+experiments/exp10_baselines.py,False,False,exp08 exp09,,True
+experiments/exp11_target_reliability.py,False,False,,exp08,False
+experiments/exp12_vr_decomposition.py,False,False,exp11,exp08 exp09,False
+experiments/exp13_robustness.py,False,False,exp03 exp05 exp08 exp11,exp05 exp08,True
+experiments/exp14_treasury.py,False,False,exp11,exp11,False
+experiments/exp15_long_windows.py,True,False,,exp08,True
+experiments/exp16_treasury_deep.py,False,False,exp14,exp09 exp10 exp14,False
+experiments/exp17_sim_surrogate.py,False,False,,exp10,False
+experiments/exp18_gnn.py,False,False,exp17,exp17,False
+experiments/exp19_transfer.py,False,False,exp08 exp10 exp16 exp17,exp08 exp10 exp14 exp16 exp17,True
+experiments/exp20_robustness.py,True,False,exp01 exp11,exp01 exp06 exp08 exp11,True
+experiments/exp21_halflife_band.py,False,False,exp04 exp08 exp09,,True
+experiments/exp22_treasury_trading.py,True,False,exp03 exp04,exp03 exp04 exp16,True
+experiments/exp23_energy_futures.py,False,False,exp14,exp04 exp11 exp14,False
+experiments/exp24_final_comparison.py,True,False,exp01 exp04 exp08 exp10 exp19,exp08 exp10 exp18 exp19 exp20,True
+experiments/exp25_denoising.py,True,False,exp04 exp05 exp24,exp04 exp05 exp24,True
+experiments/exp26_fx.py,False,False,,exp04 exp14,False
+experiments/exp27_deflated_nu.py,False,False,exp05 exp22 exp23 exp24 exp26,exp04 exp16 exp23 exp24 exp26,True
+experiments/exp28_dual_class.py,True,False,exp01,exp08 exp10 exp18 exp20,True
+experiments/exp29_pair_trading.py,True,False,exp28,exp28,True
+experiments/exp30_amortisation.py,True,False,exp04,exp10,True
+experiments/posthoc_2026_10_26.py,False,False,exp33 exp34 exp40,exp34 exp40,False

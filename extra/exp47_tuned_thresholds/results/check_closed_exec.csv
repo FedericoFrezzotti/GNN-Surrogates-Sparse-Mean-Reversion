@@ -1,0 +1,22 @@
+window,basket,execution,n,on_closed_day,share
+in sample,best,exit,2405,75,0.031185031185031187
+in sample,best,final,56,0,0.0
+in sample,best,open,2540,61,0.024015748031496063
+in sample,best,stop,79,0,0.0
+in sample,random,exit,213500,5828,0.02729742388758782
+in sample,random,final,9338,0,0.0
+in sample,random,open,237877,6976,0.029326080285189404
+in sample,random,stop,15039,301,0.020014628632222888
+out of sample,best,exit,962,26,0.02702702702702703
+out of sample,best,final,112,0,0.0
+out of sample,best,open,1198,37,0.030884808013355594
+out of sample,best,stop,124,1,0.008064516129032258
+out of sample,random,exit,93203,2901,0.031125607544821517
+out of sample,random,final,10981,0,0.0
+out of sample,random,open,116641,3449,0.029569362402585713
+out of sample,random,stop,12457,327,0.026250301035562335
+in sample,best,all,5080,136,0.026771653543307086
+in sample,random,all,475754,13105,0.0275457484330137
+out of sample,best,all,2396,64,0.02671118530884808
+out of sample,random,all,233282,6677,0.02862201112816248
+both,both,all,716512,19982,0.02788787905855031

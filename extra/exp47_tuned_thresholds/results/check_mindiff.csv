@@ -1,0 +1,7 @@
+measure,value
+median of the 100 T_j,-0.2076647577295474
+2.5th percentile,-0.3919796704488647
+97.5th percentile,-0.019484624244245054
+second largest T_j (p < 0.05 with the preregistered p needs at most one T_j >= T),-0.014146726315654768
+largest T_j,-0.004815673691438464
+test days (thesis panel),3125.0

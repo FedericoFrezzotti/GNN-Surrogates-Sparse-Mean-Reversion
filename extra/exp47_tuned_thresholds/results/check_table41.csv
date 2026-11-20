@@ -1,0 +1,23 @@
+quantity,value,rounded,printed,ok
+"Sharpe, min nu, in sample",1.8132599540452277,1.81,1.81,True
+"Sharpe, min nu, out of sample",-0.21052923313008765,-0.21,-0.21,True
+"Sharpe, random, in sample",1.3509682147433653,1.35,1.35,True
+"Sharpe, random, out of sample",-0.1278042141116369,-0.13,-0.13,True
+"Half-life, min nu, in sample",1.5828183323911909,1.6,1.6,True
+"Half-life, min nu, out of sample",16.850920007448764,16.9,16.9,True
+"Half-life, random, in sample",4.6677407159888045,4.7,4.7,True
+"Half-life, random, out of sample",17.17105465596474,17.2,17.2,True
+steps where min nu beats the median random (%),45.85365853658537,46,46,True
+"whole-period Sharpe of min nu, median over universes",-0.14184010870857888,-0.14,-0.14,True
+"whole-period Sharpe of min nu, universe 1",-0.7826806640307038,-0.78,-0.78,True
+"whole-period Sharpe of min nu, universe 2",-0.14184010870857888,-0.14,-0.14,True
+"whole-period Sharpe of min nu, universe 3",-0.39419406275993685,-0.39,-0.39,True
+"whole-period Sharpe of min nu, universe 4",0.24967558808381632,0.25,0.25,True
+"whole-period Sharpe of min nu, universe 5",0.14066514584226456,0.14,0.14,True
+"whole-period percentile of min nu among random, median",54.0,54,54,True
+"whole-period percentile, universe 1",0.0,0,0,True
+"whole-period percentile, universe 2",54.0,54,54,True
+"whole-period percentile, universe 3",5.0,5,5,True
+"whole-period percentile, universe 4",98.0,98,98,True
+"whole-period percentile, universe 5",93.0,93,93,True
+"assets in common with the previous step, min nu (mean)",0.89,0.89,0.89,True

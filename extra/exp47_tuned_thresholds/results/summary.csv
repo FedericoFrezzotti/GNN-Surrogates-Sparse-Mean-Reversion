@@ -1,0 +1,170 @@
+block,config,measure,value
+chosen_min,L60_e2.0_snone,T,-0.16970356285867533
+chosen_min,L60_e2.0_snone,Tj_median,-0.045015915206391935
+chosen_min,L60_e2.0_snone,Tj_p975,0.22277928246230547
+chosen_min,L60_e2.0_snone,percentile,14.000000000000002
+chosen_min,L60_e2.0_snone,p_high,0.8613861386138614
+chosen_min,L60_e2.0_snone,p_low,0.1485148514851485
+chosen_min,L60_e2.0_snone,p,0.297029702970297
+chosen_min,L60_e2.0_snone,n_random,100.0
+chosen_min,L60_e2.0_snone,sharpe_min_u1,-0.8012619074008998
+chosen_min,L60_e2.0_snone,percentile_min_u1,0.0
+chosen_min,L60_e2.0_snone,sharpe_min_u2,-0.18920254194808486
+chosen_min,L60_e2.0_snone,percentile_min_u2,30.0
+chosen_min,L60_e2.0_snone,sharpe_min_u3,-0.21903703062689936
+chosen_min,L60_e2.0_snone,percentile_min_u3,25.0
+chosen_min,L60_e2.0_snone,sharpe_min_u4,0.17666885867803536
+chosen_min,L60_e2.0_snone,percentile_min_u4,82.0
+chosen_min,L60_e2.0_snone,sharpe_min_u5,0.1843148070044719
+chosen_min,L60_e2.0_snone,percentile_min_u5,76.0
+chosen_min,L60_e2.0_snone,share of test steps (universe x step) where the minimum beats the median random (Sharpe),0.456
+chosen_min,L60_e2.0_snone,Wilcoxon per step (mean over universes of min - median random net return): median difference,-0.008588743900615987
+chosen_min,L60_e2.0_snone,Wilcoxon per step: p (two-sided),0.055070459842681885
+chosen_min,L60_e2.0_snone,Wilcoxon per step: steps,25.0
+chosen_min,L60_e2.0_snone,min: round trips on the test (mean over universes),67.6
+chosen_min,L60_e2.0_snone,"min: mean duration of a position, days",28.569613824602772
+chosen_min,L60_e2.0_snone,min: share of test days in a position,0.6361885790172643
+chosen_min,L60_e2.0_snone,random median: round trips on the test (mean over universes),60.5
+chosen_min,L60_e2.0_snone,"random median: mean duration of a position, days",28.64485080450121
+chosen_min,L60_e2.0_snone,random median: share of test days in a position,0.5745683930942895
+thesis,L20_e2.0_s4,T,-0.34870649343316024
+thesis,L20_e2.0_s4,Tj_median,-0.21440904052202658
+thesis,L20_e2.0_s4,Tj_p975,-0.005118978120544116
+thesis,L20_e2.0_s4,percentile,12.0
+thesis,L20_e2.0_s4,p_high,0.8811881188118812
+thesis,L20_e2.0_s4,p_low,0.12871287128712872
+thesis,L20_e2.0_s4,p,0.25742574257425743
+thesis,L20_e2.0_s4,n_random,100.0
+thesis,L20_e2.0_s4,sharpe_min_u1,-0.9419449313469556
+thesis,L20_e2.0_s4,percentile_min_u1,0.0
+thesis,L20_e2.0_s4,sharpe_min_u2,-0.2970789672703998
+thesis,L20_e2.0_s4,percentile_min_u2,40.0
+thesis,L20_e2.0_s4,sharpe_min_u3,-0.2906089370673702
+thesis,L20_e2.0_s4,percentile_min_u3,28.000000000000004
+thesis,L20_e2.0_s4,sharpe_min_u4,-0.06696427361180539
+thesis,L20_e2.0_s4,percentile_min_u4,74.0
+thesis,L20_e2.0_s4,sharpe_min_u5,-0.14693535786927028
+thesis,L20_e2.0_s4,percentile_min_u5,55.00000000000001
+thesis,L20_e2.0_s4,share of test steps (universe x step) where the minimum beats the median random (Sharpe),0.44
+thesis,L20_e2.0_s4,Wilcoxon per step (mean over universes of min - median random net return): median difference,-0.0014001092532668026
+thesis,L20_e2.0_s4,Wilcoxon per step: p (two-sided),0.25210392475128174
+thesis,L20_e2.0_s4,Wilcoxon per step: steps,25.0
+thesis,L20_e2.0_s4,min: round trips on the test (mean over universes),141.6
+thesis,L20_e2.0_s4,"min: mean duration of a position, days",11.486712499321849
+thesis,L20_e2.0_s4,min: share of test days in a position,0.5371845949535192
+thesis,L20_e2.0_s4,random median: round trips on the test (mean over universes),137.0
+thesis,L20_e2.0_s4,"random median: mean duration of a position, days",11.69989184319888
+thesis,L20_e2.0_s4,random median: share of test days in a position,0.5320053120849934
+chosen_random,L60_e2.5_snone,T,-0.09516307691598166
+chosen_random,L60_e2.5_snone,Tj_median,-0.019082043166892253
+chosen_random,L60_e2.5_snone,Tj_p975,0.22066114373252718
+chosen_random,L60_e2.5_snone,percentile,28.999999999999996
+chosen_random,L60_e2.5_snone,p_high,0.7128712871287128
+chosen_random,L60_e2.5_snone,p_low,0.297029702970297
+chosen_random,L60_e2.5_snone,p,0.594059405940594
+chosen_random,L60_e2.5_snone,n_random,100.0
+chosen_random,L60_e2.5_snone,sharpe_min_u1,-0.6217233705368822
+chosen_random,L60_e2.5_snone,percentile_min_u1,1.0
+chosen_random,L60_e2.5_snone,sharpe_min_u2,-0.2561358275219417
+chosen_random,L60_e2.5_snone,percentile_min_u2,19.0
+chosen_random,L60_e2.5_snone,sharpe_min_u3,-0.1228091877891372
+chosen_random,L60_e2.5_snone,percentile_min_u3,28.999999999999996
+chosen_random,L60_e2.5_snone,sharpe_min_u4,0.35388461313349373
+chosen_random,L60_e2.5_snone,percentile_min_u4,94.0
+chosen_random,L60_e2.5_snone,sharpe_min_u5,0.17096838813455922
+chosen_random,L60_e2.5_snone,percentile_min_u5,70.0
+chosen_random,L60_e2.5_snone,share of test steps (universe x step) where the minimum beats the median random (Sharpe),0.472
+chosen_random,L60_e2.5_snone,Wilcoxon per step (mean over universes of min - median random net return): median difference,-0.007215547960696364
+chosen_random,L60_e2.5_snone,Wilcoxon per step: p (two-sided),0.04512268304824829
+chosen_random,L60_e2.5_snone,Wilcoxon per step: steps,25.0
+chosen_random,L60_e2.5_snone,min: round trips on the test (mean over universes),52.2
+chosen_random,L60_e2.5_snone,"min: mean duration of a position, days",30.453650349028504
+chosen_random,L60_e2.5_snone,min: share of test days in a position,0.5264940239043824
+chosen_random,L60_e2.5_snone,random median: round trips on the test (mean over universes),43.4
+chosen_random,L60_e2.5_snone,"random median: mean duration of a position, days",30.507808104940885
+chosen_random,L60_e2.5_snone,random median: share of test days in a position,0.4381142098273572
+best_post_min,L60_e2.5_snone,T,-0.09516307691598166
+best_post_min,L60_e2.5_snone,Tj_median,-0.019082043166892253
+best_post_min,L60_e2.5_snone,Tj_p975,0.22066114373252718
+best_post_min,L60_e2.5_snone,percentile,28.999999999999996
+best_post_min,L60_e2.5_snone,p_high,0.7128712871287128
+best_post_min,L60_e2.5_snone,p_low,0.297029702970297
+best_post_min,L60_e2.5_snone,p,0.594059405940594
+best_post_min,L60_e2.5_snone,n_random,100.0
+best_post_min,L60_e2.5_snone,sharpe_min_u1,-0.6217233705368822
+best_post_min,L60_e2.5_snone,percentile_min_u1,1.0
+best_post_min,L60_e2.5_snone,sharpe_min_u2,-0.2561358275219417
+best_post_min,L60_e2.5_snone,percentile_min_u2,19.0
+best_post_min,L60_e2.5_snone,sharpe_min_u3,-0.1228091877891372
+best_post_min,L60_e2.5_snone,percentile_min_u3,28.999999999999996
+best_post_min,L60_e2.5_snone,sharpe_min_u4,0.35388461313349373
+best_post_min,L60_e2.5_snone,percentile_min_u4,94.0
+best_post_min,L60_e2.5_snone,sharpe_min_u5,0.17096838813455922
+best_post_min,L60_e2.5_snone,percentile_min_u5,70.0
+best_post_min,L60_e2.5_snone,share of test steps (universe x step) where the minimum beats the median random (Sharpe),0.472
+best_post_min,L60_e2.5_snone,Wilcoxon per step (mean over universes of min - median random net return): median difference,-0.007215547960696364
+best_post_min,L60_e2.5_snone,Wilcoxon per step: p (two-sided),0.04512268304824829
+best_post_min,L60_e2.5_snone,Wilcoxon per step: steps,25.0
+best_post_min,L60_e2.5_snone,min: round trips on the test (mean over universes),52.2
+best_post_min,L60_e2.5_snone,"min: mean duration of a position, days",30.453650349028504
+best_post_min,L60_e2.5_snone,min: share of test days in a position,0.5264940239043824
+best_post_min,L60_e2.5_snone,random median: round trips on the test (mean over universes),43.4
+best_post_min,L60_e2.5_snone,"random median: mean duration of a position, days",30.507808104940885
+best_post_min,L60_e2.5_snone,random median: share of test days in a position,0.4381142098273572
+best_post_random,L60_e2.5_snone,T,-0.09516307691598166
+best_post_random,L60_e2.5_snone,Tj_median,-0.019082043166892253
+best_post_random,L60_e2.5_snone,Tj_p975,0.22066114373252718
+best_post_random,L60_e2.5_snone,percentile,28.999999999999996
+best_post_random,L60_e2.5_snone,p_high,0.7128712871287128
+best_post_random,L60_e2.5_snone,p_low,0.297029702970297
+best_post_random,L60_e2.5_snone,p,0.594059405940594
+best_post_random,L60_e2.5_snone,n_random,100.0
+best_post_random,L60_e2.5_snone,sharpe_min_u1,-0.6217233705368822
+best_post_random,L60_e2.5_snone,percentile_min_u1,1.0
+best_post_random,L60_e2.5_snone,sharpe_min_u2,-0.2561358275219417
+best_post_random,L60_e2.5_snone,percentile_min_u2,19.0
+best_post_random,L60_e2.5_snone,sharpe_min_u3,-0.1228091877891372
+best_post_random,L60_e2.5_snone,percentile_min_u3,28.999999999999996
+best_post_random,L60_e2.5_snone,sharpe_min_u4,0.35388461313349373
+best_post_random,L60_e2.5_snone,percentile_min_u4,94.0
+best_post_random,L60_e2.5_snone,sharpe_min_u5,0.17096838813455922
+best_post_random,L60_e2.5_snone,percentile_min_u5,70.0
+best_post_random,L60_e2.5_snone,share of test steps (universe x step) where the minimum beats the median random (Sharpe),0.472
+best_post_random,L60_e2.5_snone,Wilcoxon per step (mean over universes of min - median random net return): median difference,-0.007215547960696364
+best_post_random,L60_e2.5_snone,Wilcoxon per step: p (two-sided),0.04512268304824829
+best_post_random,L60_e2.5_snone,Wilcoxon per step: steps,25.0
+best_post_random,L60_e2.5_snone,min: round trips on the test (mean over universes),52.2
+best_post_random,L60_e2.5_snone,"min: mean duration of a position, days",30.453650349028504
+best_post_random,L60_e2.5_snone,min: share of test days in a position,0.5264940239043824
+best_post_random,L60_e2.5_snone,random median: round trips on the test (mean over universes),43.4
+best_post_random,L60_e2.5_snone,"random median: mean duration of a position, days",30.507808104940885
+best_post_random,L60_e2.5_snone,random median: share of test days in a position,0.4381142098273572
+variant no_delay,L60_e2.0_snone,T,-0.1521420422580817
+variant no_delay,L60_e2.0_snone,Tj_median,-0.0411007145653495
+variant no_delay,L60_e2.0_snone,Tj_p975,0.17915859452590593
+variant no_delay,L60_e2.0_snone,percentile,14.000000000000002
+variant no_delay,L60_e2.0_snone,p_high,0.8613861386138614
+variant no_delay,L60_e2.0_snone,p_low,0.1485148514851485
+variant no_delay,L60_e2.0_snone,p,0.297029702970297
+variant no_delay,L60_e2.0_snone,n_random,100.0
+variant cost_0bp,L60_e2.0_snone,T,-0.031034210120570192
+variant cost_0bp,L60_e2.0_snone,Tj_median,0.0577699221916467
+variant cost_0bp,L60_e2.0_snone,Tj_p975,0.32739320107918957
+variant cost_0bp,L60_e2.0_snone,percentile,20.0
+variant cost_0bp,L60_e2.0_snone,p_high,0.801980198019802
+variant cost_0bp,L60_e2.0_snone,p_low,0.2079207920792079
+variant cost_0bp,L60_e2.0_snone,p,0.4158415841584158
+variant cost_0bp,L60_e2.0_snone,n_random,100.0
+variant cost_2bp,L60_e2.0_snone,T,-0.05889629916372326
+variant cost_2bp,L60_e2.0_snone,Tj_median,0.03626711218683089
+variant cost_2bp,L60_e2.0_snone,Tj_p975,0.3064245337853314
+variant cost_2bp,L60_e2.0_snone,percentile,18.0
+variant cost_2bp,L60_e2.0_snone,p_high,0.8217821782178217
+variant cost_2bp,L60_e2.0_snone,p_low,0.18811881188118812
+variant cost_2bp,L60_e2.0_snone,p,0.37623762376237624
+variant cost_2bp,L60_e2.0_snone,n_random,100.0
+deflated Sharpe ratio,L60_e2.0_snone,book Sharpe on the test (annualised),-0.4057418727415226
+deflated Sharpe ratio,L60_e2.0_snone,"expected maximum of the 24 trials, sr0 (annualised)",0.6902044019706972
+deflated Sharpe ratio,L60_e2.0_snone,DSR,7.510677656040128e-05
+deflated Sharpe ratio,L60_e2.0_snone,trials,24.0
+deflated Sharpe ratio,L60_e2.0_snone,test days,3012.0

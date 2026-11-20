@@ -1,0 +1,23 @@
+quantity,printed,thesis_panel,clean_panel
+"Sharpe, min nu, in sample",1.81,1.8132599540452277,1.8278599392717978
+"Sharpe, min nu, out of sample",-0.21,-0.21052923313008765,-0.2565346330764256
+"Sharpe, random, in sample",1.35,1.3509682147433653,1.4002285028150525
+"Sharpe, random, out of sample",-0.13,-0.1278042141116369,-0.12588984086653565
+"Half-life, min nu, in sample",1.6,1.5828183323911909,1.5260006204599763
+"Half-life, min nu, out of sample",16.9,16.850920007448764,15.789431483749198
+"Half-life, random, in sample",4.7,4.6677407159888045,4.510308728678142
+"Half-life, random, out of sample",17.2,17.17105465596474,16.549942942117966
+steps where min nu beats the median random (%),46,45.85365853658537,46.34146341463415
+"whole-period Sharpe of min nu, median over universes",-0.14,-0.14184010870857888,-0.2165110819470801
+"whole-period Sharpe of min nu, universe 1",-0.78,-0.7826806640307038,-0.7149953953634453
+"whole-period Sharpe of min nu, universe 2",-0.14,-0.14184010870857888,-0.2165110819470801
+"whole-period Sharpe of min nu, universe 3",-0.39,-0.39419406275993685,-0.39115766676509467
+"whole-period Sharpe of min nu, universe 4",0.25,0.24967558808381632,0.15830837895368555
+"whole-period Sharpe of min nu, universe 5",0.14,0.14066514584226456,0.13975071017922136
+"whole-period percentile of min nu among random, median",54,54.0,38.0
+"whole-period percentile, universe 1",0,0.0,0.0
+"whole-period percentile, universe 2",54,54.0,38.0
+"whole-period percentile, universe 3",5,5.0,4.0
+"whole-period percentile, universe 4",98,98.0,95.0
+"whole-period percentile, universe 5",93,93.0,90.0
+"assets in common with the previous step, min nu (mean)",0.89,0.89,0.87

@@ -1,0 +1,11 @@
+check,value,ok,note
+closed days in the panel (trading_panel),193,True,
+"exp04 reproduced row by row (|a - b| <= 1e-10 max(1, |b|), NaN in the same places)",18/18 columns,True,
+"Table 4.1 and the numbers under it, at the printed digits",22/22,True,
+"step 2's grid_worker with no closed day and the thesis rule reproduces exp04 (per step, whole period, Table 4.1 columns): max relative difference",1.33e-15,True,
+"rule47 (20, 2, 4) vs backtest.run on every exp04 row, in and out of sample: max |daily diff|",4.55e-13 over 41410 backtests (net 0.00e+00; same trade logs True),True,
+24 rules vs backtest.run with the same overrides (60 simulated windows): max |daily diff|,5.684341886080802e-14,True,same trade logs True; 11470 round trips
+"look-ahead: prices truncated after day t, signal to t and positions and P&L to t-1 unchanged (24 rules, 20 windows, every 7th day)",8160.0,True,
+"initialisation: backtest.run depends on the last Z_LOOKBACK estimation days only (z of the first test days from the estimation tail, no warm-up inside the test window)",,True,"exp04.trade('oos', S_in, S_out, ...) passes the whole estimation window; backtest.run prepends S_in[-L:]"
+"initialisation: rule47 with L = 10, 20, 60 depends on the last L estimation days only",,True,L = 60 uses the last 60 days of the estimation window
+estimated time of step 2 under 2 hours,0.29 h,True,

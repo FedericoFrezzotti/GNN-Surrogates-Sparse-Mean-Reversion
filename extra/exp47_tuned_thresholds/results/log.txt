@@ -1,0 +1,386 @@
+====================================================================================================
+exp47 --check  2026-11-20T04:52:47  (Frezzo)
+HEAD 2def51c3fe7f4f417fde4a29bca1d984dd89c7d3; tag consegna-17-11: exists, b0c1c051607c853e9b70dbb48fd61c7bf5bd5a36
+python 3.12.9, numpy 2.0.1, pandas 2.2.3, scipy 1.15.3; BLAS threads: default (OMP_NUM_THREADS=None, MKL_NUM_THREADS=None), cores 22, workers 5
+free RAM 1.82 GiB of 15.50 GiB
+md5 data/prices.pkl: 2fb87fd16ef464d635b294966ded15e4
+md5 results/exp04_walkforward.csv: deb4be8135495d77fa5ed9c24a9b4046
+md5 experiments/exp04_walkforward.py: 43a9a441cc35559b06a8836752397096
+md5 experiments/exp32_residual_ltr.py: 0cc87dd8d5138e84a9b606d6f20e0f73
+md5 extra/exp44_max_nu/exp44_max_nu.py: d987c0da34af66c03117e7e4c6038ade
+md5 config.py: 7890ed88b04c3148ef232611adce1989
+md5 src/backtest.py: 69109aba50edd49b4b69d0479162ed6c
+md5 src/selection.py: fb3be1cf31cf699c4d2b42828ffbdccf
+md5 src/estimation.py: 07fe7a0ca879fed729eb8e054cc65453
+md5 src/diagnostics.py: 2fa78b5dc7a7d93c87ec31df91a8d005
+md5 src/data_io.py: b70de7fd083cb75936ba6d75da202a5a
+test_convention and backtest.self_test: passed
+panel 5449 days x 345 series, 2005-01-03 .. 2025-11-20; closed days (exp32.trading_panel: every log price equal to the previous day's) 193
+walk-forward: 5 universes x 41 steps; first test day 2005-12-19, last 2025-08-08; validation steps 16, test steps 25
+  CHECK closed days in the panel (trading_panel): 193 -> ok 
+exp04's random strategies: oos_rand[u, j - 1, days] = daily P&L of random_j at each step, so the strategy j chains the j-th random support step by step; the percentile is percentile_of(Sharpe of the minimum, the 100 Sharpes): the share strictly below (src/diagnostics.py). Same definition as in the prompt.
+  [enum thesis] universe 2 step 10/41  10.5 s
+  [enum thesis] universe 4 step 10/41  10.6 s
+  [enum thesis] universe 3 step 10/41  10.1 s
+  [enum thesis] universe 5 step 10/41  10.7 s
+  [enum thesis] universe 1 step 10/41  11.2 s
+  [enum thesis] universe 2 step 20/41  9.5 s
+  [enum thesis] universe 3 step 20/41  9.8 s
+  [enum thesis] universe 4 step 20/41  9.9 s
+  [enum thesis] universe 5 step 20/41  9.9 s
+  [enum thesis] universe 1 step 20/41  11.2 s
+  [enum thesis] universe 2 step 30/41  10.0 s
+  [enum thesis] universe 4 step 30/41  10.6 s
+  [enum thesis] universe 3 step 30/41  10.4 s
+  [enum thesis] universe 5 step 30/41  10.8 s
+  [enum thesis] universe 1 step 30/41  11.3 s
+  [enum thesis] universe 2 step 40/41  9.0 s
+  [enum thesis] universe 4 step 40/41  8.8 s
+  [enum thesis] universe 3 step 40/41  9.6 s
+  [enum thesis] universe 5 step 40/41  10.3 s
+  [enum thesis] universe 1 step 40/41  11.5 s
+  [enum thesis] universe 2 step 41/41  11.3 s
+  [enum thesis] universe 4 step 41/41  11.7 s
+  [enum thesis] universe 3 step 41/41  11.1 s
+  [enum thesis] universe 5 step 41/41  9.9 s
+  [enum thesis] universe 1 step 41/41  8.6 s
+enumeration thesis (5 processes): 7.1 min; seconds per window: median 10.27
+  [thesis] universe 5 step 10/41 traded
+  [thesis] universe 1 step 10/41 traded
+  [thesis] universe 4 step 10/41 traded
+  [thesis] universe 2 step 10/41 traded
+  [thesis] universe 3 step 10/41 traded
+  [thesis] universe 5 step 20/41 traded
+  [thesis] universe 4 step 20/41 traded
+  [thesis] universe 1 step 20/41 traded
+  [thesis] universe 2 step 20/41 traded
+  [thesis] universe 3 step 20/41 traded
+  [thesis] universe 5 step 30/41 traded
+  [thesis] universe 1 step 30/41 traded
+  [thesis] universe 4 step 30/41 traded
+  [thesis] universe 2 step 30/41 traded
+  [thesis] universe 3 step 30/41 traded
+  [thesis] universe 5 step 40/41 traded
+  [thesis] universe 1 step 40/41 traded
+  [thesis] universe 2 step 40/41 traded
+  [thesis] universe 3 step 40/41 traded
+  [thesis] universe 4 step 40/41 traded
+  [thesis] universe 5 step 41/41 traded
+  [thesis] universe 1 step 41/41 traded
+  [thesis] universe 2 step 41/41 traded
+  [thesis] universe 3 step 41/41 traded
+  [thesis] universe 4 step 41/41 traded
+thesis panel, thesis rule (exp04's trade, backtest.run, rule47): 0.4 min
+row-by-row check against results/exp04_walkforward.csv (20705 rows; |a - b| <= 1e-10 max(1, |b|), NaN in the same places):
+                       column     n  max_abs  max_rel  nan_same   ok
+                         rows 20705      NaN      NaN      True True
+(universe, step, basket) keys 20705      NaN      NaN      True True
+                    oos_start 20705      NaN      NaN      True True
+                       assets 20705      NaN      NaN      True True
+                           nu 20705 9.55e-14 9.55e-14      True True
+                  common_prev   200 0.00e+00 0.00e+00      True True
+                is_net_return 20705 4.35e-13 4.35e-13      True True
+                    is_sharpe 20705 4.11e-12 4.11e-12      True True
+                  is_n_trades 20705 0.00e+00 0.00e+00      True True
+                is_stop_share 20705 8.33e-17 8.33e-17      True True
+                      is_phi2 20705 1.17e-13 1.17e-13      True True
+                 is_half_life 20705 3.87e-12 5.71e-13      True True
+               oos_net_return 20705 2.16e-13 2.16e-13      True True
+                   oos_sharpe 20705 5.76e-12 5.76e-12      True True
+                 oos_n_trades 20705 0.00e+00 0.00e+00      True True
+               oos_stop_share 20705 5.55e-17 5.55e-17      True True
+                     oos_phi2 20705 5.77e-13 5.77e-13      True True
+                oos_half_life 20705 2.03e-06 4.41e-11      True True
+  CHECK exp04 reproduced row by row (|a - b| <= 1e-10 max(1, |b|), NaN in the same places): 18/18 columns -> ok 
+                                              quantity   value rounded printed   ok
+                             Sharpe, min nu, in sample  1.8133    1.81    1.81 True
+                         Sharpe, min nu, out of sample -0.2105   -0.21   -0.21 True
+                             Sharpe, random, in sample  1.3510    1.35    1.35 True
+                         Sharpe, random, out of sample -0.1278   -0.13   -0.13 True
+                          Half-life, min nu, in sample  1.5828     1.6     1.6 True
+                      Half-life, min nu, out of sample 16.8509    16.9    16.9 True
+                          Half-life, random, in sample  4.6677     4.7     4.7 True
+                      Half-life, random, out of sample 17.1711    17.2    17.2 True
+        steps where min nu beats the median random (%) 45.8537      46      46 True
+  whole-period Sharpe of min nu, median over universes -0.1418   -0.14   -0.14 True
+             whole-period Sharpe of min nu, universe 1 -0.7827   -0.78   -0.78 True
+             whole-period Sharpe of min nu, universe 2 -0.1418   -0.14   -0.14 True
+             whole-period Sharpe of min nu, universe 3 -0.3942   -0.39   -0.39 True
+             whole-period Sharpe of min nu, universe 4  0.2497    0.25    0.25 True
+             whole-period Sharpe of min nu, universe 5  0.1407    0.14    0.14 True
+whole-period percentile of min nu among random, median 54.0000      54      54 True
+                   whole-period percentile, universe 1  0.0000       0       0 True
+                   whole-period percentile, universe 2 54.0000      54      54 True
+                   whole-period percentile, universe 3  5.0000       5       5 True
+                   whole-period percentile, universe 4 98.0000      98      98 True
+                   whole-period percentile, universe 5 93.0000      93      93 True
+assets in common with the previous step, min nu (mean)  0.8900    0.89    0.89 True
+  CHECK Table 4.1 and the numbers under it, at the printed digits: 22/22 -> ok 
+  [grid] universe 2: 1 configurations, 0.2 min
+  [grid] universe 1: 1 configurations, 0.2 min
+  [grid] universe 3: 1 configurations, 0.2 min
+  [grid] universe 5: 1 configurations, 0.2 min
+  [grid] universe 4: 1 configurations, 0.2 min
+  CHECK step 2's grid_worker with no closed day and the thesis rule reproduces exp04 (per step, whole period, Table 4.1 columns): max relative difference: 1.33e-15 -> ok 
+  CHECK rule47 (20, 2, 4) vs backtest.run on every exp04 row, in and out of sample: max |daily diff|: 4.55e-13 over 41410 backtests (net 0.00e+00; same trade logs True) -> ok 
+                                                                                                                                                                  check        value        limit   ok                                                                                                     note
+                                                                              24 rules vs backtest.run with the same overrides (60 simulated windows): max |daily diff| 5.684342e-14 1.000000e-10 True                                                                  same trade logs True; 11470 round trips
+                                     look-ahead: prices truncated after day t, signal to t and positions and P&L to t-1 unchanged (24 rules, 20 windows, every 7th day) 8.160000e+03          NaN True                                                                                                         
+initialisation: backtest.run depends on the last Z_LOOKBACK estimation days only (z of the first test days from the estimation tail, no warm-up inside the test window)          NaN          NaN True exp04.trade('oos', S_in, S_out, ...) passes the whole estimation window; backtest.run prepends S_in[-L:]
+                                                                                  initialisation: rule47 with L = 10, 20, 60 depends on the last L estimation days only          NaN          NaN True                                                    L = 60 uses the last 60 days of the estimation window
+  CHECK 24 rules vs backtest.run with the same overrides (60 simulated windows): max |daily diff|: 5.684341886080802e-14 -> ok same trade logs True; 11470 round trips
+  CHECK look-ahead: prices truncated after day t, signal to t and positions and P&L to t-1 unchanged (24 rules, 20 windows, every 7th day): 8160.0 -> ok 
+  CHECK initialisation: backtest.run depends on the last Z_LOOKBACK estimation days only (z of the first test days from the estimation tail, no warm-up inside the test window): nan -> ok exp04.trade('oos', S_in, S_out, ...) passes the whole estimation window; backtest.run prepends S_in[-L:]
+  CHECK initialisation: rule47 with L = 10, 20, 60 depends on the last L estimation days only: nan -> ok L = 60 uses the last 60 days of the estimation window
+closed days in the estimation windows: per step 7 .. 11 (mean 8.9); distinct 187 of 193
+closed days in the test windows: per step 3 .. 8 (mean 4.5); total 185 (each test day in one window); distinct 185
+exp04's executions on a closed day (at the price of the signal day):
+       window basket execution      n  on_closed_day  share
+    in sample   best      exit   2405             75 0.0312
+    in sample   best     final     56              0 0.0000
+    in sample   best      open   2540             61 0.0240
+    in sample   best      stop     79              0 0.0000
+    in sample random      exit 213500           5828 0.0273
+    in sample random     final   9338              0 0.0000
+    in sample random      open 237877           6976 0.0293
+    in sample random      stop  15039            301 0.0200
+out of sample   best      exit    962             26 0.0270
+out of sample   best     final    112              0 0.0000
+out of sample   best      open   1198             37 0.0309
+out of sample   best      stop    124              1 0.0081
+out of sample random      exit  93203           2901 0.0311
+out of sample random     final  10981              0 0.0000
+out of sample random      open 116641           3449 0.0296
+out of sample random      stop  12457            327 0.0263
+    in sample   best       all   5080            136 0.0268
+    in sample random       all 475754          13105 0.0275
+out of sample   best       all   2396             64 0.0267
+out of sample random       all 233282           6677 0.0286
+         both   both       all 716512          19982 0.0279
+scripts of Parts I and II and the closed days:
+                                         script  reads_panel  drops_closed_days              reads_outputs_of            loads_functions_of  uses_closed_days
+      experiments/check_2026_11_12_dividends.py         True              False                                                                          True
+experiments/check_2026_11_12_exp17_objective.py        False              False                         exp17                         exp17             False
+       experiments/check_2026_11_12_wf_table.py        False              False                         exp04                                            True
+             experiments/check_leakage_exp08.py        False              False                                                       exp08             False
+              experiments/exp00_prepare_data.py         True              False                                                                          True
+                   experiments/exp01_premise.py         True              False                                                                          True
+                experiments/exp02_pure_noise.py        False              False                                                                         False
+                   experiments/exp03_trading.py         True              False                         exp01                                            True
+               experiments/exp04_walkforward.py         True              False                                                                          True
+                   experiments/exp05_planted.py        False              False                                                                         False
+           experiments/exp06_graph_stability.py         True              False                         exp04                                            True
+          experiments/exp07_sector_universes.py         True              False                         exp06                                            True
+                   experiments/exp08_dataset.py         True              False                         exp04                                            True
+       experiments/exp09_dataset_diagnostics.py        False              False                         exp08                         exp08              True
+                 experiments/exp10_baselines.py        False              False                   exp08 exp09                                            True
+        experiments/exp11_target_reliability.py        False              False                                                       exp08             False
+          experiments/exp12_vr_decomposition.py        False              False                         exp11                   exp08 exp09             False
+                experiments/exp13_robustness.py        False              False       exp03 exp05 exp08 exp11                   exp05 exp08              True
+                  experiments/exp14_treasury.py        False              False                         exp11                         exp11             False
+              experiments/exp15_long_windows.py         True              False                                                       exp08              True
+             experiments/exp16_treasury_deep.py        False              False                         exp14             exp09 exp10 exp14             False
+             experiments/exp17_sim_surrogate.py        False              False                                                       exp10             False
+                       experiments/exp18_gnn.py        False              False                         exp17                         exp17             False
+                  experiments/exp19_transfer.py        False              False       exp08 exp10 exp16 exp17 exp08 exp10 exp14 exp16 exp17              True
+                experiments/exp20_robustness.py         True              False                   exp01 exp11       exp01 exp06 exp08 exp11              True
+             experiments/exp21_halflife_band.py        False              False             exp04 exp08 exp09                                            True
+          experiments/exp22_treasury_trading.py         True              False                   exp03 exp04             exp03 exp04 exp16              True
+            experiments/exp23_energy_futures.py        False              False                         exp14             exp04 exp11 exp14             False
+          experiments/exp24_final_comparison.py         True              False exp01 exp04 exp08 exp10 exp19 exp08 exp10 exp18 exp19 exp20              True
+                 experiments/exp25_denoising.py         True              False             exp04 exp05 exp24             exp04 exp05 exp24              True
+                        experiments/exp26_fx.py        False              False                                                 exp04 exp14             False
+               experiments/exp27_deflated_nu.py        False              False exp05 exp22 exp23 exp24 exp26 exp04 exp16 exp23 exp24 exp26              True
+                experiments/exp28_dual_class.py         True              False                         exp01       exp08 exp10 exp18 exp20              True
+              experiments/exp29_pair_trading.py         True              False                         exp28                         exp28              True
+              experiments/exp30_amortisation.py         True              False                         exp04                         exp10              True
+              experiments/posthoc_2026_10_26.py        False              False             exp33 exp34 exp40                   exp34 exp40             False
+exp04 uses the closed days: True
+clean panel: estimation windows 239 .. 243 days (mean 241.1); test windows 117 .. 122 (mean 120.5); in sample the thesis rule warms up on the first 20 and trades the rest
+      part  steps  first_step  last_step  first_day   last_day  days_thesis_panel  days_clean_panel
+validation     16           1         16 2005-12-19 2013-08-16               2000              1928
+      test     25          17         41 2013-08-19 2025-08-08               3125              3012
+smallest visible difference (random strategies, thesis panel and rule, test steps; T_j = mean over the universes of the Sharpe of the chained test days):
+                                                                          measure     value
+                                                            median of the 100 T_j    -0.208
+                                                                 2.5th percentile    -0.392
+                                                                97.5th percentile    -0.019
+second largest T_j (p < 0.05 with the preregistered p needs at most one T_j >= T)    -0.014
+                                                                      largest T_j    -0.005
+                                                         test days (thesis panel) +3125.000
+timing on one simulated step: 24 rules x 101 baskets 0.8 s; thesis rule in and out of sample 0.1 s
+estimated step 2: enumeration thesis 7.1 min + thesis trading 0.4 min + enumeration clean 7.1 min + grid 0.9 min (one universe per process, 41 steps, 24 rules plus 3 variants, x1.3) + 2 min = 0.29 h (limit 2.0 h)
+  CHECK estimated time of step 2 under 2 hours: 0.29 h -> ok 
+step 0 done: 7.9 min; all checks passed: True
+====================================================================================================
+exp47 --run  2026-11-20T05:04:29  (Frezzo)
+HEAD bba90c11fcb5ea8f8e61a64ea4ef04f2eee5816b; tag consegna-17-11: exists, b0c1c051607c853e9b70dbb48fd61c7bf5bd5a36
+python 3.12.9, numpy 2.0.1, pandas 2.2.3, scipy 1.15.3; BLAS threads: default (OMP_NUM_THREADS=None, MKL_NUM_THREADS=None), cores 22, workers 5
+free RAM 2.68 GiB of 15.50 GiB
+md5 data/prices.pkl: 2fb87fd16ef464d635b294966ded15e4
+md5 results/exp04_walkforward.csv: deb4be8135495d77fa5ed9c24a9b4046
+md5 experiments/exp04_walkforward.py: 43a9a441cc35559b06a8836752397096
+md5 experiments/exp32_residual_ltr.py: 0cc87dd8d5138e84a9b606d6f20e0f73
+md5 extra/exp44_max_nu/exp44_max_nu.py: d987c0da34af66c03117e7e4c6038ade
+md5 config.py: 7890ed88b04c3148ef232611adce1989
+md5 src/backtest.py: 69109aba50edd49b4b69d0479162ed6c
+md5 src/selection.py: fb3be1cf31cf699c4d2b42828ffbdccf
+md5 src/estimation.py: 07fe7a0ca879fed729eb8e054cc65453
+md5 src/diagnostics.py: 2fa78b5dc7a7d93c87ec31df91a8d005
+md5 src/data_io.py: b70de7fd083cb75936ba6d75da202a5a
+preregistration committed: bba90c11fcb5ea8f8e61a64ea4ef04f2eee5816b 2026-11-20T05:04:10+01:00; md5 7992263b8adcf1c88fe2d024e0b1a309
+panel 5449 days x 345 series, 2005-01-03 .. 2025-11-20; closed days (exp32.trading_panel: every log price equal to the previous day's) 193
+walk-forward: 5 universes x 41 steps; first test day 2005-12-19, last 2025-08-08; validation steps 16, test steps 25
+  [enum thesis] universe 1 step 10/41  8.8 s
+  [enum thesis] universe 2 step 10/41  8.9 s
+  [enum thesis] universe 5 step 10/41  8.9 s
+  [enum thesis] universe 3 step 10/41  8.8 s
+  [enum thesis] universe 4 step 10/41  9.0 s
+  [enum thesis] universe 5 step 20/41  8.8 s
+  [enum thesis] universe 1 step 20/41  8.9 s
+  [enum thesis] universe 2 step 20/41  8.8 s
+  [enum thesis] universe 3 step 20/41  9.3 s
+  [enum thesis] universe 4 step 20/41  9.4 s
+  [enum thesis] universe 1 step 30/41  8.8 s
+  [enum thesis] universe 5 step 30/41  8.6 s
+  [enum thesis] universe 4 step 30/41  8.9 s
+  [enum thesis] universe 2 step 30/41  9.4 s
+  [enum thesis] universe 3 step 30/41  9.7 s
+  [enum thesis] universe 1 step 40/41  8.8 s
+  [enum thesis] universe 5 step 40/41  8.9 s
+  [enum thesis] universe 4 step 40/41  8.9 s
+  [enum thesis] universe 2 step 40/41  9.2 s
+  [enum thesis] universe 3 step 40/41  9.7 s
+  [enum thesis] universe 1 step 41/41  11.4 s
+  [enum thesis] universe 5 step 41/41  11.8 s
+  [enum thesis] universe 4 step 41/41  11.8 s
+  [enum thesis] universe 2 step 41/41  11.1 s
+  [enum thesis] universe 3 step 41/41  10.7 s
+enumeration thesis (5 processes): 6.6 min; seconds per window: median 9.10
+  [thesis] universe 5 step 10/41 traded
+  [thesis] universe 2 step 10/41 traded
+  [thesis] universe 1 step 10/41 traded
+  [thesis] universe 4 step 10/41 traded
+  [thesis] universe 3 step 10/41 traded
+  [thesis] universe 5 step 20/41 traded
+  [thesis] universe 1 step 20/41 traded
+  [thesis] universe 2 step 20/41 traded
+  [thesis] universe 4 step 20/41 traded
+  [thesis] universe 3 step 20/41 traded
+  [thesis] universe 2 step 30/41 traded
+  [thesis] universe 3 step 30/41 traded
+  [thesis] universe 4 step 30/41 traded
+  [thesis] universe 1 step 30/41 traded
+  [thesis] universe 5 step 30/41 traded
+  [thesis] universe 1 step 40/41 traded
+  [thesis] universe 5 step 40/41 traded
+  [thesis] universe 2 step 40/41 traded
+  [thesis] universe 4 step 40/41 traded
+  [thesis] universe 3 step 40/41 traded
+  [thesis] universe 5 step 41/41 traded
+  [thesis] universe 1 step 41/41 traded
+  [thesis] universe 2 step 41/41 traded
+  [thesis] universe 3 step 41/41 traded
+  [thesis] universe 4 step 41/41 traded
+thesis panel, thesis rule (exp04's trade, backtest.run, rule47): 0.4 min
+row-by-row check against results/exp04_walkforward.csv (20705 rows; |a - b| <= 1e-10 max(1, |b|), NaN in the same places):
+                       column     n  max_abs  max_rel  nan_same   ok
+                         rows 20705      NaN      NaN      True True
+(universe, step, basket) keys 20705      NaN      NaN      True True
+                    oos_start 20705      NaN      NaN      True True
+                       assets 20705      NaN      NaN      True True
+                           nu 20705 9.55e-14 9.55e-14      True True
+                  common_prev   200 0.00e+00 0.00e+00      True True
+                is_net_return 20705 4.35e-13 4.35e-13      True True
+                    is_sharpe 20705 4.11e-12 4.11e-12      True True
+                  is_n_trades 20705 0.00e+00 0.00e+00      True True
+                is_stop_share 20705 8.33e-17 8.33e-17      True True
+                      is_phi2 20705 1.17e-13 1.17e-13      True True
+                 is_half_life 20705 3.87e-12 5.71e-13      True True
+               oos_net_return 20705 2.16e-13 2.16e-13      True True
+                   oos_sharpe 20705 5.76e-12 5.76e-12      True True
+                 oos_n_trades 20705 0.00e+00 0.00e+00      True True
+               oos_stop_share 20705 5.55e-17 5.55e-17      True True
+                     oos_phi2 20705 5.77e-13 5.77e-13      True True
+                oos_half_life 20705 2.03e-06 4.41e-11      True True
+  [enum clean] universe 2 step 10/41  8.0 s
+  [enum clean] universe 4 step 10/41  8.0 s
+  [enum clean] universe 5 step 10/41  8.0 s
+  [enum clean] universe 3 step 10/41  8.1 s
+  [enum clean] universe 1 step 10/41  8.4 s
+  [enum clean] universe 2 step 20/41  8.3 s
+  [enum clean] universe 5 step 20/41  8.5 s
+  [enum clean] universe 3 step 20/41  8.5 s
+  [enum clean] universe 4 step 20/41  8.7 s
+  [enum clean] universe 1 step 20/41  9.1 s
+  [enum clean] universe 5 step 30/41  8.4 s
+  [enum clean] universe 2 step 30/41  8.3 s
+  [enum clean] universe 3 step 30/41  8.5 s
+  [enum clean] universe 4 step 30/41  8.5 s
+  [enum clean] universe 1 step 30/41  9.4 s
+  [enum clean] universe 2 step 40/41  8.1 s
+  [enum clean] universe 3 step 40/41  8.1 s
+  [enum clean] universe 5 step 40/41  8.2 s
+  [enum clean] universe 4 step 40/41  8.3 s
+  [enum clean] universe 1 step 40/41  9.4 s
+  [enum clean] universe 5 step 41/41  10.5 s
+  [enum clean] universe 2 step 41/41  10.8 s
+  [enum clean] universe 3 step 41/41  11.0 s
+  [enum clean] universe 4 step 41/41  10.3 s
+  [enum clean] universe 1 step 41/41  10.0 s
+enumeration clean (5 processes): 6.1 min; seconds per window: median 8.47
+clean panel: same invalid supports as the thesis panel in every window: True (so exp04's stream would draw the same random supports); minimum unchanged in 179 of 205 windows
+  [grid] universe 5: 24 configurations, 0.7 min
+  [grid] universe 2: 24 configurations, 0.7 min
+  [grid] universe 3: 24 configurations, 0.7 min
+  [grid] universe 1: 24 configurations, 0.7 min
+  [grid] universe 4: 24 configurations, 0.7 min
+grid (24 rules, clean panel): 0.7 min; clean minimum: weights of the main pass vs the enumeration max diff 0.0e+00; supports without weights on the clean window 0
+validation: rule of the minimum L60_e2.0_snone (mean Sharpe +0.260; thesis rule -0.049); rule of the random supports L60_e2.5_snone (mean median +0.083)
+main test (L60_e2.0_snone): T -0.170, median T_j -0.045, percentile 14, p 0.297 -> success False; anche con soglie tarate il paniere a nu minima non si distingue dal caso fuori campione
+  [grid] universe 1: 3 configurations, 0.1 min
+  [grid] universe 4: 3 configurations, 0.1 min
+  [grid] universe 5: 3 configurations, 0.1 min
+  [grid] universe 3: 3 configurations, 0.1 min
+  [grid] universe 2: 3 configurations, 0.1 min
+variants of the chosen rule: 0.1 min
+Table 4.1, thesis panel vs clean panel (thesis rule):
+                                              quantity printed  thesis_panel  clean_panel
+                             Sharpe, min nu, in sample    1.81        +1.813       +1.828
+                         Sharpe, min nu, out of sample   -0.21        -0.211       -0.257
+                             Sharpe, random, in sample    1.35        +1.351       +1.400
+                         Sharpe, random, out of sample   -0.13        -0.128       -0.126
+                          Half-life, min nu, in sample     1.6        +1.583       +1.526
+                      Half-life, min nu, out of sample    16.9       +16.851      +15.789
+                          Half-life, random, in sample     4.7        +4.668       +4.510
+                      Half-life, random, out of sample    17.2       +17.171      +16.550
+        steps where min nu beats the median random (%)      46       +45.854      +46.341
+  whole-period Sharpe of min nu, median over universes   -0.14        -0.142       -0.217
+             whole-period Sharpe of min nu, universe 1   -0.78        -0.783       -0.715
+             whole-period Sharpe of min nu, universe 2   -0.14        -0.142       -0.217
+             whole-period Sharpe of min nu, universe 3   -0.39        -0.394       -0.391
+             whole-period Sharpe of min nu, universe 4    0.25        +0.250       +0.158
+             whole-period Sharpe of min nu, universe 5    0.14        +0.141       +0.140
+whole-period percentile of min nu among random, median      54       +54.000      +38.000
+                   whole-period percentile, universe 1       0        +0.000       +0.000
+                   whole-period percentile, universe 2      54       +54.000      +38.000
+                   whole-period percentile, universe 3       5        +5.000       +4.000
+                   whole-period percentile, universe 4      98       +98.000      +95.000
+                   whole-period percentile, universe 5      93       +93.000      +90.000
+assets in common with the previous step, min nu (mean)    0.89        +0.890       +0.870
+                                                                                                                                             test           rule         T  percentile        p success                                                                                 reading
+                                                                                                                                             main L60_e2.0_snone -0.169704        14.0 0.297030   False anche con soglie tarate il paniere a nu minima non si distingue dal caso fuori campione
+                                                                                                                              descriptive: thesis    L20_e2.0_s4 -0.348706        12.0 0.257426     NaN                                                                                        
+                                                                                                                       descriptive: chosen_random L60_e2.5_snone -0.095163        29.0 0.594059     NaN                                                                                        
+                                                                                     descriptive: best_post_min (looks at the test, not tradable) L60_e2.5_snone -0.095163        29.0 0.594059     NaN                                                                                        
+                                                                                  descriptive: best_post_random (looks at the test, not tradable) L60_e2.5_snone -0.095163        29.0 0.594059     NaN                                                                                        
+                                                                                                               descriptive: chosen rule, no_delay L60_e2.0_snone -0.152142        14.0 0.297030     NaN                                                                                        
+                                                                                                               descriptive: chosen rule, cost_0bp L60_e2.0_snone -0.031034        20.0 0.415842     NaN                                                                                        
+                                                                                                               descriptive: chosen rule, cost_2bp L60_e2.0_snone -0.058896        18.0 0.376238     NaN                                                                                        
+                                                                             descriptive: deflated Sharpe ratio of the book of the five universes L60_e2.0_snone -0.405742         NaN 0.999925     NaN                                                        DSR 0.000, sr0 +0.690 annualised
+                                                                                                    prediction 1. exp04 usa i giorni chiusi (85%)                      NaN         NaN      NaN    True                                                                                   holds
+prediction 2. pannello pulito, regola della tesi: mediana fuori campione della nu minima in [-0,26; -0,16] e percentile mediano in [30; 70] (80%)                      NaN         NaN      NaN    True                                                                                   holds
+                                                                  prediction 3. regola scelta per la nu minima diversa da quella della tesi (75%)                      NaN         NaN      NaN    True                                                                                   holds
+                                                                                                            prediction 4. T in [-0,5; +0,1] (75%)                      NaN         NaN      NaN    True                                                                                   holds
+                                                                                                  prediction 5. successo del test principale (5%)                      NaN         NaN      NaN   False                                                                           does not hold
+step 2 done: 14.0 min
