@@ -1,0 +1,10 @@
+part,strategy,timing,band,same_days,gap_gross,gap_turnover,gap_short,gap_net,sharpe_net,holds
+reproduction,rev20,a,50,True,0.0,0.0,0.0,0.0,0.04372305165395664,True
+reproduction,rev20,b,50,True,0.0,0.0,0.0,0.0,0.04413655400162125,True
+reproduction,rev20,c,50,True,0.0,0.0,0.0,0.0,-0.015420313356827598,True
+reproduction,A,a,25,True,0.0,0.0,0.0,0.0,0.17391202308285492,True
+reproduction,A,b,25,True,0.0,0.0,0.0,0.0,0.1064014631322005,True
+reproduction,A,c,25,True,0.0,0.0,0.0,0.0,0.02750374176504367,True
+reproduction,sig,a,50,True,0.0,0.0,0.0,0.0,0.04149079838287333,True
+reproduction,sig,b,50,True,0.0,0.0,0.0,0.0,-0.08084890693333951,True
+reproduction,sig,c,50,True,0.0,0.0,0.0,0.0,-0.11422250118156935,True

@@ -1,0 +1,665 @@
+====================================================================================================
+exp49 --check  2026-11-20T13:15:25  (Frezzo)
+HEAD 99af29f4394d5efd194f21685120703ffa3ffd97; tag consegna-17-11: exists, b0c1c051607c853e9b70dbb48fd61c7bf5bd5a36
+python 3.12.9, numpy 2.0.1, pandas 2.2.3, scipy 1.15.3, torch 2.5.1+cpu; torch threads per process 5, workers 3; cores 22; BLAS threads default
+free RAM at the start: 2.20 GiB of 15.50 GiB; largest (private GiB): [redacted]
+md5 config.py: 7890ed88b04c3148ef232611adce1989
+md5 experiments/exp32_residual_ltr.py: 0cc87dd8d5138e84a9b606d6f20e0f73
+md5 experiments/exp33_gpz_replication.py: ee58c4bb9d879a7d548ffcf739d65f60
+md5 experiments/exp33b_addendum.py: ffba1c8cbeb11702f27320f85de99074
+md5 experiments/exp34_cost_aware.py: d47e0a16401aa93f1cdc45a378599170
+md5 extra/exp42_open_execution/exp42_open_execution.py: 95c60d17c70dd8f045e044a951366767
+md5 src/data_io.py: b70de7fd083cb75936ba6d75da202a5a
+md5 src/features.py: 9a2bb77d172b304995e5bbbe2acedec0
+md5 src/diagnostics.py: 2fa78b5dc7a7d93c87ec31df91a8d005
+md5 extra/exp46_learned_sparse/lib46.py: a4730c1fd32ee738705b5bf458c1debb
+md5 extra/exp46_learned_sparse/nets46.py: 545eed1ea005d5896fd5614e9b45b681
+md5 extra/exp46_learned_sparse/run46.py: 5734ba6399e595ac7c1530f0a772052d
+md5 extra/exp46_learned_sparse/preregistration.md: fcbb1227fbe760e5b03869a5c7dbe3ae
+md5 extra/exp46_learned_sparse/README.md: 2a694272c86623ddb853d39cc8bd25da
+md5 data/prices.pkl: 2fb87fd16ef464d635b294966ded15e4
+md5 data/treasury_yields.csv: 21ef1476dbc8201c49c1e52902e7248a
+md5 extra/exp42_open_execution/data/yahoo_ohlc_2026-11-15.parquet: 6c8fe42cad550ba3f37ab147eb415fa7
+md5 extra/exp42_open_execution/results/data_check.csv: eb589f489878f1b50c577797ef01dc07
+md5 extra/exp46_learned_sparse/results/daily.parquet: 42551961a7c86c56dcaf6402343e6759
+md5 extra/exp46_learned_sparse/results/summary.csv: 3a7b9d302d09a0e6571aa3a37661f8b3
+md5 extra/exp46_learned_sparse/results/tests.csv: 0315cd365261cbe5f6ca61e89eed4e1b
+md5 extra/exp46_learned_sparse/results/validation.csv: 73b6c4f15d238e73ed372c3fb6c4870c
+md5 extra/exp46_learned_sparse/results/regimes.csv: 4ab69f679b24b663f1ec78715543d94c
+md5 extra/exp46_learned_sparse/results/weeks.csv: e9d13348439af856e19dedc96727b578
+md5 extra/exp46_learned_sparse/results/years.csv: abaa3e4c54705a6ec9e7aba491b0b260
+md5 extra/exp46_learned_sparse/results/sim_summary.csv: cebf50a0bbfc8d58d1f2c1671c3ba070
+md5 extra/exp46_learned_sparse/results/sim_daily.parquet: 53a852feb78ee710f5aaf8b59345be56
+md5 extra/exp46_learned_sparse/results/sim_gate.csv: aaa2d2139549d4f647adc75a6f4d192d
+md5 extra/exp46_learned_sparse/results/sim_validation.csv: 3b3be4676b4a637046795ad310300f8f
+md5 extra/exp46_learned_sparse/results/sim_ppo_train.csv: 55d98cb2a753fd3feb82010a66887946
+md5 %TEMP%/exp46_cache/real_beta.npy: ca467121062aa74f22a1ce1860ac035a
+md5 %TEMP%/exp46_cache/real_C1.npy: 7dd58f3cb7ba796efa6b669c9434f18a
+md5 %TEMP%/exp46_cache/real_C10.npy: 99619b4e475174f03453d9bebedcb867
+md5 %TEMP%/exp46_cache/real_c20.npy: 20897a3a9fc560345db0d3d5ca9d0422
+md5 %TEMP%/exp46_cache/real_C5.npy: f2f22144eb8b9fcb0db11c1185d3b84c
+md5 %TEMP%/exp46_cache/real_common.npy: f1e03b771735c4a17bb442946d73d555
+md5 %TEMP%/exp46_cache/real_eps.npy: 7cfe0885267b2d6c8243dbedfaecdfbb
+md5 %TEMP%/exp46_cache/real_fwd1.npy: 7dd58f3cb7ba796efa6b669c9434f18a
+md5 %TEMP%/exp46_cache/real_fwd10.npy: 99619b4e475174f03453d9bebedcb867
+md5 %TEMP%/exp46_cache/real_fwd20.npy: 7c001d25d04ec4c9847e01eab542fbb1
+md5 %TEMP%/exp46_cache/real_fwd5.npy: f2f22144eb8b9fcb0db11c1185d3b84c
+md5 %TEMP%/exp46_cache/real_inputs.npy: 37ebdae04d7fa0b9a4df66386636c1be
+md5 %TEMP%/exp46_cache/real_nbidx.npy: 042abeb040ffed8ad6ff4e422d6d4f8a
+md5 %TEMP%/exp46_cache/real_own.npy: 44b4cde33c9044b0751dd31e6f9f08fc
+md5 %TEMP%/exp46_cache/real_Rtot.npy: 579498cff59f898b10c71a6e7142ff08
+md5 %TEMP%/exp46_cache/real_sig.npy: db330dcc5265cf99898bfae85b343433
+md5 %TEMP%/exp46_cache/real_sigF.npy: eb9aa76ee914d7f7a822fe76108748c0
+md5 %TEMP%/exp46_cache/real_X.npy: 1f85f5870a367d619b1134abf7166463
+md5 %TEMP%/exp46_cache/sim_beta.npy: a3acd223eaf514f48cddea34f4f99810
+md5 %TEMP%/exp46_cache/sim_C1.npy: 75effaa5c2e547f6d9837563dca1e1bf
+md5 %TEMP%/exp46_cache/sim_C10.npy: 3f11c8cffbc06a29aa7fab626796483f
+md5 %TEMP%/exp46_cache/sim_c20.npy: 737c9f925696bc9d3aa483656590db82
+md5 %TEMP%/exp46_cache/sim_C5.npy: 40d6460ffdedf7bef64523796bba483c
+md5 %TEMP%/exp46_cache/sim_common.npy: ea876d47568947cd9e685ec16549dfd2
+md5 %TEMP%/exp46_cache/sim_eps.npy: a977f942eb15c38579673825f1e5b2e5
+md5 %TEMP%/exp46_cache/sim_fwd1.npy: 75effaa5c2e547f6d9837563dca1e1bf
+md5 %TEMP%/exp46_cache/sim_fwd10.npy: 3f11c8cffbc06a29aa7fab626796483f
+md5 %TEMP%/exp46_cache/sim_fwd20.npy: 743967713ba81c1172ee769c8119e5f0
+md5 %TEMP%/exp46_cache/sim_fwd5.npy: 40d6460ffdedf7bef64523796bba483c
+md5 %TEMP%/exp46_cache/sim_inputs.npy: c73df4e4d461a593807def8c28a00ed2
+md5 %TEMP%/exp46_cache/sim_nbidx.npy: 2807f770e637cef1169ed7ccba862866
+md5 %TEMP%/exp46_cache/sim_own.npy: c7d867738649c6d8f59b2441fc87373f
+md5 %TEMP%/exp46_cache/sim_Rtot.npy: 77954a3fc0a1541ca1230bee5a124c39
+md5 %TEMP%/exp46_cache/sim_sig.npy: 2c2daf0135df2d00dba6c4f618c42967
+md5 %TEMP%/exp46_cache/sim_sigF.npy: 065715c03524a700d83749cd0ef750c8
+md5 %TEMP%/exp46_cache/sim_X.npy: 77954a3fc0a1541ca1230bee5a124c39
+md5 %TEMP%/exp46_cache/ppo_sim_seed1_ck01.pt: f03e59e8e969c7001b4629f52e13c47e
+md5 %TEMP%/exp46_cache/ppo_sim_seed1_ck02.pt: 2d62aea9eaa49a3dbe29477eed4ca34e
+md5 %TEMP%/exp46_cache/ppo_sim_seed1_ck03.pt: 926c01a23c02ca1c14b000b415446be8
+md5 %TEMP%/exp46_cache/ppo_sim_seed1_ck04.pt: 0836738f19bd73c33e4a833a97a61b40
+md5 %TEMP%/exp46_cache/ppo_sim_seed1_ck05.pt: 9a03637598cef32f009c7174d58c9a57
+md5 %TEMP%/exp46_cache/ppo_sim_seed1_ck06.pt: 8d65a5a5a0c0a3064a0149f16a12d378
+md5 %TEMP%/exp46_cache/ppo_sim_seed1_ck07.pt: cd234156a27c76a074d959c0a38b80da
+md5 %TEMP%/exp46_cache/ppo_sim_seed1_ck08.pt: 8a6cb8878d350b55b13215c8f6b1e517
+md5 %TEMP%/exp46_cache/ppo_sim_seed1_ck09.pt: 1fc82a68a97a162f3f6a8306eb500429
+md5 %TEMP%/exp46_cache/ppo_sim_seed1_ck10.pt: 0a7341ecbbc06e4c72e401bdbf075e3b
+md5 %TEMP%/exp46_cache/ppo_sim_seed2_ck01.pt: 8b3bd2c5dfb1f070e672b44e0098bd19
+md5 %TEMP%/exp46_cache/ppo_sim_seed2_ck02.pt: ba4dfaf6d197d1d73af84ac413ad5c5e
+md5 %TEMP%/exp46_cache/ppo_sim_seed2_ck03.pt: bbf8f74d3241a226e7a9a6bddf7acc78
+md5 %TEMP%/exp46_cache/ppo_sim_seed2_ck04.pt: 5ff91556387e1af9f95104d27cbdee48
+md5 %TEMP%/exp46_cache/ppo_sim_seed2_ck05.pt: 0b0cd2f863632072362b15c17ed5a0b9
+md5 %TEMP%/exp46_cache/ppo_sim_seed2_ck06.pt: 64be3680db450975a5479329639589a5
+md5 %TEMP%/exp46_cache/ppo_sim_seed2_ck07.pt: 47e58d7738234b5784d7f979b41ebe66
+md5 %TEMP%/exp46_cache/ppo_sim_seed2_ck08.pt: df152ee5d2ee2455372607b12d3dc2a6
+md5 %TEMP%/exp46_cache/ppo_sim_seed2_ck09.pt: 0f327c96806d52658fd07945a986d7bc
+md5 %TEMP%/exp46_cache/ppo_sim_seed2_ck10.pt: 5ff698036ae8402994586409f902aef7
+md5 %TEMP%/exp46_cache/ppo_sim_seed3_ck01.pt: 77411e78f97345f148d8efc73f92cf5e
+md5 %TEMP%/exp46_cache/ppo_sim_seed3_ck02.pt: 3752995562c9544dd4a3a42052dfa691
+md5 %TEMP%/exp46_cache/ppo_sim_seed3_ck03.pt: 364a3ea9f086c61b3524134e95a19590
+md5 %TEMP%/exp46_cache/ppo_sim_seed3_ck04.pt: 65b5ea1fbdea0b571f30b9c6aec068b7
+md5 %TEMP%/exp46_cache/ppo_sim_seed3_ck05.pt: 5397a258b9b111ddf42915ce919dd900
+md5 %TEMP%/exp46_cache/ppo_sim_seed3_ck06.pt: e61c7e644595d510eb0523eac59db28a
+md5 %TEMP%/exp46_cache/ppo_sim_seed3_ck07.pt: acabc80b65fb911945aa0f2709fbe459
+md5 %TEMP%/exp46_cache/ppo_sim_seed3_ck08.pt: 2938028dda8772f6bf41e1716482facb
+md5 %TEMP%/exp46_cache/ppo_sim_seed3_ck09.pt: b3841aff03bce3870c7d3c84b9394fc9
+md5 %TEMP%/exp46_cache/ppo_sim_seed3_ck10.pt: 8bbae894d755b702fec0b3f0bfffcc7b
+md5 %TEMP%/exp46_cache/sim_ppo_ckpts.json: 3e69f08266db2e6ec599580fd8542608
+md5 %TEMP%/exp46_cache/sim_truth.npz: 877b520321d6951e0cff8e2112ec7a6c
+md5 of 98 files: 5 s
+exp46's cache: X and X + rf against the panel rebuilt now, max gap 0.0e+00 -> True
+  A val H=20 seed 2 cut 2264: 1741 days, 25 epochs, loss -2.36 -> -31.18, 0.5 min
+  A val H=20 seed 3 cut 2264: 1741 days, 25 epochs, loss -0.41 -> -29.66, 0.5 min
+  phase repro_A: 1/30 jobs done, 1 min
+  phase repro_A: 2/30 jobs done, 1 min
+  A val H=20 seed 1 cut 2264: 1741 days, 25 epochs, loss -3.64 -> -31.51, 0.5 min
+  phase repro_A: 3/30 jobs done, 1 min
+  A test2017 H=20 seed 3 cut 3020: 2497 days, 25 epochs, loss -2.40 -> -27.04, 0.7 min
+  A test2017 H=20 seed 1 cut 3020: 2497 days, 25 epochs, loss -1.76 -> -23.95, 0.8 min
+  phase repro_A: 4/30 jobs done, 1 min
+  phase repro_A: 5/30 jobs done, 1 min
+  A test2017 H=20 seed 2 cut 3020: 2497 days, 25 epochs, loss +0.84 -> -24.92, 0.8 min
+  phase repro_A: 6/30 jobs done, 1 min
+  A test2018 H=20 seed 3 cut 3271: 2748 days, 25 epochs, loss -2.59 -> -24.73, 0.8 min
+  phase repro_A: 7/30 jobs done, 2 min
+  A test2018 H=20 seed 1 cut 3271: 2748 days, 25 epochs, loss +1.78 -> -23.58, 0.8 min
+  phase repro_A: 8/30 jobs done, 2 min
+  A test2018 H=20 seed 2 cut 3271: 2748 days, 25 epochs, loss -2.54 -> -26.68, 0.8 min
+  phase repro_A: 9/30 jobs done, 2 min
+  A test2019 H=20 seed 1 cut 3522: 2999 days, 25 epochs, loss -3.88 -> -27.67, 0.8 min
+  phase repro_A: 10/30 jobs done, 3 min
+  phase repro_A: 11/30 jobs done, 3 min
+  A test2019 H=20 seed 3 cut 3522: 2999 days, 25 epochs, loss +1.40 -> -26.92, 0.8 min
+  phase repro_A: 12/30 jobs done, 3 min
+  A test2020 H=20 seed 2 cut 3774: 3251 days, 25 epochs, loss -2.04 -> -25.47, 0.8 min
+  phase repro_A: 13/30 jobs done, 4 min
+  phase repro_A: 14/30 jobs done, 4 min
+  A test2020 H=20 seed 3 cut 3774: 3251 days, 25 epochs, loss -1.10 -> -27.64, 0.8 min
+  phase repro_A: 15/30 jobs done, 4 min
+  A test2021 H=20 seed 2 cut 4027: 3504 days, 25 epochs, loss -1.95 -> -27.47, 0.9 min
+  phase repro_A: 16/30 jobs done, 5 min
+  A test2021 H=20 seed 1 cut 4027: 3504 days, 25 epochs, loss -1.67 -> -27.35, 0.9 min
+  phase repro_A: 17/30 jobs done, 5 min
+  A test2021 H=20 seed 3 cut 4027: 3504 days, 25 epochs, loss -1.31 -> -28.07, 0.9 min
+  phase repro_A: 18/30 jobs done, 5 min
+  A test2022 H=20 seed 1 cut 4279: 3756 days, 25 epochs, loss -1.49 -> -25.74, 1.0 min
+  phase repro_A: 19/30 jobs done, 6 min
+  A test2022 H=20 seed 2 cut 4279: 3756 days, 25 epochs, loss -2.01 -> -25.16, 1.0 min
+  phase repro_A: 20/30 jobs done, 6 min
+  A test2022 H=20 seed 3 cut 4279: 3756 days, 25 epochs, loss -1.91 -> -25.33, 1.0 min
+  phase repro_A: 21/30 jobs done, 6 min
+  A test2023 H=20 seed 2 cut 4530: 4007 days, 25 epochs, loss -1.88 -> -23.87, 1.1 min
+  phase repro_A: 22/30 jobs done, 7 min
+  A test2023 H=20 seed 1 cut 4530: 4007 days, 25 epochs, loss -0.51 -> -22.82, 1.1 min
+  phase repro_A: 23/30 jobs done, 7 min
+  A test2023 H=20 seed 3 cut 4530: 4007 days, 25 epochs, loss -2.44 -> -24.59, 1.1 min
+  phase repro_A: 24/30 jobs done, 7 min
+  A test2024 H=20 seed 1 cut 4780: 4257 days, 25 epochs, loss -1.67 -> -21.29, 1.2 min
+  phase repro_A: 25/30 jobs done, 8 min
+  A test2024 H=20 seed 2 cut 4780: 4257 days, 25 epochs, loss -1.92 -> -21.87, 1.2 min
+  phase repro_A: 26/30 jobs done, 8 min
+  A test2024 H=20 seed 3 cut 4780: 4257 days, 25 epochs, loss -1.91 -> -20.57, 1.2 min
+  phase repro_A: 27/30 jobs done, 8 min
+  A test2025 H=20 seed 2 cut 5032: 4509 days, 25 epochs, loss -1.32 -> -19.68, 1.2 min
+  phase repro_A: 28/30 jobs done, 9 min
+  A test2025 H=20 seed 1 cut 5032: 4509 days, 25 epochs, loss +0.26 -> -22.12, 1.2 min
+  phase repro_A: 29/30 jobs done, 9 min
+  A test2025 H=20 seed 3 cut 5032: 4509 days, 25 epochs, loss -2.36 -> -22.24, 1.2 min
+  phase repro_A: 30/30 jobs done, 9 min
+arm-A fits (30, on 3 workers): 9.1 min; one fit to 2016 (A1's), 25 epochs: 0.75 min
+data check: Yahoo days not in the panel 1; window 2016-12-01 .. 2025-11-20, 2256 panel days
+  stocks with Yahoo data 336 / 345; accepted 335, not accepted 10 (limit 17); min share within 0.001 among accepted 0.9991
+    not accepted: AVB UN Equity (AVALONBAY COMMUN) -> AVB: share 0.000, Yahoo days 0
+    not accepted: BK UN Equity (BANK NY MELLON) -> BK: share 0.000, Yahoo days 0
+    not accepted: CTRA UN Equity (COTERRA ENERGY I) -> CTRA: share 0.000, Yahoo days 0
+    not accepted: EA UW Equity (ELECTRONIC ARTS) -> EA: share 0.000, Yahoo days 0
+    not accepted: EQR UN Equity (EQUITY RESIDENTI) -> EQR: share 0.000, Yahoo days 0
+    not accepted: HOLX UW Equity (HOLOGIC INC) -> HOLX: share 0.000, Yahoo days 0
+    not accepted: IPG UN Equity (INTERPUBLIC GRP) -> IPG: share 0.000, Yahoo days 0
+    not accepted: K UN Equity (KELLANOVA) -> K: share 0.000, Yahoo days 0
+    not accepted: MMC UN Equity (MARSH & MCLENNAN) -> MMC: share 0.000, Yahoo days 0
+    not accepted: TPL UN Equity (TEXAS PACIFIC LA) -> TPL: share 0.946, Yahoo days 2256
+  opens needed 2236 days x 335 accepted stocks = 749060 stock-days; missing, zero or non-positive 0 (0.000%, limit 0.5%), of which without a previous close 0; stock-days of (c) on the (b) return for lack of an open 0
+  by year (accepted stocks): 2016: median |overnight| 0.23%, open = previous close 3.74%, |overnight| > 20% 0.000%; 2017: median |overnight| 0.23%, open = previous close 4.46%, |overnight| > 20% 0.001%; 2018: median |overnight| 0.33%, open = previous close 2.55%, |overnight| > 20% 0.005%; 2019: median |overnight| 0.34%, open = previous close 2.39%, |overnight| > 20% 0.012%; 2020: median |overnight| 0.65%, open = previous close 1.51%, |overnight| > 20% 0.038%; 2021: median |overnight| 0.37%, open = previous close 2.37%, |overnight| > 20% 0.001%; 2022: median |overnight| 0.57%, open = previous close 1.54%, |overnight| > 20% 0.012%; 2023: median |overnight| 0.39%, open = previous close 2.19%, |overnight| > 20% 0.008%; 2024: median |overnight| 0.36%, open = previous close 2.89%, |overnight| > 20% 0.009%; 2025: median |overnight| 0.40%, open = previous close 2.54%, |overnight| > 20% 0.015%
+  stop rule: passed
+exp46 reproduced from its cache (arm A retrained, 30 fits), test 2017-2025 vs exp46's daily.parquet: rev20 (a) net Sharpe +0.0437, max gap 0.0e+00; rev20 (b) net Sharpe +0.0441, max gap 0.0e+00; rev20 (c) net Sharpe -0.0154, max gap 0.0e+00; A (a) net Sharpe +0.1739, max gap 0.0e+00; A (b) net Sharpe +0.1064, max gap 0.0e+00; A (c) net Sharpe +0.0275, max gap 0.0e+00; sig (a) net Sharpe +0.0415, max gap 0.0e+00; sig (b) net Sharpe -0.0808, max gap 0.0e+00; sig (c) net Sharpe -0.1142, max gap 0.0e+00 -> True
+exp46's arm-B checkpoints in <tmp>\exp46_cache: 30 on the simulator (keys ['env_days', 'hi', 'lo', 'pol', 'val']; optimizer state saved: False); on the real data: 0
+exp46's arm B (seed 1, checkpoint 10) reloaded on the simulator: validation net (b) +2.2749 (exp46 +2.2749); test net (b) +1.0393 (exp46 +1.0393), (a) +1.0942; daily series max gap 0.0e+00; 7 s -> True
+SAC log-probability (345 stocks, 50 draws, float64) vs direct computations: normal density + 2 log cosh 5.7e-14; change of variables from the action (atanh) 5.7e-13; torch.distributions 6.5e-13 -> True; float32 vs float64 4.6e-05 (descriptive)
+SAC book vs independent loop (400 days, 60 stocks, float16 scores with ties, 35 dollar-neutral days): weights 8.3e-17, torch weights 6.9e-17; env rewards vs book_series (drift, b) 4.3e-19, vs exp46's loop 3.5e-18; days held max gap 0 -> True
+replay buffer on the real data (640 transitions): state rebuilt from the cache 0.0e+00, next state 0.0e+00, action 0.0e+00, reward recomputed from the stored positions 0.0e+00 -> exact True; buffer of 200,000 transitions takes 180 MiB
+SAC toy, hard book (8 AR(1) stocks, phi 0.5, K = 1, no costs, 160,000 env-days, 9751 updates, 151 s): mean reward x100 SAC greedy +0.0434 (same book as the oracle on 5.9% of the days), oracle +0.4091, random -0.0276; SAC / oracle 0.106 (>= 0.9: False); training reward first / last block -0.0102 / +0.0172, alpha 0.0558, entropy 5.3
+SAC toy, straight-through T = 0.3 (8 AR(1) stocks, phi 0.5, K = 1, no costs, 160,000 env-days, 9751 updates, 156 s): mean reward x100 SAC greedy +0.3807 (same book as the oracle on 71.7% of the days), oracle +0.4091, random -0.0276; SAC / oracle 0.931 (>= 0.9: True); training reward first / last block -0.0102 / +0.2295, alpha 0.0571, entropy 4.1
+  look-ahead day 780 (2008-02-08): exact; max gap 0.0e+00 (13 s)
+  look-ahead day 965 (2008-10-31): exact; max gap 0.0e+00 (12 s)
+  look-ahead day 1057 (2009-03-17): exact; max gap 0.0e+00 (13 s)
+  look-ahead day 1256 (2009-12-29): exact; max gap 0.0e+00 (13 s)
+  look-ahead day 1559 (2011-03-14): exact; max gap 0.0e+00 (13 s)
+  look-ahead day 1577 (2011-04-07): exact; max gap 0.0e+00 (13 s)
+  look-ahead day 2326 (2014-04-01): exact; max gap 0.0e+00 (13 s)
+  look-ahead day 2395 (2014-07-10): exact; max gap 0.0e+00 (13 s)
+  look-ahead day 2471 (2014-10-27): exact; max gap 0.0e+00 (13 s)
+  look-ahead day 3056 (2017-02-23): exact; max gap 0.0e+00 (15 s)
+  look-ahead day 3226 (2017-10-25): exact; max gap 0.0e+00 (14 s)
+  look-ahead day 3237 (2017-11-09): exact; max gap 0.0e+00 (15 s)
+  look-ahead day 3610 (2019-05-08): exact; max gap 0.0e+00 (14 s)
+  look-ahead day 3846 (2020-04-15): exact; max gap 0.0e+00 (15 s)
+  look-ahead day 3903 (2020-07-07): exact; max gap 0.0e+00 (14 s)
+  look-ahead day 4029 (2021-01-05): exact; max gap 0.0e+00 (15 s)
+  look-ahead day 4033 (2021-01-11): exact; max gap 0.0e+00 (14 s)
+  look-ahead day 4151 (2021-06-30): exact; max gap 0.0e+00 (15 s)
+  look-ahead day 4663 (2023-07-14): exact; max gap 0.0e+00 (14 s)
+  look-ahead day 5250 (2025-11-13): exact; max gap 0.0e+00 (15 s)
+look-ahead check: 20 days, all exact True, max gap 0.0e+00
+free RAM before the timings: 2.55 GiB of 15.50 GiB; largest (private GiB): [redacted]
+P in this process: 12000 env-days in 35 s = 341 env-days/s
+S in this process: 150 steps with one update each (2400 env-days) in 20 s = 117.5 env-days/s (0.136 s per step); steps without update 2215 env-days/s
+  phase timing_P: 1/3 jobs done, 1 min
+  phase timing_P: 2/3 jobs done, 1 min
+  phase timing_P: 3/3 jobs done, 1 min
+P in 3 parallel workers: per worker 222 env-days/s (wall 44 s)
+  phase timing_S: 1/3 jobs done, 1 min
+  phase timing_S: 2/3 jobs done, 1 min
+  phase timing_S: 3/3 jobs done, 1 min
+S in 3 parallel workers: per worker 81.0 env-days/s with one update per step (0.198 s per step; wall 40 s)
+estimate (h): sim_S 0.82, sim_P3 7.22, sim_eval 0.15, real_P 7.22, real_S 3.29, validation 0.15, finetune 1.44, A1_fits 0.03, test_descriptives 0.50; total 20.83; S budget 960,000 env-days per seed; cuts ['sim_P3'] -> 13.61 h
+step 0: all checks passed True; total 22.1 min
+====================================================================================================
+exp49 --run  2026-11-20T14:38:15  (Frezzo)
+HEAD fa14ba830d7d457c3af0edf63d4a039923632331; tag consegna-17-11: exists, b0c1c051607c853e9b70dbb48fd61c7bf5bd5a36
+python 3.12.9, numpy 2.0.1, pandas 2.2.3, scipy 1.15.3, torch 2.5.1+cpu; torch threads per process 5, workers 3; cores 22; BLAS threads default
+free RAM at the start: 3.52 GiB of 15.50 GiB; largest (private GiB): [redacted]
+md5 config.py: 7890ed88b04c3148ef232611adce1989
+md5 experiments/exp32_residual_ltr.py: 0cc87dd8d5138e84a9b606d6f20e0f73
+md5 experiments/exp33_gpz_replication.py: ee58c4bb9d879a7d548ffcf739d65f60
+md5 experiments/exp33b_addendum.py: ffba1c8cbeb11702f27320f85de99074
+md5 experiments/exp34_cost_aware.py: d47e0a16401aa93f1cdc45a378599170
+md5 extra/exp42_open_execution/exp42_open_execution.py: 95c60d17c70dd8f045e044a951366767
+md5 src/data_io.py: b70de7fd083cb75936ba6d75da202a5a
+md5 src/features.py: 9a2bb77d172b304995e5bbbe2acedec0
+md5 src/diagnostics.py: 2fa78b5dc7a7d93c87ec31df91a8d005
+md5 extra/exp46_learned_sparse/lib46.py: a4730c1fd32ee738705b5bf458c1debb
+md5 extra/exp46_learned_sparse/nets46.py: 545eed1ea005d5896fd5614e9b45b681
+md5 extra/exp46_learned_sparse/run46.py: 5734ba6399e595ac7c1530f0a772052d
+md5 extra/exp46_learned_sparse/preregistration.md: fcbb1227fbe760e5b03869a5c7dbe3ae
+md5 extra/exp46_learned_sparse/README.md: 2a694272c86623ddb853d39cc8bd25da
+md5 data/prices.pkl: 2fb87fd16ef464d635b294966ded15e4
+md5 data/treasury_yields.csv: 21ef1476dbc8201c49c1e52902e7248a
+md5 extra/exp42_open_execution/data/yahoo_ohlc_2026-11-15.parquet: 6c8fe42cad550ba3f37ab147eb415fa7
+md5 extra/exp42_open_execution/results/data_check.csv: eb589f489878f1b50c577797ef01dc07
+md5 extra/exp46_learned_sparse/results/daily.parquet: 42551961a7c86c56dcaf6402343e6759
+md5 extra/exp46_learned_sparse/results/summary.csv: 3a7b9d302d09a0e6571aa3a37661f8b3
+md5 extra/exp46_learned_sparse/results/tests.csv: 0315cd365261cbe5f6ca61e89eed4e1b
+md5 extra/exp46_learned_sparse/results/validation.csv: 73b6c4f15d238e73ed372c3fb6c4870c
+md5 extra/exp46_learned_sparse/results/regimes.csv: 4ab69f679b24b663f1ec78715543d94c
+md5 extra/exp46_learned_sparse/results/weeks.csv: e9d13348439af856e19dedc96727b578
+md5 extra/exp46_learned_sparse/results/years.csv: abaa3e4c54705a6ec9e7aba491b0b260
+md5 extra/exp46_learned_sparse/results/sim_summary.csv: cebf50a0bbfc8d58d1f2c1671c3ba070
+md5 extra/exp46_learned_sparse/results/sim_daily.parquet: 53a852feb78ee710f5aaf8b59345be56
+md5 extra/exp46_learned_sparse/results/sim_gate.csv: aaa2d2139549d4f647adc75a6f4d192d
+md5 extra/exp46_learned_sparse/results/sim_validation.csv: 3b3be4676b4a637046795ad310300f8f
+md5 extra/exp46_learned_sparse/results/sim_ppo_train.csv: 55d98cb2a753fd3feb82010a66887946
+md5 %TEMP%/exp46_cache/real_beta.npy: ca467121062aa74f22a1ce1860ac035a
+md5 %TEMP%/exp46_cache/real_C1.npy: 7dd58f3cb7ba796efa6b669c9434f18a
+md5 %TEMP%/exp46_cache/real_C10.npy: 99619b4e475174f03453d9bebedcb867
+md5 %TEMP%/exp46_cache/real_c20.npy: 20897a3a9fc560345db0d3d5ca9d0422
+md5 %TEMP%/exp46_cache/real_C5.npy: f2f22144eb8b9fcb0db11c1185d3b84c
+md5 %TEMP%/exp46_cache/real_common.npy: f1e03b771735c4a17bb442946d73d555
+md5 %TEMP%/exp46_cache/real_eps.npy: 7cfe0885267b2d6c8243dbedfaecdfbb
+md5 %TEMP%/exp46_cache/real_fwd1.npy: 7dd58f3cb7ba796efa6b669c9434f18a
+md5 %TEMP%/exp46_cache/real_fwd10.npy: 99619b4e475174f03453d9bebedcb867
+md5 %TEMP%/exp46_cache/real_fwd20.npy: 7c001d25d04ec4c9847e01eab542fbb1
+md5 %TEMP%/exp46_cache/real_fwd5.npy: f2f22144eb8b9fcb0db11c1185d3b84c
+md5 %TEMP%/exp46_cache/real_inputs.npy: 37ebdae04d7fa0b9a4df66386636c1be
+md5 %TEMP%/exp46_cache/real_nbidx.npy: 042abeb040ffed8ad6ff4e422d6d4f8a
+md5 %TEMP%/exp46_cache/real_own.npy: 44b4cde33c9044b0751dd31e6f9f08fc
+md5 %TEMP%/exp46_cache/real_Rtot.npy: 579498cff59f898b10c71a6e7142ff08
+md5 %TEMP%/exp46_cache/real_sig.npy: db330dcc5265cf99898bfae85b343433
+md5 %TEMP%/exp46_cache/real_sigF.npy: eb9aa76ee914d7f7a822fe76108748c0
+md5 %TEMP%/exp46_cache/real_X.npy: 1f85f5870a367d619b1134abf7166463
+md5 %TEMP%/exp46_cache/sim_beta.npy: a3acd223eaf514f48cddea34f4f99810
+md5 %TEMP%/exp46_cache/sim_C1.npy: 75effaa5c2e547f6d9837563dca1e1bf
+md5 %TEMP%/exp46_cache/sim_C10.npy: 3f11c8cffbc06a29aa7fab626796483f
+md5 %TEMP%/exp46_cache/sim_c20.npy: 737c9f925696bc9d3aa483656590db82
+md5 %TEMP%/exp46_cache/sim_C5.npy: 40d6460ffdedf7bef64523796bba483c
+md5 %TEMP%/exp46_cache/sim_common.npy: ea876d47568947cd9e685ec16549dfd2
+md5 %TEMP%/exp46_cache/sim_eps.npy: a977f942eb15c38579673825f1e5b2e5
+md5 %TEMP%/exp46_cache/sim_fwd1.npy: 75effaa5c2e547f6d9837563dca1e1bf
+md5 %TEMP%/exp46_cache/sim_fwd10.npy: 3f11c8cffbc06a29aa7fab626796483f
+md5 %TEMP%/exp46_cache/sim_fwd20.npy: 743967713ba81c1172ee769c8119e5f0
+md5 %TEMP%/exp46_cache/sim_fwd5.npy: 40d6460ffdedf7bef64523796bba483c
+md5 %TEMP%/exp46_cache/sim_inputs.npy: c73df4e4d461a593807def8c28a00ed2
+md5 %TEMP%/exp46_cache/sim_nbidx.npy: 2807f770e637cef1169ed7ccba862866
+md5 %TEMP%/exp46_cache/sim_own.npy: c7d867738649c6d8f59b2441fc87373f
+md5 %TEMP%/exp46_cache/sim_Rtot.npy: 77954a3fc0a1541ca1230bee5a124c39
+md5 %TEMP%/exp46_cache/sim_sig.npy: 2c2daf0135df2d00dba6c4f618c42967
+md5 %TEMP%/exp46_cache/sim_sigF.npy: 065715c03524a700d83749cd0ef750c8
+md5 %TEMP%/exp46_cache/sim_X.npy: 77954a3fc0a1541ca1230bee5a124c39
+md5 %TEMP%/exp46_cache/ppo_sim_seed1_ck01.pt: f03e59e8e969c7001b4629f52e13c47e
+md5 %TEMP%/exp46_cache/ppo_sim_seed1_ck02.pt: 2d62aea9eaa49a3dbe29477eed4ca34e
+md5 %TEMP%/exp46_cache/ppo_sim_seed1_ck03.pt: 926c01a23c02ca1c14b000b415446be8
+md5 %TEMP%/exp46_cache/ppo_sim_seed1_ck04.pt: 0836738f19bd73c33e4a833a97a61b40
+md5 %TEMP%/exp46_cache/ppo_sim_seed1_ck05.pt: 9a03637598cef32f009c7174d58c9a57
+md5 %TEMP%/exp46_cache/ppo_sim_seed1_ck06.pt: 8d65a5a5a0c0a3064a0149f16a12d378
+md5 %TEMP%/exp46_cache/ppo_sim_seed1_ck07.pt: cd234156a27c76a074d959c0a38b80da
+md5 %TEMP%/exp46_cache/ppo_sim_seed1_ck08.pt: 8a6cb8878d350b55b13215c8f6b1e517
+md5 %TEMP%/exp46_cache/ppo_sim_seed1_ck09.pt: 1fc82a68a97a162f3f6a8306eb500429
+md5 %TEMP%/exp46_cache/ppo_sim_seed1_ck10.pt: 0a7341ecbbc06e4c72e401bdbf075e3b
+md5 %TEMP%/exp46_cache/ppo_sim_seed2_ck01.pt: 8b3bd2c5dfb1f070e672b44e0098bd19
+md5 %TEMP%/exp46_cache/ppo_sim_seed2_ck02.pt: ba4dfaf6d197d1d73af84ac413ad5c5e
+md5 %TEMP%/exp46_cache/ppo_sim_seed2_ck03.pt: bbf8f74d3241a226e7a9a6bddf7acc78
+md5 %TEMP%/exp46_cache/ppo_sim_seed2_ck04.pt: 5ff91556387e1af9f95104d27cbdee48
+md5 %TEMP%/exp46_cache/ppo_sim_seed2_ck05.pt: 0b0cd2f863632072362b15c17ed5a0b9
+md5 %TEMP%/exp46_cache/ppo_sim_seed2_ck06.pt: 64be3680db450975a5479329639589a5
+md5 %TEMP%/exp46_cache/ppo_sim_seed2_ck07.pt: 47e58d7738234b5784d7f979b41ebe66
+md5 %TEMP%/exp46_cache/ppo_sim_seed2_ck08.pt: df152ee5d2ee2455372607b12d3dc2a6
+md5 %TEMP%/exp46_cache/ppo_sim_seed2_ck09.pt: 0f327c96806d52658fd07945a986d7bc
+md5 %TEMP%/exp46_cache/ppo_sim_seed2_ck10.pt: 5ff698036ae8402994586409f902aef7
+md5 %TEMP%/exp46_cache/ppo_sim_seed3_ck01.pt: 77411e78f97345f148d8efc73f92cf5e
+md5 %TEMP%/exp46_cache/ppo_sim_seed3_ck02.pt: 3752995562c9544dd4a3a42052dfa691
+md5 %TEMP%/exp46_cache/ppo_sim_seed3_ck03.pt: 364a3ea9f086c61b3524134e95a19590
+md5 %TEMP%/exp46_cache/ppo_sim_seed3_ck04.pt: 65b5ea1fbdea0b571f30b9c6aec068b7
+md5 %TEMP%/exp46_cache/ppo_sim_seed3_ck05.pt: 5397a258b9b111ddf42915ce919dd900
+md5 %TEMP%/exp46_cache/ppo_sim_seed3_ck06.pt: e61c7e644595d510eb0523eac59db28a
+md5 %TEMP%/exp46_cache/ppo_sim_seed3_ck07.pt: acabc80b65fb911945aa0f2709fbe459
+md5 %TEMP%/exp46_cache/ppo_sim_seed3_ck08.pt: 2938028dda8772f6bf41e1716482facb
+md5 %TEMP%/exp46_cache/ppo_sim_seed3_ck09.pt: b3841aff03bce3870c7d3c84b9394fc9
+md5 %TEMP%/exp46_cache/ppo_sim_seed3_ck10.pt: 8bbae894d755b702fec0b3f0bfffcc7b
+md5 %TEMP%/exp46_cache/sim_ppo_ckpts.json: 3e69f08266db2e6ec599580fd8542608
+md5 %TEMP%/exp46_cache/sim_truth.npz: 877b520321d6951e0cff8e2112ec7a6c
+md5 extra/exp49_rl_agents/lib49.py: 9be76f1d0c559d8df05b0a1d7bb37ae3
+md5 extra/exp49_rl_agents/run49.py: ff7d4da073aa69ad6c59d37d75916ad0
+md5 extra/exp49_rl_agents/exp49_rl_agents.py: 50d47f6f40f839d0c90bd9dabe39f62c
+md5 extra/exp49_rl_agents/preregistration.md: f32ef91ef8e1cd8d57e9592f31eeeec1
+md5 extra/exp49_rl_agents/results/check_times.csv: 31591b8ed6f4b3c042d1e05a645bc608
+fixed at step 0: P 5,760,000 env-days per seed (3 x exp46), S 960,000 (simulator 240,000, fine-tuning 192,000), P fine-tuning 1,152,000; SAC {'gamma': 0.99, 'tau': 0.005, 'lr': 0.0003, 'batch': 64, 'envs': 16, 'episode': 250, 'buffer': 200000, 'scale': 3.0, 'log_std_min': -20.0, 'log_std_max': 2.0, 'warmup': 4000, 'hidden': 64, 'st_T': 0.3}; cut: P with three times the budget on the simulator not run; stop limits (h): sim_train 1.65, real_P 14.44, real_S 6.59, finetune 2.89, sim_eval 0.30, validation 0.30, test_descriptives 1.00
+preregistration committed: fa14ba830d7d457c3af0edf63d4a039923632331 2026-11-20T14:37:55+01:00; md5 f32ef91ef8e1cd8d57e9592f31eeeec1
+free RAM before sim_train: 3.53 GiB of 15.50 GiB; largest (private GiB): [redacted]
+  phase sim_train: 3 jobs, stop if it runs past 1.65 h (twice the estimate)
+  S sim seed 1: block 3/60, mean reward (x100) -0.0458, alpha 0.894, entropy 235.5, critic loss 48.174, 2 min
+  S sim seed 3: block 3/60, mean reward (x100) -0.0370, alpha 0.894, entropy 235.3, critic loss 62.753, 2 min
+  S sim seed 2: block 3/60, mean reward (x100) -0.0373, alpha 0.894, entropy 235.7, critic loss 45.767, 2 min
+  S sim seed 3: block 6/60, mean reward (x100) -0.0422, alpha 0.713, entropy 235.7, critic loss 105.464, 4 min
+  S sim seed 1: block 6/60, mean reward (x100) -0.0340, alpha 0.713, entropy 235.8, critic loss 115.454, 4 min
+  S sim seed 2: block 6/60, mean reward (x100) -0.0420, alpha 0.713, entropy 235.7, critic loss 111.902, 4 min
+  S sim seed 3: block 9/60, mean reward (x100) -0.0481, alpha 0.57, entropy 235.4, critic loss 112.115, 7 min
+  S sim seed 1: block 9/60, mean reward (x100) -0.0437, alpha 0.57, entropy 235.7, critic loss 122.647, 7 min
+  S sim seed 2: block 9/60, mean reward (x100) -0.0350, alpha 0.57, entropy 235.6, critic loss 111.700, 7 min
+  S sim seed 3: block 12/60, mean reward (x100) -0.0422, alpha 0.455, entropy 235.2, critic loss 115.870, 9 min
+  S sim seed 1: block 12/60, mean reward (x100) -0.0453, alpha 0.455, entropy 235.7, critic loss 120.943, 9 min
+  S sim seed 2: block 12/60, mean reward (x100) -0.0341, alpha 0.455, entropy 235.7, critic loss 116.451, 9 min
+  S sim seed 3: block 15/60, mean reward (x100) -0.0356, alpha 0.363, entropy 235.1, critic loss 132.323, 11 min
+  S sim seed 1: block 15/60, mean reward (x100) -0.0339, alpha 0.363, entropy 235.6, critic loss 140.279, 11 min
+  S sim seed 2: block 15/60, mean reward (x100) -0.0405, alpha 0.363, entropy 235.7, critic loss 133.398, 11 min
+  S sim seed 3: block 18/60, mean reward (x100) -0.0406, alpha 0.29, entropy 235.3, critic loss 128.307, 14 min
+  S sim seed 1: block 18/60, mean reward (x100) -0.0356, alpha 0.29, entropy 235.6, critic loss 132.393, 14 min
+  S sim seed 2: block 18/60, mean reward (x100) -0.0346, alpha 0.29, entropy 235.6, critic loss 131.511, 14 min
+  S sim seed 3: block 21/60, mean reward (x100) -0.0419, alpha 0.232, entropy 235.3, critic loss 112.059, 16 min
+  S sim seed 1: block 21/60, mean reward (x100) -0.0391, alpha 0.232, entropy 235.4, critic loss 121.630, 16 min
+  S sim seed 2: block 21/60, mean reward (x100) -0.0367, alpha 0.232, entropy 235.4, critic loss 116.764, 16 min
+  S sim seed 3: block 24/60, mean reward (x100) -0.0316, alpha 0.185, entropy 235.2, critic loss 104.126, 18 min
+  S sim seed 1: block 24/60, mean reward (x100) -0.0415, alpha 0.185, entropy 235.3, critic loss 104.477, 19 min
+  S sim seed 2: block 24/60, mean reward (x100) -0.0455, alpha 0.185, entropy 235.1, critic loss 104.672, 19 min
+  S sim seed 3: block 27/60, mean reward (x100) -0.0486, alpha 0.148, entropy 235.1, critic loss 97.712, 21 min
+  S sim seed 1: block 27/60, mean reward (x100) -0.0395, alpha 0.148, entropy 234.8, critic loss 102.128, 21 min
+  S sim seed 2: block 27/60, mean reward (x100) -0.0384, alpha 0.148, entropy 234.7, critic loss 98.630, 21 min
+  S sim seed 3: block 30/60, mean reward (x100) -0.0466, alpha 0.118, entropy 234.7, critic loss 91.913, 23 min
+  S sim seed 1: block 30/60, mean reward (x100) -0.0443, alpha 0.118, entropy 234.2, critic loss 96.726, 23 min
+  S sim seed 2: block 30/60, mean reward (x100) -0.0514, alpha 0.118, entropy 234.5, critic loss 99.109, 23 min
+  S sim seed 3: block 33/60, mean reward (x100) -0.0396, alpha 0.0942, entropy 234.2, critic loss 85.395, 26 min
+  S sim seed 1: block 33/60, mean reward (x100) -0.0370, alpha 0.0942, entropy 233.0, critic loss 90.992, 26 min
+  S sim seed 2: block 33/60, mean reward (x100) -0.0342, alpha 0.0942, entropy 233.9, critic loss 94.712, 26 min
+  S sim seed 3: block 36/60, mean reward (x100) -0.0407, alpha 0.0752, entropy 233.1, critic loss 75.849, 28 min
+  S sim seed 1: block 36/60, mean reward (x100) -0.0441, alpha 0.0753, entropy 231.3, critic loss 85.176, 28 min
+  S sim seed 2: block 36/60, mean reward (x100) -0.0306, alpha 0.0753, entropy 232.8, critic loss 80.743, 28 min
+  S sim seed 3: block 39/60, mean reward (x100) -0.0371, alpha 0.0601, entropy 231.8, critic loss 65.122, 30 min
+  S sim seed 1: block 39/60, mean reward (x100) -0.0409, alpha 0.0602, entropy 229.2, critic loss 71.847, 31 min
+  S sim seed 2: block 39/60, mean reward (x100) -0.0370, alpha 0.0601, entropy 231.1, critic loss 78.264, 31 min
+  S sim seed 3: block 42/60, mean reward (x100) -0.0369, alpha 0.048, entropy 230.2, critic loss 56.328, 33 min
+  S sim seed 1: block 42/60, mean reward (x100) -0.0383, alpha 0.0481, entropy 227.0, critic loss 66.863, 33 min
+  S sim seed 2: block 42/60, mean reward (x100) -0.0325, alpha 0.048, entropy 228.9, critic loss 72.900, 33 min
+  S sim seed 3: block 45/60, mean reward (x100) -0.0421, alpha 0.0384, entropy 228.6, critic loss 47.832, 35 min
+  S sim seed 1: block 45/60, mean reward (x100) -0.0411, alpha 0.0384, entropy 223.5, critic loss 58.648, 35 min
+  S sim seed 2: block 45/60, mean reward (x100) -0.0338, alpha 0.0384, entropy 226.4, critic loss 62.187, 36 min
+  S sim seed 3: block 48/60, mean reward (x100) -0.0333, alpha 0.0307, entropy 224.6, critic loss 41.785, 38 min
+  S sim seed 1: block 48/60, mean reward (x100) -0.0411, alpha 0.0307, entropy 221.2, critic loss 49.142, 38 min
+  S sim seed 2: block 48/60, mean reward (x100) -0.0402, alpha 0.0307, entropy 222.2, critic loss 54.565, 38 min
+  S sim seed 3: block 51/60, mean reward (x100) -0.0447, alpha 0.0245, entropy 220.7, critic loss 37.741, 40 min
+  S sim seed 1: block 51/60, mean reward (x100) -0.0359, alpha 0.0246, entropy 216.0, critic loss 43.535, 40 min
+  S sim seed 2: block 51/60, mean reward (x100) -0.0438, alpha 0.0246, entropy 217.6, critic loss 47.096, 40 min
+  S sim seed 3: block 54/60, mean reward (x100) -0.0438, alpha 0.0196, entropy 217.8, critic loss 32.244, 43 min
+  S sim seed 1: block 54/60, mean reward (x100) -0.0363, alpha 0.0197, entropy 211.0, critic loss 37.350, 43 min
+  S sim seed 2: block 54/60, mean reward (x100) -0.0390, alpha 0.0197, entropy 211.5, critic loss 40.350, 43 min
+  S sim seed 3: block 57/60, mean reward (x100) -0.0447, alpha 0.0157, entropy 210.3, critic loss 27.994, 45 min
+  S sim seed 1: block 57/60, mean reward (x100) -0.0369, alpha 0.0158, entropy 205.7, critic loss 30.637, 45 min
+  S sim seed 2: block 57/60, mean reward (x100) -0.0370, alpha 0.0157, entropy 207.5, critic loss 34.721, 45 min
+  S sim seed 3: block 60/60, mean reward (x100) -0.0366, alpha 0.0126, entropy 204.7, critic loss 24.118, 47 min
+  phase sim_train: 1/3 jobs done, 47 min
+  S sim seed 1: block 60/60, mean reward (x100) -0.0368, alpha 0.0126, entropy 199.0, critic loss 27.289, 47 min
+  phase sim_train: 2/3 jobs done, 48 min
+  S sim seed 2: block 60/60, mean reward (x100) -0.0331, alpha 0.0126, entropy 202.7, critic loss 28.142, 48 min
+  phase sim_train: 3/3 jobs done, 48 min
+phase sim_train: 48 min
+  sim test (b) S            net -1.04, t -3.3, vs reversal -1.61 (LW p 0.00018)
+  sim test (b) oracle_exp46 net +12.75, t +40.0
+  sim test (b) rev20_exp46  net +0.57, t +1.8
+  sim test (b) A_exp46      net +2.74, t +8.6, vs reversal +2.17 (LW p 2.8e-07)
+  sim test (b) sig_exp46    net +0.32, t +1.0
+  sim test (b) B_exp46      net +1.04, t +3.3, vs reversal +0.47 (LW p 0.24)
+  sim_eval: 0.3 min (limit 18 min)
+data check: Yahoo days not in the panel 1; window 2016-12-01 .. 2025-11-20, 2256 panel days
+  stocks with Yahoo data 336 / 345; accepted 335, not accepted 10 (limit 17); min share within 0.001 among accepted 0.9991
+    not accepted: AVB UN Equity (AVALONBAY COMMUN) -> AVB: share 0.000, Yahoo days 0
+    not accepted: BK UN Equity (BANK NY MELLON) -> BK: share 0.000, Yahoo days 0
+    not accepted: CTRA UN Equity (COTERRA ENERGY I) -> CTRA: share 0.000, Yahoo days 0
+    not accepted: EA UW Equity (ELECTRONIC ARTS) -> EA: share 0.000, Yahoo days 0
+    not accepted: EQR UN Equity (EQUITY RESIDENTI) -> EQR: share 0.000, Yahoo days 0
+    not accepted: HOLX UW Equity (HOLOGIC INC) -> HOLX: share 0.000, Yahoo days 0
+    not accepted: IPG UN Equity (INTERPUBLIC GRP) -> IPG: share 0.000, Yahoo days 0
+    not accepted: K UN Equity (KELLANOVA) -> K: share 0.000, Yahoo days 0
+    not accepted: MMC UN Equity (MARSH & MCLENNAN) -> MMC: share 0.000, Yahoo days 0
+    not accepted: TPL UN Equity (TEXAS PACIFIC LA) -> TPL: share 0.946, Yahoo days 2256
+  opens needed 2236 days x 335 accepted stocks = 749060 stock-days; missing, zero or non-positive 0 (0.000%, limit 0.5%), of which without a previous close 0; stock-days of (c) on the (b) return for lack of an open 0
+  by year (accepted stocks): 2016: median |overnight| 0.23%, open = previous close 3.74%, |overnight| > 20% 0.000%; 2017: median |overnight| 0.23%, open = previous close 4.46%, |overnight| > 20% 0.001%; 2018: median |overnight| 0.33%, open = previous close 2.55%, |overnight| > 20% 0.005%; 2019: median |overnight| 0.34%, open = previous close 2.39%, |overnight| > 20% 0.012%; 2020: median |overnight| 0.65%, open = previous close 1.51%, |overnight| > 20% 0.038%; 2021: median |overnight| 0.37%, open = previous close 2.37%, |overnight| > 20% 0.001%; 2022: median |overnight| 0.57%, open = previous close 1.54%, |overnight| > 20% 0.012%; 2023: median |overnight| 0.39%, open = previous close 2.19%, |overnight| > 20% 0.008%; 2024: median |overnight| 0.36%, open = previous close 2.89%, |overnight| > 20% 0.009%; 2025: median |overnight| 0.40%, open = previous close 2.54%, |overnight| > 20% 0.015%
+  stop rule: passed
+real data: training decisions 2006-12-29 .. 2013-12-27; validation decisions from 2014-01-02, (b) returns 2014-01-06 .. 2016-12-30; test 2017-01-03 .. 2025-11-20 (2235 days)
+free RAM before real_P: 3.35 GiB of 15.50 GiB; largest (private GiB): [redacted]
+  phase real_P: 3 jobs, stop if it runs past 14.44 h (twice the estimate)
+  P real seed 2: update 72/1440, mean reward (x100) +0.0306, entropy 22.0, 18 min
+  P real seed 3: update 72/1440, mean reward (x100) +0.0173, entropy 28.4, 19 min
+  P real seed 1: update 72/1440, mean reward (x100) +0.0157, entropy 25.8, 19 min
+  P real seed 2: update 144/1440, mean reward (x100) +0.0588, entropy 24.2, 37 min
+  P real seed 3: update 144/1440, mean reward (x100) +0.0470, entropy 26.8, 37 min
+  P real seed 1: update 144/1440, mean reward (x100) +0.0528, entropy 27.4, 37 min
+  P real seed 2: update 216/1440, mean reward (x100) +0.0983, entropy 25.0, 55 min
+  P real seed 1: update 216/1440, mean reward (x100) +0.0873, entropy 24.4, 56 min
+  P real seed 3: update 216/1440, mean reward (x100) +0.0707, entropy 29.3, 56 min
+  P real seed 2: update 288/1440, mean reward (x100) +0.1223, entropy 24.3, 73 min
+  P real seed 1: update 288/1440, mean reward (x100) +0.1094, entropy 27.3, 74 min
+  P real seed 3: update 288/1440, mean reward (x100) +0.0983, entropy 26.8, 74 min
+  P real seed 2: update 360/1440, mean reward (x100) +0.1609, entropy 22.6, 92 min
+  P real seed 3: update 360/1440, mean reward (x100) +0.1253, entropy 24.9, 93 min
+  P real seed 1: update 360/1440, mean reward (x100) +0.1398, entropy 26.2, 93 min
+  P real seed 2: update 432/1440, mean reward (x100) +0.2056, entropy 25.3, 110 min
+  P real seed 3: update 432/1440, mean reward (x100) +0.1565, entropy 25.8, 111 min
+  P real seed 1: update 432/1440, mean reward (x100) +0.1599, entropy 26.3, 111 min
+  P real seed 2: update 504/1440, mean reward (x100) +0.2236, entropy 25.2, 129 min
+  P real seed 3: update 504/1440, mean reward (x100) +0.1825, entropy 26.6, 130 min
+  P real seed 1: update 504/1440, mean reward (x100) +0.2053, entropy 26.1, 130 min
+  P real seed 2: update 576/1440, mean reward (x100) +0.2464, entropy 26.1, 148 min
+  P real seed 3: update 576/1440, mean reward (x100) +0.2113, entropy 26.0, 149 min
+  P real seed 1: update 576/1440, mean reward (x100) +0.2231, entropy 24.7, 149 min
+  P real seed 2: update 648/1440, mean reward (x100) +0.2496, entropy 26.8, 166 min
+  P real seed 3: update 648/1440, mean reward (x100) +0.2677, entropy 27.1, 167 min
+  P real seed 1: update 648/1440, mean reward (x100) +0.2291, entropy 24.9, 167 min
+  P real seed 2: update 720/1440, mean reward (x100) +0.2747, entropy 27.4, 184 min
+  P real seed 3: update 720/1440, mean reward (x100) +0.2814, entropy 27.7, 186 min
+  P real seed 1: update 720/1440, mean reward (x100) +0.2515, entropy 24.2, 186 min
+  P real seed 2: update 792/1440, mean reward (x100) +0.2892, entropy 26.4, 203 min
+  P real seed 3: update 792/1440, mean reward (x100) +0.2586, entropy 28.8, 204 min
+  P real seed 1: update 792/1440, mean reward (x100) +0.2839, entropy 26.4, 204 min
+  P real seed 2: update 864/1440, mean reward (x100) +0.3084, entropy 27.8, 222 min
+  P real seed 3: update 864/1440, mean reward (x100) +0.2833, entropy 29.9, 224 min
+  P real seed 1: update 864/1440, mean reward (x100) +0.3145, entropy 26.9, 224 min
+  P real seed 2: update 936/1440, mean reward (x100) +0.3250, entropy 27.4, 241 min
+  P real seed 3: update 936/1440, mean reward (x100) +0.3105, entropy 27.6, 243 min
+  P real seed 1: update 936/1440, mean reward (x100) +0.3306, entropy 28.9, 243 min
+  P real seed 2: update 1008/1440, mean reward (x100) +0.3478, entropy 26.5, 260 min
+  P real seed 3: update 1008/1440, mean reward (x100) +0.3564, entropy 26.9, 262 min
+  P real seed 1: update 1008/1440, mean reward (x100) +0.3600, entropy 28.2, 262 min
+  P real seed 2: update 1080/1440, mean reward (x100) +0.3794, entropy 27.1, 278 min
+  P real seed 3: update 1080/1440, mean reward (x100) +0.3195, entropy 28.7, 280 min
+  P real seed 1: update 1080/1440, mean reward (x100) +0.3779, entropy 27.0, 280 min
+  P real seed 2: update 1152/1440, mean reward (x100) +0.3861, entropy 26.0, 297 min
+  P real seed 3: update 1152/1440, mean reward (x100) +0.3607, entropy 29.7, 299 min
+  P real seed 1: update 1152/1440, mean reward (x100) +0.3835, entropy 25.9, 299 min
+  P real seed 2: update 1224/1440, mean reward (x100) +0.4165, entropy 26.9, 315 min
+  P real seed 3: update 1224/1440, mean reward (x100) +0.3892, entropy 29.0, 317 min
+  P real seed 1: update 1224/1440, mean reward (x100) +0.4048, entropy 28.6, 318 min
+  P real seed 2: update 1296/1440, mean reward (x100) +0.4444, entropy 28.1, 334 min
+  P real seed 3: update 1296/1440, mean reward (x100) +0.3963, entropy 28.9, 336 min
+  P real seed 1: update 1296/1440, mean reward (x100) +0.4374, entropy 27.6, 337 min
+  P real seed 2: update 1368/1440, mean reward (x100) +0.4419, entropy 26.0, 352 min
+  P real seed 3: update 1368/1440, mean reward (x100) +0.4234, entropy 27.7, 355 min
+  P real seed 1: update 1368/1440, mean reward (x100) +0.4539, entropy 28.5, 355 min
+  P real seed 2: update 1440/1440, mean reward (x100) +0.4673, entropy 27.4, 371 min
+  phase real_P: 1/3 jobs done, 371 min
+  P real seed 3: update 1440/1440, mean reward (x100) +0.4764, entropy 27.1, 373 min
+  phase real_P: 2/3 jobs done, 373 min
+  P real seed 1: update 1440/1440, mean reward (x100) +0.4579, entropy 28.4, 374 min
+  phase real_P: 3/3 jobs done, 374 min
+phase real_P: 374 min
+free RAM before real_S: 3.59 GiB of 15.50 GiB; largest (private GiB): [redacted]
+  phase real_S: 3 jobs, stop if it runs past 6.59 h (twice the estimate)
+  S real seed 1: block 12/240, mean reward (x100) -0.0395, alpha 0.00565, entropy 106.3, critic loss 41.160, 9 min
+  S real seed 3: block 12/240, mean reward (x100) -0.0324, alpha 0.00563, entropy 115.9, critic loss 33.072, 9 min
+  S real seed 2: block 12/240, mean reward (x100) -0.0381, alpha 0.00564, entropy 118.4, critic loss 38.391, 9 min
+  S real seed 1: block 24/240, mean reward (x100) -0.0408, alpha 0.00248, entropy 3.8, critic loss 25.185, 18 min
+  S real seed 3: block 24/240, mean reward (x100) -0.0394, alpha 0.00243, entropy 6.7, critic loss 22.667, 18 min
+  S real seed 2: block 24/240, mean reward (x100) -0.0339, alpha 0.00249, entropy -2.3, critic loss 29.816, 18 min
+  S real seed 1: block 36/240, mean reward (x100) -0.0323, alpha 0.00113, entropy -128.3, critic loss 13.818, 28 min
+  S real seed 3: block 36/240, mean reward (x100) -0.0414, alpha 0.00111, entropy -109.2, critic loss 12.308, 28 min
+  S real seed 2: block 36/240, mean reward (x100) -0.0344, alpha 0.00118, entropy -170.4, critic loss 15.405, 28 min
+  S real seed 1: block 48/240, mean reward (x100) -0.0280, alpha 0.000597, entropy -278.1, critic loss 8.277, 37 min
+  S real seed 2: block 48/240, mean reward (x100) -0.0369, alpha 0.000645, entropy -284.6, critic loss 8.687, 37 min
+  S real seed 3: block 48/240, mean reward (x100) -0.0438, alpha 0.000563, entropy -220.4, critic loss 7.566, 37 min
+  S real seed 1: block 60/240, mean reward (x100) -0.0374, alpha 0.000416, entropy -329.0, critic loss 5.331, 46 min
+  S real seed 2: block 60/240, mean reward (x100) -0.0461, alpha 0.000481, entropy -341.0, critic loss 5.423, 46 min
+  S real seed 3: block 60/240, mean reward (x100) -0.0298, alpha 0.000353, entropy -316.1, critic loss 5.206, 46 min
+  S real seed 1: block 72/240, mean reward (x100) -0.0480, alpha 0.000361, entropy -334.2, critic loss 3.419, 55 min
+  S real seed 2: block 72/240, mean reward (x100) -0.0465, alpha 0.000425, entropy -324.7, critic loss 3.458, 56 min
+  S real seed 3: block 72/240, mean reward (x100) -0.0341, alpha 0.000284, entropy -331.1, critic loss 3.456, 56 min
+  S real seed 1: block 84/240, mean reward (x100) -0.0391, alpha 0.000315, entropy -345.7, critic loss 2.805, 65 min
+  S real seed 2: block 84/240, mean reward (x100) -0.0382, alpha 0.000376, entropy -337.3, critic loss 2.255, 65 min
+  S real seed 3: block 84/240, mean reward (x100) -0.0360, alpha 0.000262, entropy -342.5, critic loss 2.249, 65 min
+  S real seed 1: block 96/240, mean reward (x100) -0.0313, alpha 0.00028, entropy -321.7, critic loss 1.935, 74 min
+  S real seed 2: block 96/240, mean reward (x100) -0.0428, alpha 0.000348, entropy -343.0, critic loss 1.643, 74 min
+  S real seed 3: block 96/240, mean reward (x100) -0.0390, alpha 0.000249, entropy -340.2, critic loss 1.627, 74 min
+  S real seed 1: block 108/240, mean reward (x100) -0.0234, alpha 0.000247, entropy -343.1, critic loss 1.435, 83 min
+  S real seed 2: block 108/240, mean reward (x100) -0.0482, alpha 0.000326, entropy -337.0, critic loss 1.240, 83 min
+  S real seed 3: block 108/240, mean reward (x100) -0.0382, alpha 0.000219, entropy -354.4, critic loss 1.410, 83 min
+  S real seed 1: block 120/240, mean reward (x100) -0.0250, alpha 0.000218, entropy -351.4, critic loss 1.058, 92 min
+  S real seed 2: block 120/240, mean reward (x100) -0.0458, alpha 0.0003, entropy -342.3, critic loss 1.069, 93 min
+  S real seed 3: block 120/240, mean reward (x100) -0.0324, alpha 0.000185, entropy -342.2, critic loss 1.068, 93 min
+  S real seed 1: block 132/240, mean reward (x100) -0.0101, alpha 0.000201, entropy -351.6, critic loss 0.915, 102 min
+  S real seed 2: block 132/240, mean reward (x100) -0.0411, alpha 0.000276, entropy -327.5, critic loss 0.809, 102 min
+  S real seed 3: block 132/240, mean reward (x100) -0.0223, alpha 0.000176, entropy -332.0, critic loss 0.960, 102 min
+  S real seed 1: block 144/240, mean reward (x100) -0.0089, alpha 0.000184, entropy -324.0, critic loss 0.952, 111 min
+  S real seed 2: block 144/240, mean reward (x100) -0.0355, alpha 0.000242, entropy -352.1, critic loss 0.742, 111 min
+  S real seed 3: block 144/240, mean reward (x100) -0.0196, alpha 0.000155, entropy -336.8, critic loss 0.842, 111 min
+  S real seed 1: block 156/240, mean reward (x100) +0.0094, alpha 0.000172, entropy -336.0, critic loss 0.943, 120 min
+  S real seed 2: block 156/240, mean reward (x100) -0.0304, alpha 0.000222, entropy -339.3, critic loss 0.653, 120 min
+  S real seed 3: block 156/240, mean reward (x100) -0.0173, alpha 0.000144, entropy -333.3, critic loss 0.724, 120 min
+  S real seed 1: block 168/240, mean reward (x100) +0.0332, alpha 0.000182, entropy -346.1, critic loss 0.966, 129 min
+  S real seed 2: block 168/240, mean reward (x100) -0.0347, alpha 0.000195, entropy -341.3, critic loss 0.542, 130 min
+  S real seed 3: block 168/240, mean reward (x100) -0.0138, alpha 0.000135, entropy -351.7, critic loss 0.751, 130 min
+  S real seed 1: block 180/240, mean reward (x100) +0.0478, alpha 0.000184, entropy -329.2, critic loss 1.240, 139 min
+  S real seed 2: block 180/240, mean reward (x100) -0.0270, alpha 0.00018, entropy -348.5, critic loss 0.584, 139 min
+  S real seed 3: block 180/240, mean reward (x100) -0.0150, alpha 0.000126, entropy -350.0, critic loss 0.640, 139 min
+  S real seed 1: block 192/240, mean reward (x100) +0.0761, alpha 0.000196, entropy -361.1, critic loss 1.451, 148 min
+  S real seed 2: block 192/240, mean reward (x100) -0.0363, alpha 0.000156, entropy -339.2, critic loss 0.508, 148 min
+  S real seed 3: block 192/240, mean reward (x100) -0.0213, alpha 0.000107, entropy -326.3, critic loss 0.564, 148 min
+  S real seed 1: block 204/240, mean reward (x100) +0.0686, alpha 0.000235, entropy -365.6, critic loss 1.990, 157 min
+  S real seed 2: block 204/240, mean reward (x100) -0.0263, alpha 0.000142, entropy -344.8, critic loss 0.489, 158 min
+  S real seed 3: block 204/240, mean reward (x100) -0.0024, alpha 9.91e-05, entropy -328.1, critic loss 0.558, 158 min
+  S real seed 1: block 216/240, mean reward (x100) +0.1525, alpha 0.000706, entropy -538.6, critic loss 2.504, 166 min
+  S real seed 2: block 216/240, mean reward (x100) -0.0187, alpha 0.000129, entropy -344.3, critic loss 0.514, 167 min
+  S real seed 3: block 216/240, mean reward (x100) +0.0098, alpha 8.53e-05, entropy -328.1, critic loss 0.509, 167 min
+  S real seed 1: block 228/240, mean reward (x100) +0.1397, alpha 0.00121, entropy -371.8, critic loss 2.549, 176 min
+  S real seed 2: block 228/240, mean reward (x100) -0.0161, alpha 0.000119, entropy -373.7, critic loss 0.454, 176 min
+  S real seed 3: block 228/240, mean reward (x100) +0.0452, alpha 9.77e-05, entropy -447.0, critic loss 0.606, 176 min
+  S real seed 1: block 240/240, mean reward (x100) +0.1172, alpha 0.00177, entropy -361.8, critic loss 2.743, 185 min
+  phase real_S: 1/3 jobs done, 185 min
+  S real seed 2: block 240/240, mean reward (x100) -0.0026, alpha 9.86e-05, entropy -330.3, critic loss 0.472, 185 min
+  phase real_S: 2/3 jobs done, 186 min
+  S real seed 3: block 240/240, mean reward (x100) +0.0846, alpha 0.000323, entropy -623.3, critic loss 1.022, 185 min
+  phase real_S: 3/3 jobs done, 186 min
+phase real_S: 186 min
+validation (net b, 2014-2016): reversal +0.019 (band 50); P +1.233 (seed1_ck08); S +0.160 (seed3_ck10); no gate, both go to the test
+  validation: 0.8 min (limit 18 min)
+free RAM before finetune: 3.58 GiB of 15.50 GiB; largest (private GiB): [redacted]
+  phase finetune: 8 jobs, stop if it runs past 2.89 h (twice the estimate)
+  A val H=20 seed 1 cut 2264: 1741 days, 25 epochs, loss -3.64 -> -31.51, 0.4 min
+  phase finetune: 1/8 jobs done, 1 min
+  S ft seed 3: block 2/48, mean reward (x100) +0.0630, alpha 0.000349, entropy -665.4, critic loss 1.806, 1 min
+  A val H=20 seed 2 cut 2264: 1741 days, 25 epochs, loss -2.36 -> -31.18, 0.4 min
+  phase finetune: 2/8 jobs done, 1 min
+  A val H=20 seed 3 cut 2264: 1741 days, 25 epochs, loss -0.41 -> -29.66, 0.4 min
+  phase finetune: 3/8 jobs done, 1 min
+  A test2017 H=20 seed 1 cut 3020: 2497 days, 25 epochs, loss -1.76 -> -23.95, 0.6 min
+  phase finetune: 4/8 jobs done, 2 min
+  S ft seed 3: block 4/48, mean reward (x100) +0.0859, alpha 0.000409, entropy -702.4, critic loss 2.317, 2 min
+  A test2017 H=20 seed 2 cut 3020: 2497 days, 25 epochs, loss +0.84 -> -24.92, 0.6 min
+  phase finetune: 5/8 jobs done, 3 min
+  A test2017 H=20 seed 3 cut 3020: 2497 days, 25 epochs, loss -2.40 -> -27.04, 0.6 min
+  phase finetune: 6/8 jobs done, 3 min
+  S ft seed 3: block 6/48, mean reward (x100) +0.1116, alpha 0.000479, entropy -706.3, critic loss 2.390, 4 min
+  P ft seed 1: update 14/288, mean reward (x100) +0.2774, entropy 26.3, 4 min
+  S ft seed 3: block 8/48, mean reward (x100) +0.0753, alpha 0.000558, entropy -704.7, critic loss 2.537, 5 min
+  S ft seed 3: block 10/48, mean reward (x100) +0.0424, alpha 0.000647, entropy -693.6, critic loss 2.956, 6 min
+  S ft seed 3: block 12/48, mean reward (x100) +0.0954, alpha 0.000745, entropy -660.0, critic loss 3.244, 7 min
+  P ft seed 1: update 28/288, mean reward (x100) +0.2792, entropy 28.1, 7 min
+  S ft seed 3: block 14/48, mean reward (x100) +0.0754, alpha 0.000854, entropy -625.8, critic loss 3.658, 8 min
+  S ft seed 3: block 16/48, mean reward (x100) +0.0980, alpha 0.000971, entropy -593.2, critic loss 3.250, 9 min
+  P ft seed 1: update 42/288, mean reward (x100) +0.2018, entropy 29.0, 10 min
+  S ft seed 3: block 18/48, mean reward (x100) +0.0905, alpha 0.0011, entropy -577.7, critic loss 3.663, 10 min
+  S ft seed 3: block 20/48, mean reward (x100) +0.0921, alpha 0.00124, entropy -544.7, critic loss 3.596, 11 min
+  S ft seed 3: block 22/48, mean reward (x100) +0.0940, alpha 0.00139, entropy -534.5, critic loss 3.862, 12 min
+  P ft seed 1: update 56/288, mean reward (x100) +0.2434, entropy 29.5, 13 min
+  S ft seed 3: block 24/48, mean reward (x100) +0.0688, alpha 0.00157, entropy -493.3, critic loss 3.414, 14 min
+  S ft seed 3: block 26/48, mean reward (x100) +0.0439, alpha 0.00171, entropy -441.3, critic loss 3.498, 15 min
+  S ft seed 3: block 28/48, mean reward (x100) +0.0704, alpha 0.00183, entropy -383.5, critic loss 2.997, 16 min
+  P ft seed 1: update 70/288, mean reward (x100) +0.2619, entropy 28.9, 16 min
+  S ft seed 3: block 30/48, mean reward (x100) +0.0535, alpha 0.0019, entropy -367.7, critic loss 2.889, 17 min
+  S ft seed 3: block 32/48, mean reward (x100) +0.0744, alpha 0.00188, entropy -317.0, critic loss 2.695, 18 min
+  S ft seed 3: block 34/48, mean reward (x100) +0.0218, alpha 0.0017, entropy -268.5, critic loss 2.510, 19 min
+  P ft seed 1: update 84/288, mean reward (x100) +0.2360, entropy 29.0, 19 min
+  S ft seed 3: block 36/48, mean reward (x100) +0.1326, alpha 0.00148, entropy -269.0, critic loss 2.591, 20 min
+  S ft seed 3: block 38/48, mean reward (x100) +0.0861, alpha 0.00129, entropy -282.0, critic loss 2.443, 21 min
+  S ft seed 3: block 40/48, mean reward (x100) +0.0542, alpha 0.00115, entropy -279.0, critic loss 2.719, 22 min
+  P ft seed 1: update 98/288, mean reward (x100) +0.2330, entropy 28.4, 22 min
+  S ft seed 3: block 42/48, mean reward (x100) +0.0418, alpha 0.00102, entropy -270.4, critic loss 2.270, 24 min
+  S ft seed 3: block 44/48, mean reward (x100) +0.0828, alpha 0.000895, entropy -272.8, critic loss 2.189, 25 min
+  P ft seed 1: update 112/288, mean reward (x100) +0.2423, entropy 27.2, 26 min
+  S ft seed 3: block 46/48, mean reward (x100) +0.1357, alpha 0.000787, entropy -277.3, critic loss 2.362, 26 min
+  S ft seed 3: block 48/48, mean reward (x100) +0.0851, alpha 0.000724, entropy -306.2, critic loss 2.353, 27 min
+  phase finetune: 7/8 jobs done, 27 min
+  P ft seed 1: update 126/288, mean reward (x100) +0.2444, entropy 27.7, 28 min
+  P ft seed 1: update 140/288, mean reward (x100) +0.2405, entropy 27.6, 31 min
+  P ft seed 1: update 154/288, mean reward (x100) +0.2855, entropy 28.7, 33 min
+  P ft seed 1: update 168/288, mean reward (x100) +0.2566, entropy 28.2, 35 min
+  P ft seed 1: update 182/288, mean reward (x100) +0.2807, entropy 26.9, 38 min
+  P ft seed 1: update 196/288, mean reward (x100) +0.2486, entropy 27.0, 40 min
+  P ft seed 1: update 210/288, mean reward (x100) +0.2824, entropy 28.3, 42 min
+  P ft seed 1: update 224/288, mean reward (x100) +0.3077, entropy 26.8, 45 min
+  P ft seed 1: update 238/288, mean reward (x100) +0.3106, entropy 26.9, 47 min
+  P ft seed 1: update 252/288, mean reward (x100) +0.2619, entropy 27.9, 49 min
+  P ft seed 1: update 266/288, mean reward (x100) +0.2204, entropy 27.6, 51 min
+  P ft seed 1: update 280/288, mean reward (x100) +0.2529, entropy 26.8, 54 min
+  phase finetune: 8/8 jobs done, 55 min
+phase finetune: 55 min
+checks: sparse reversal vs exp46's daily series, max gap 0.0e+00; A1 vs exp46's arm A on the (b) returns of the 2017 decisions (same models), max gap 0.0e+00
+
+test 2017-2025, net 2 bp + 0.5% borrow:
+  P            (a) net -0.32, gross -0.18, turnover 0.287
+  P            (b) net -0.47, gross -0.33, turnover 0.287
+  P            (c) net -0.35, gross -0.22, turnover 0.287
+  S            (a) net +0.36, gross +0.63, turnover 0.895
+  S            (b) net +0.31, gross +0.59, turnover 0.895
+  S            (c) net +0.42, gross +0.68, turnover 0.895
+  A1           (a) net -0.25, gross -0.10, turnover 0.224
+  A1           (b) net -0.37, gross -0.22, turnover 0.225
+  A1           (c) net -0.23, gross -0.07, turnover 0.225
+  A_exp46      (a) net +0.17, gross +0.33, turnover 0.222
+  A_exp46      (b) net +0.11, gross +0.27, turnover 0.223
+  A_exp46      (c) net +0.03, gross +0.18, turnover 0.223
+  rev20        (a) net +0.04, gross +0.12, turnover 0.165
+  rev20        (b) net +0.04, gross +0.12, turnover 0.165
+  rev20        (c) net -0.02, gross +0.06, turnover 0.165
+  sig_exp46    (a) net +0.04, gross +0.15, turnover 0.185
+  sig_exp46    (b) net -0.08, gross +0.03, turnover 0.185
+  sig_exp46    (c) net -0.11, gross -0.01, turnover 0.185
+  random_LP    (b) mean -0.24, median -0.25, 95th +0.29; agent percentile 25
+  random_LS    (b) mean -0.62, median -0.65, 95th -0.09; agent percentile 99
+  random_LA1   (b) mean -0.17, median -0.18, 95th +0.37; agent percentile 29
+  main P - rev20 (b): diff -0.514, p 0.2454, p Holm 0.4909, success False
+  main S - rev20 (b): diff +0.265, p 0.3882, p Holm 0.4909, success False
+  descriptive P - A1 (b): diff -0.095, p 0.8386
+  descriptive P - rev20 (a): diff -0.363, p 0.4052
+  descriptive P - rev20 (c): diff -0.335, p 0.4619
+  descriptive S - A1 (b): diff +0.684, p 0.1389
+  descriptive S - rev20 (a): diff +0.319, p 0.3077
+  descriptive S - rev20 (c): diff +0.431, p 0.1707
+  descriptive A1 - rev20 (b): diff -0.419, p 0.4041
+  test_descriptives: 4.1 min (limit 60 min)
+real data and descriptives: 620 min
+  curve B_exp46 sim sim seed 1: last 10% +0.0368 vs the 10% before +0.0216 (still rising)
+  curve B_exp46 sim sim seed 2: last 10% +0.0549 vs the 10% before +0.0467 (still rising)
+  curve B_exp46 sim sim seed 3: last 10% +0.0539 vs the 10% before +0.0390 (still rising)
+  curve P real ft seed 1: last 10% +0.2641 vs the 10% before +0.2693 (not rising)
+  curve P real real seed 1: last 10% +0.4559 vs the 10% before +0.4211 (still rising)
+  curve P real real seed 2: last 10% +0.4546 vs the 10% before +0.4305 (still rising)
+  curve P real real seed 3: last 10% +0.4499 vs the 10% before +0.3928 (still rising)
+  curve S real ft seed 3: last 10% +0.1104 vs the 10% before +0.0623 (still rising)
+  curve S real real seed 1: last 10% +0.1285 vs the 10% before +0.1105 (still rising)
+  curve S real real seed 2: last 10% -0.0093 vs the 10% before -0.0225 (still rising)
+  curve S real real seed 3: last 10% +0.0649 vs the 10% before +0.0037 (still rising)
+  curve S sim sim seed 1: last 10% -0.0369 vs the 10% before -0.0361 (not rising)
+  curve S sim sim seed 2: last 10% -0.0351 vs the 10% before -0.0414 (still rising)
+  curve S sim sim seed 3: last 10% -0.0406 vs the 10% before -0.0443 (still rising)
+step 2 done: 11.13 h

@@ -1,0 +1,4 @@
+variant,T,sac_mean_reward_x100,oracle_mean_reward_x100,same_book_as_oracle_pct,sac_over_oracle,updates,seconds,note
+soft,0.1,0.3771,0.4091,73.6,0.922,9751,230.0,"critic and actor on the soft book (membership sigmoid around the K-th score, T in sd of the day's scores, times exp(a)); run at step 0 before the official check, outside results/ (log in the session scratchpad); 8 AR(1) stocks, phi 0.5, K = 1, no costs, 160,000 env-days"
+soft,0.3,0.3784,0.4091,72.8,0.925,9751,229.0,"critic and actor on the soft book; run at step 0 before the official check, outside results/ (log in the session scratchpad); 8 AR(1) stocks, phi 0.5, K = 1, no costs, 160,000 env-days"
+straight-through (variant script),0.3,0.3773,0.4091,71.6,0.922,9751,244.0,"hard book forward, soft-book gradient, applied to every book call; run at step 0 before the official check, outside results/ (log in the session scratchpad); 8 AR(1) stocks, phi 0.5, K = 1, no costs, 160,000 env-days"
