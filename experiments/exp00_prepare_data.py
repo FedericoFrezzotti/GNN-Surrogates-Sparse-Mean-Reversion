@@ -1,4 +1,4 @@
-"""Build data/prices.pkl from the professor's workbook. Run once.
+"""Build data/prices.pkl from the Bloomberg workbook. Run once.
 
 Put bloomberg_prices.xlsx in data/ first.
 """

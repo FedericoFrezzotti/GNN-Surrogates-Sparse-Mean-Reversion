@@ -2,7 +2,7 @@ section("exp00")
 md("""
 ## 1. Data (exp00)
 
-**What it is.** The professor's Bloomberg workbook, with daily closing prices in [[DataSheets]] sheets and [[DataDays]] rows
+**What it is.** The Bloomberg workbook, with daily closing prices in [[DataSheets]] sheets and [[DataDays]] rows
 from [[DataStart]] to [[DataEnd]]. The main group is the S&P 500 sheet, with [[DataSeriesTotal]] stocks. The others are the
 Euro Stoxx 50 and the Euro Stoxx sector indices (utilities, banks, technology, energy, industrials). The last sheet is a
 small test sheet, which I did not use. There are no volumes, market capitalisations or sector codes.

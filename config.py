@@ -25,7 +25,7 @@ SEED = 73
 # A window is T_IN trading days in sample followed by T_OUT out of sample. exp01 draws N_WINDOWS of them at random
 # (data_io.draw_window). The walk-forward (exp04 onwards) puts step s at the decision day t_s = T_IN + (s - 1) T_OUT:
 # estimation on the T_IN days before t_s, evaluation on the T_OUT days from t_s; no day from t_s on enters a decision.
-UNIVERSE   = "SPX_last"   # sheet of the professor's file
+UNIVERSE   = "SPX_last"   # sheet of the Bloomberg workbook
 N_ASSETS   = 30           # assets drawn per window
 K          = 5            # basket cardinality
 T_IN       = 250          # estimation window (trading days)

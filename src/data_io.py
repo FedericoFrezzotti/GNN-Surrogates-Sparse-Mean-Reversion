@@ -7,7 +7,7 @@ import config as cfg
 
 # Run once (exp00): every later load reads the pickle, much faster than the workbook.
 def xlsx_to_pickle(xlsx_path=None, out_path=None):
-    """Read the professor's workbook (one sheet per index) into a dict of
+    """Read the Bloomberg workbook (one sheet per index) into a dict of
     DataFrames and cache it. Header sits on row 4; the index column is 'date'."""
     xlsx_path = xlsx_path or cfg.PRICES_XLSX
     out_path = out_path or cfg.PRICES_PKL
