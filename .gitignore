@@ -1,21 +1,55 @@
-# data and generated output never go in git
+# Data never go in git: the Bloomberg prices cannot be redistributed, and the
+# public sources are downloaded by each user (README, "Data").
 data/*
 !data/.gitkeep
+extra/*/data/
+*.xlsx
+*.xls
+*.zip
+*.pkl
+*.npz
+*.npy
+*yahoo*.csv
+*yahoo*.parquet
+
+# Generated output. results/ and figures/ are ignored: the preregistrations,
+# logs, aggregated tables (CSV) and the figures of the thesis are added
+# explicitly; intermediate files (.pkl, .parquet, .npz) and caches are not.
 results/*
 !results/.gitkeep
 figures/*
 !figures/.gitkeep
+*_cache/
+cache/
 
-# numbers.tex IS generated, but commit it so the manuscript always compiles
+# The manuscript is not published: only the macros with the numbers.
+manuscript/*
 !manuscript/numbers.tex
+!manuscript/numbers.json
+manuscript_*/
+*.pdf
+*.tex
+!manuscript/numbers.tex
+*.bib
 
+# Personal notes and working files
+/*.md
+!/README.md
+notebooks/build/*.md
+notebooks/build/style_before/
+notebooks/build/style_check.py
+
+# Python, editors, environments
 __pycache__/
 *.py[cod]
 .ipynb_checkpoints/
 .venv/
 venv/
+.env
+.vscode/
+.idea/
 
-# latex build artefacts
+# LaTeX build artefacts
 *.aux
 *.log
 *.out
@@ -25,14 +59,3 @@ venv/
 *.synctex.gz
 *.fls
 *.fdb_latexmk
-
-# notebook: working copies and reports of the text revisions, test exports (not committed)
-notebooks/build/style_before/
-notebooks/build/style_check.py
-notebooks/build/style_diff.md
-notebooks/build/ritocchi_diff.md
-notebooks/notebook pdf prova.pdf
-notebooks/notebook pdf prova.zip
-notebooks/build/essenziale_diff.md
-# guide for the call with the supervisor (personal, in Italian)
-notebooks/build/inventario_chiamata.md

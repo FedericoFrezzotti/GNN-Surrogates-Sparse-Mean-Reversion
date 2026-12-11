@@ -1,3 +1,4 @@
+# Python 3.12.9 (64-bit, CPU only): the versions used for every result of the thesis and of extra/.
 numpy==2.0.1
 pandas==2.2.3
 scipy==1.15.3
@@ -14,5 +15,4 @@ tqdm==4.67.1
 jupyter==1.1.1  # notebooks/thesis_notebook.ipynb (built by notebooks/build/build.py)
 nbconvert==7.16.6  # jupyter nbconvert --to notebook --execute --inplace notebooks/thesis_notebook.ipynb
 pypdfium2==4.30.0  # the notebook renders the PDF figures as PNG (Apache-2.0 / BSD-3)
-# pin these only when you reach M2/M3 - installation is version-sensitive
-# torch-geometric==2.6.1
+# exp41_covnet.py --qpcheck only: cvxpy==1.9.3 (Clarabel) in a separate environment, passed with --cvxpy-python
