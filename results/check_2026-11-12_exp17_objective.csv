@@ -1,0 +1,4 @@
+level,test_queries,lambdarank_flat_share,lambdarank_median_rank,lambdarank_top1_share,lambdarank_ranks_equal_saved,lambdarank_max_abs_rank_diff,binary_flat_share,binary_median_rank,binary_top1_share,binary_ranks_equal_saved,binary_max_abs_rank_diff,saved_median_rank,exp17_rule_picks
+250,184,0.0,372.5,0.010869565217391304,184,0.0,0.0,442.5,0.016304347826086956,1,635.0,372.5,lambdarank
+1000,184,0.0,66.5,0.1956521739130435,184,0.0,0.0,85.5,0.14130434782608695,25,902.0,66.5,lambdarank
+none,184,0.0,22.0,0.21739130434782608,184,0.0,0.0,29.5,0.19021739130434784,32,433.0,22.0,lambdarank

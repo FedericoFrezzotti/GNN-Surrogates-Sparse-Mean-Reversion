@@ -1,0 +1,16 @@
+part,item,value,holds,p
+rule,cnncost_net_two_ge_0.5,0.47321351371590414,False,
+rule,cnncost_minus_rev20_ge_0.3,0.18481325466591414,False,
+rule,success,0.0,False,
+lw,cnncost_one_vs_rev20,0.17451708388911702,,0.5322491132461253
+lw,cnncost_two_vs_rev20,0.07462512884350957,,0.8112815954685728
+lw,cnncost_three_vs_rev20,0.3052975512651158,,0.25912344067835746
+lw,cnncost_mean_vs_rev20,0.21358711153007282,,0.43822221168295294
+prediction,cnn_gross_1.0_2.5,0.7875673333696508,False,
+prediction,cnncost_turnover_0.2_0.5,0.1185216478109043,False,
+prediction,cnncost_gross_cut_30_60pct,-0.1312144433486857,False,
+prediction,cnncost_net_two_0_0.6,0.47321351371590414,True,
+prediction,best_band_net_two_-0.2_0.3,0.28840025904999,True,
+prediction,p_success_20_25pct,0.0,,
+check,repro_first_refits_max_weight_gap,0.0,,
+check,cnn_without_costs_vs_exp33_max_return_gap,7.563371587013257e-12,,

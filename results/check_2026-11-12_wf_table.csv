@@ -1,0 +1,9 @@
+cell,column,basket,rows,median,rounded,reference,reference_source,matches
+"Sharpe, nu minima, in sample",is_sharpe,best,205,1.8132599540452292,1.81,1.81,numbers.json WfSharpeIsBest,True
+"Sharpe, nu minima, out of sample",oos_sharpe,best,205,-0.2105292331300864,-0.21,-0.21,numbers.json WfSharpeOosBest,True
+"Sharpe, random, in sample",is_sharpe,random,20500,1.350968214743363,1.35,1.35,numbers.json WfSharpeIsRandom,True
+"Sharpe, random, out of sample",oos_sharpe,random,20500,-0.12780421411165355,-0.13,-0.13,numbers.json WfSharpeOosRandom,True
+"Half-life, nu minima, in sample",is_half_life,best,205,1.5828183323911795,1.6,1.6,numbers.json WfHalfLifeIsBest,True
+"Half-life, nu minima, out of sample",oos_half_life,best,205,16.850920007448384,16.9,16.9,numbers.json WfHalfLifeOosBest,True
+"Half-life, random, in sample",is_half_life,random,20500,4.66774071598882,4.7,4.7,"Table tab:wf, by hand",True
+"Half-life, random, out of sample",oos_half_life,random,20500,17.17105465596461,17.2,17.3,"Table tab:wf, by hand",False
