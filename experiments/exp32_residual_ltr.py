@@ -50,7 +50,7 @@ B_MAX = np.exp(-cfg.RESID_KAPPA_MIN / cfg.RESID_YEAR)   # kappa > 252/30  <=>  0
 EULER = 0.5772156649015329
 
 
-# ---------------------------------------------------------------- data
+#  data
 def trading_panel(prices=None):
     """Simple returns of the complete series on trading days only. The file
     carries the US holidays as days on which every price is unchanged: those
@@ -65,7 +65,7 @@ def trading_panel(prices=None):
     return lp.index, R, list(lp.columns), int(holiday.sum())
 
 
-# ---------------------------------------------------------------- the factor model of one day
+# factor model of one day
 def factor_model(Rw, v_prev=None, k=None):
     """PCA factor model of one window Rw (M days, N stocks) of simple returns,
     as in Avellaneda-Lee: correlation of the standardised returns, its k leading
@@ -78,15 +78,15 @@ def factor_model(Rw, v_prev=None, k=None):
     Y = (Rw - mu) / sd
     C = Y.T @ Y / (M - 1)
     _, v = eigh(C, subset_by_index=[N - k, N - 1])
-    v = v[:, ::-1]                                         # largest eigenvalue first
-    # Sign convention: only the loadings (features) depend on it; hedges and residuals do not
+    v = v[:, ::-1]  # largest eigenvalue first
+    # Sign convention: only the loadings (features) depend on it, while hedges and residuals do not
     ref = v.sum(0) if v_prev is None else (v * v_prev).sum(0)
     v = v * np.where(ref < 0, -1.0, 1.0)
     Q = v / sd[:, None]
     F = Rw @ Q
     Z = np.column_stack([np.ones(M), F])
-    B = np.linalg.lstsq(Z, Rw, rcond=None)[0]             # (k + 1, N)
-    eps = Rw - Z @ B                                       # residual returns, intercept excluded
+    B = np.linalg.lstsq(Z, Rw, rcond=None)[0] # (k + 1, N)
+    eps = Rw - Z @ B # residual returns, intercept excluded
     return dict(v=v, Q=Q, F=F, sd=sd, beta0=B[0], beta=B[1:].T, eps=eps)
 
 
@@ -107,7 +107,7 @@ def ou_fit(eps_tail):
     r2 = 1 - ssr / (d1 * d1).sum(0)
     # OU parameters only where 0 < b < 1 (a mean-reverting AR(1))
     valid = (b > 0) & (b < 1)
-    bv = np.where(valid, b, 0.5)                           # placeholder where not valid, masked below
+    bv = np.where(valid, b, 0.5) # placeholder where not valid, masked below
     kappa = np.where(valid, -cfg.RESID_YEAR * np.log(bv), np.nan)
     m = np.where(valid, a / (1 - bv), np.nan)
     sigma_eq = np.where(valid, np.sqrt(var_z / (1 - bv * bv)), np.nan)
@@ -132,7 +132,7 @@ def day_state(R, t, v_prev=None):
     ou = ou_fit(eps[-cfg.RESID_OU_DAYS:])
     s = s_score(ou)
     rev = {L: eps[-L:].sum(0) for L in cfg.RESID_REV_DAYS}
-    cum = np.cumsum(eps[-cfg.RESID_LAGS:], axis=0).T       # C_1 .. C_30
+    cum = np.cumsum(eps[-cfg.RESID_LAGS:], axis=0).T  # C_1 .. C_30
     feat = np.column_stack([cum, ou["kappa"], ou["m"], ou["sigma_eq"], ou["r2"], s,
                             rev[5], rev[20], fm["sd"], fm["beta"]])
     return dict(v=fm["v"], Q=fm["Q"], beta=fm["beta"], s=s, valid=ou["valid"], b=ou["b"],
@@ -182,7 +182,7 @@ def quintiles(y):
     return (r * 5 // y.shape[1]).astype(np.int32)
 
 
-# ---------------------------------------------------------------- positions
+# positions
 def ou_step(state, s, valid, can_open):
     """One day of the Avellaneda-Lee rule. Long: close if s > -0.50; short:
     close if s < 0.75; any open position closes if s is not defined. Then, flat
@@ -229,7 +229,7 @@ def target_weights(P, scores, first, days, n_side):
         # The OU state carries over from day to day; opening also needs b < B_MAX (kappa > 252/30)
         state = ou_step(state, P["s"][i], valid, valid & (P["b"][i] < B_MAX))
         W["ou"][j] = state / n_side
-        W["rev5"][j] = decile_weights(-P["rev5"][i], n_side)    # long the lowest residual return
+        W["rev5"][j] = decile_weights(-P["rev5"][i], n_side) # long the lowest residual return
         W["rev20"][j] = decile_weights(-P["rev20"][i], n_side)
         if scores is not None:
             W["ltr"][j] = decile_weights(scores[i], n_side)
@@ -276,7 +276,7 @@ def accounting(W, P, R, first, days):
     return out
 
 
-# ---------------------------------------------------------------- the model
+# the model
 def fit_rank(X, grade, per_query, seed=None, rounds=None):
     """LightGBM LambdaRank with exp10's fixed hyperparameters (cfg.LGBM_PARAMS),
     seed RESID_SEED; one query per date, per_query items each."""
@@ -296,7 +296,7 @@ def ltr_scores(P, grades, first, T0, last, rounds=None, log=None):
     scores = np.full((n, N), np.nan)
     fits = []
     for r in range(T0, last + 1, cfg.RESID_REFIT):
-        hi = r - cfg.RESID_EMBARGO - first                  # last training row: its label closes at t_r
+        hi = r - cfg.RESID_EMBARGO - first  # last training row: its label closes at t_r
         t = time.perf_counter()
         model = fit_rank(P["feat"][:hi + 1].reshape(-1, F), grades[:hi + 1].ravel(), N, rounds=rounds)
         fit_s = time.perf_counter() - t
@@ -308,7 +308,7 @@ def ltr_scores(P, grades, first, T0, last, rounds=None, log=None):
     return scores, fits
 
 
-# ---------------------------------------------------------------- statistics
+# statistics
 def perf(x, traded=None):
     """Annualised Sharpe (no risk-free), annual return, maximum drawdown of the
     cumulative P&L (no compounding), mean daily turnover.
@@ -338,7 +338,7 @@ def hac_qs_prewhitened(y):
     quadratic-spectral kernel with Andrews' (1991) automatic bandwidth from
     AR(1) fits of each prewhitened series (equal weights), recolouring."""
     y0, y1 = y[:-1], y[1:]
-    A = np.linalg.solve(y0.T @ y0, y0.T @ y1).T            # y_t = A y_{t-1} + e_t
+    A = np.linalg.solve(y0.T @ y0, y0.T @ y1).T  # y_t = A y_{t-1} + e_t
     U, sv, Vt = np.linalg.svd(A)
     if sv.max() > 0.97:
         A = U @ np.diag(np.minimum(sv, 0.97)) @ Vt
@@ -348,7 +348,7 @@ def hac_qs_prewhitened(y):
     s2 = np.array([np.mean((e[1:, a] - rho[a] * e[:-1, a]) ** 2) for a in range(p)])
     # Andrews' (1991) QS bandwidth 1.3221 (alpha(2) T)^(1/5), alpha(2) from the AR(1) fits
     alpha2 = np.sum(4 * rho ** 2 * s2 ** 2 / (1 - rho) ** 8) / np.sum(s2 ** 2 / (1 - rho) ** 4)
-    bw = max(1.3221 * (alpha2 * T) ** 0.2, 1e-12)            # no serial correlation left: Gamma_0 only
+    bw = max(1.3221 * (alpha2 * T) ** 0.2, 1e-12)   # no serial correlation left: Gamma_0 only
     # Kernel-weighted sum of the autocovariances of the prewhitened e, then recoloured by (I - A)^-1
     omega = e.T @ e / T
     w = qs_kernel(np.arange(1, T) / bw)
@@ -392,7 +392,7 @@ def deflated_sharpe(sr, sr_trials, T, g3, g4):
     return float(norm.cdf(z)), float(sr0)
 
 
-# ---------------------------------------------------------------- checks
+# checks/controls
 def simulated_panel(rng, n=60, days=900, kappa=40.0, sigma_eq=0.04, n_fact=3):
     """Returns with a factor structure plus idiosyncratic increments of an OU
     process with known parameters (b = exp(-kappa / 252)); row 0 NaN."""
@@ -421,7 +421,7 @@ def self_test(seed=0, real=None):
     rng = np.random.default_rng((cfg.RESID_SEED, seed))
     out = {}
     # (1) Bailey and Lopez de Prado's example: SR 2.5 a year, T = 1250, skew -3, kurtosis 10, N = 100, V = 1/2
-    sr_trials = np.array([1.0, -1.0] * 50)                  # 100 trials, daily variance 0.5 / 250 (ddof 1)
+    sr_trials = np.array([1.0, -1.0] * 50) # 100 trials, daily variance 0.5 / 250 (ddof 1)
     sr_trials = sr_trials / np.std(sr_trials, ddof=1) * np.sqrt(0.5 / 250)
     dsr, _ = deflated_sharpe(2.5 / np.sqrt(250), sr_trials, 1250, -3.0, 10.0)
     out["dsr_example"] = round(dsr, 4)
@@ -476,7 +476,7 @@ def self_test(seed=0, real=None):
     out["by_position_ok"] = acc["by_pos_gap"] < 1e-12
     # (6) no future information, real panel, 40 stocks. MKL rounds differently for arrays with a different
     # memory layout (a copy of the same returns differs by ~1e-14), so the continuous outputs are compared
-    # within 1e-9 (relative) and the positions exactly; a leak would move them by O(1): after t the returns
+    # within 1e-9 (relative) and the positions exactly. A leak would move them by O(1): after t the returns
     # are an unrelated random walk with 2% daily volatility.
     dates, R, _, _ = trading_panel(real)
     cols = np.sort(rng.choice(R.shape[1], 40, replace=False))
@@ -485,7 +485,7 @@ def self_test(seed=0, real=None):
     ok, gap = True, 0.0
     for t in (first + 100, t_end):
         Rm = R.copy()
-        Rm[t + 1:] = rng.normal(0, 0.02, Rm[t + 1:].shape)      # an unrelated random walk after t
+        Rm[t + 1:] = rng.normal(0, 0.02, Rm[t + 1:].shape) # an unrelated random walk after t
         res = []
         for Rx in (R, Rm):
             P = pass_one(Rx, first, t)
@@ -507,7 +507,7 @@ def self_test(seed=0, real=None):
     return out
 
 
-# ---------------------------------------------------------------- trial
+#  trial
 def trial(prices=None):
     """Times: the day state over 250 days, two LightGBM fits at the sizes of the
     first and of the last refit (features of real days tiled, random grades).
@@ -542,7 +542,7 @@ def trial(prices=None):
           f"-> {fits / 60:.0f} min; estimate per run {(days * per_day + fits) / 60 + 2:.0f} min")
 
 
-# ---------------------------------------------------------------- the whole experiment
+# the whole experiment
 def main():
     """The comparison from T0; write results/exp32_residual_ltr.csv, exp32_daily.parquet and the resid_* macros."""
     t_start = time.perf_counter()
@@ -552,9 +552,9 @@ def main():
     D, N = R.shape
     n_side = cfg.RESID_DECILE
     assert N == 345 and n_side == int(round(N / 10)), (N, n_side)
-    f0 = cfg.RESID_WINDOW                                   # first day with 250 returns
-    T0 = f0 + cfg.RESID_TRAIN_DAYS + cfg.RESID_EMBARGO      # training dates f0 .. T0 - 6: 757 >= 756
-    last = D - 3                                            # last decision: traded at D - 2, earns D - 1
+    f0 = cfg.RESID_WINDOW  # first day with 250 returns
+    T0 = f0 + cfg.RESID_TRAIN_DAYS + cfg.RESID_EMBARGO  # training dates f0 ... T0 - 6: 757 >= 756
+    last = D - 3   # last decision: traded at D - 2, earns D - 1
     log(f"{N} stocks, {D} trading days ({holidays} holidays dropped), {dates[0].date()} to {dates[-1].date()}; "
         f"first features {dates[f0].date()}, comparison from {dates[T0].date()}", flush=True)
 
@@ -562,7 +562,7 @@ def main():
     P = pass_one(R, f0, last, log)
     t_pass = time.perf_counter() - t
     y = forward_residual(R, P, f0)
-    # Missing labels (the last days) set to 0 only so that the quintiles run; with the embargo no
+    # Missing labels (the last days) set to 0 only so that the quintiles run, with the embargo no
     # training date has one
     grades = quintiles(np.where(np.isfinite(y), y, 0.0))
     n_label = int(np.isfinite(y).all(1).sum())
@@ -580,7 +580,7 @@ def main():
     pnl_dates = dates[days + 2]
     years = pnl_dates.year
 
-    # ---- performance tables
+    # performance tables
     masks = {"all": np.ones(len(days), bool), "pre": pnl_dates < cfg.RESID_SPLIT,
              "post": pnl_dates >= cfg.RESID_SPLIT, "from2010": pnl_dates >= cfg.RESID_FROM}
     rows, net = [], {}
@@ -604,7 +604,7 @@ def main():
         r = S[(S.part == "summary") & (S.strategy == k) & (S.cost == str(c)) & (S.period == per)]
         return float(r.sharpe.iloc[0])
 
-    # ---- Ledoit-Wolf, DSR, stopping rule, predictions
+    # Ledoit-Wolf, DSR, stopping rule, predictions
     tests = []
     for k in ("ou", "rev5", "rev20"):
         r = lw_sharpe_test(net["ltr"], net[k])
@@ -643,7 +643,7 @@ def main():
                        for k in STRATS], ignore_index=True)
     daily.to_parquet(cfg.RESULTS / "exp32_daily.parquet", index=False)
 
-    # ---- printout
+    # results
     log("\nnet annualised Sharpe (gross | 2 / 5 / 10 bp), annual return and max drawdown at 5 bp (% of capital),"
         " mean daily turnover:")
     for k in STRATS:
@@ -663,7 +663,7 @@ def main():
                                f"{c['exposure']:.1e}, long/short {c['positions_long']:.1f}/{c['positions_short']:.1f}"
                                for c in checks))
 
-    # ---- macros
+    # 
     numbers.set("resid_stocks", N, 0).set("resid_holidays", holidays, 0).set("resid_days", len(days), 0)
     numbers.set("resid_start", str(dates[T0].date())).set("resid_end", str(pnl_dates[-1].date()))
     numbers.set("resid_refits", len(fits), 0).set("resid_side", n_side, 0)

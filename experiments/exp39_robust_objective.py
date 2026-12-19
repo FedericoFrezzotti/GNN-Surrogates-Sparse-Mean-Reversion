@@ -31,7 +31,7 @@ for _v in ("OMP_NUM_THREADS", "MKL_NUM_THREADS", "OPENBLAS_NUM_THREADS"):
     os.environ[_v] = "1"
 sys.path.insert(0, str(pathlib.Path(__file__).resolve().parents[1]))
 # As in exp38: on this machine torch fails to load once numpy's MKL has run, so it is imported first
-import torch  # noqa: E402
+import torch  
 
 from itertools import combinations
 import numpy as np
@@ -48,7 +48,7 @@ from src.diagnostics import phi2, half_life, sign_test
 from src.reporting import Numbers, p_value
 
 
-# Import a sibling experiment script by its path (experiments/ is not a package)
+# Import a experiment 
 def _load(name):
     """Import experiments/<name>.py as a module and return it."""
     path = pathlib.Path(__file__).with_name(f"{name}.py")
@@ -58,32 +58,32 @@ def _load(name):
     return mod
 
 
-EXP18 = _load("exp18_gnn")                   # Relational (GraphSAGE layer), COINT_CENTER: the GNN of part one
-EXP38 = _load("exp38_guided_search")         # LGBM_FILTER (LightGBM regression), holm
+EXP18 = _load("exp18_gnn")  # Relational (GraphSAGE layer), COINT_CENTER: the GNN of part one
+EXP38 = _load("exp38_guided_search")  # LGBM_FILTER (LightGBM regression), holm
 
-# ---------------------------------------------------------------- parameters of exp39
-SEED39 = cfg.SEED + 34                       # 107, the first free stream after exp38's SEED + 33
-N, K = cfg.N_ASSETS, cfg.K                   # 30, 5
+#   parameters of exp39
+SEED39 = cfg.SEED + 34  # 107, the first free stream after exp38's SEED + 33
+N, K = cfg.N_ASSETS, cfg.K   # 30, 5
 B_BOOT, B_CHEAP, BLOCK, QUANT = 100, 5, 10, 80   # resamplings, P3's resamplings, mean block (days), percentile
-BUDGETS = (713, 2850)                        # 0.5% and 2% of the 142,506 supports
-FLOOR_Q = cfg.DENOISE_PLANTED_FLOOR_Q        # P1: exp25's floor, the median of the in-sample variance (its part B)
-GATE_MAX = 17                                # the gate fails if the argmins coincide in more test windows
-N_OOS_RANDOM = 100                           # random supports of the out-of-sample reference
+BUDGETS = (713, 2850)  # 0.5% and 2% of the 142,506 supports
+FLOOR_Q = cfg.DENOISE_PLANTED_FLOOR_Q  # P1: exp25's floor, the median of the in-sample variance (its part B)
+GATE_MAX = 17   # the gate fails if the argmins coincide in more test windows
+N_OOS_RANDOM = 100   # random supports of the out-of-sample reference
 METHODS = ("P0", "P1", "P2", "P3", "L1", "L2", "R")
 CLASSICAL, LEARNED = ("P0", "P1", "P2", "P3"), ("L1", "L2")
 # the double run: the test stage again on the first 3 test windows (tag repro, the main run's models)
 REPRO_FIRST = 3
 LGBM = dict(EXP38.LGBM_FILTER, objective="regression", seed=SEED39, num_threads=8)
-LGBM_ROUNDS = EXP38.LGBM_FILTER_ROUNDS       # 300
-GNN_P = cfg.GNN_PARAMS                       # exp18's: 2 layers, 64 units, dropout 0.1, Adam 1e-3, wd 1e-4, 100 epochs, patience 10, 3 seeds
-GNN_CHUNK = 16384                            # candidates per gradient step (exp38's batch of moves)
-TRAIN_THREADS = 8                            # LightGBM and torch while training (excluded from the seconds)
+LGBM_ROUNDS = EXP38.LGBM_FILTER_ROUNDS  # 300
+GNN_P = cfg.GNN_PARAMS   # exp18's: 2 layers, 64 units, dropout 0.1, Adam 1e-3, wd 1e-4, 100 epochs, patience 10, 3 seeds
+GNN_CHUNK = 16384  # candidates per gradient step (exp38's batch of moves)
+TRAIN_THREADS = 8   # LightGBM and torch while training (excluded from the seconds)
 TAGS = {"P0": "pzero", "P1": "pone", "P2": "ptwo", "P3": "pthree", "L1": "lone", "L2": "ltwo", "R": "random"}
 BTAG = {713: "small", 2850: "large"}
 # Codes of the random streams: default_rng([SEED39, code, ...]) does not depend on the order of the loops
 S_BOOT, S_CHEAP, S_RANDOM, S_OOS, S_GNN = range(5)
-SUB = np.array(list(combinations(range(N), K)), dtype=np.int64)       # the 142,506 supports, sorted rows
-PAIRS = np.array(list(combinations(range(K), 2)))                      # the 10 pairs inside a support
+SUB = np.array(list(combinations(range(N), K)), dtype=np.int64)  # the 142,506 supports, sorted rows
+PAIRS = np.array(list(combinations(range(K), 2)))   # the 10 pairs inside a support
 FEATS = ("nu", "nu_rank", "p1", "var", "var_rank", "p2", "p2_rank", "log_cond", "corr_mean", "corr_max",
          "vol_mean", "vol_max", "beta_mean", "beta_max", "avgcorr_mean", "avgcorr_max")
 
@@ -148,7 +148,7 @@ def window(u, s):
     return X[t - cfg.T_IN:t], X[t:t + cfg.T_OUT]
 
 
-# ---------------------------------------------------------------- the expensive objective
+#  the expensive objective
 def boot_indices(n, rng, mean_block=BLOCK):
     """Politis and Romano's (1994) stationary bootstrap of n days: a block starts at a uniform day, each next day
     continues the block (circularly) with probability 1 - 1/mean_block, else a new block starts."""
@@ -195,7 +195,7 @@ def truth(u, s, S_in):
                 f_med=float(np.median(f[np.isfinite(f)])), t_setup=t_setup, t_enum=t_enum)
 
 
-# ---------------------------------------------------------------- cheap scores and features (lower = better)
+#  cheap scores and features (lower = better)
 def pct(x):
     """Percentile rank inside the window, NaN and +inf last."""
     x = np.where(np.isfinite(x), x, np.inf)
@@ -220,7 +220,7 @@ def scores_and_features(S_in, u, s):
     t["var"] = time.perf_counter() - t0
     t0 = time.perf_counter()
     ok = np.isfinite(nu) & np.isfinite(var)
-    keep = ok & (var >= np.quantile(var[ok], FLOOR_Q))         # exp25's selection rule, as a score
+    keep = ok & (var >= np.quantile(var[ok], FLOOR_Q)) # exp25's selection rule, as a score
     p1 = np.where(keep, nu, np.inf)
     t["floor"] = time.perf_counter() - t0
     # P2: the larger of nu on the first and on the second half of the window (a VAR on each)
@@ -234,7 +234,7 @@ def scores_and_features(S_in, u, s):
     p3 = nu_boot(resample_fits(S_in, B_CHEAP, np.random.default_rng(seed(S_CHEAP, u, s))), SUB)
     t["cheap"] = time.perf_counter() - t0
     # the other features: log10 condition number of G_SS, |correlation| of the daily changes over the support's 10
-    # pairs, exp18's node features aggregated over the support; non-finite values become NaN (LightGBM's missing)
+    # pairs, exp18's node features aggregated over the support. Non-finite values become NaN (LightGBM's missing)
     t0 = time.perf_counter()
     ev = np.linalg.eigvalsh((Gss + Gss.transpose(0, 2, 1)) / 2)
     with np.errstate(divide="ignore", invalid="ignore"):
@@ -260,7 +260,7 @@ def graph_inputs(S_in):
     return np.column_stack([Fn["vol"], Fn["beta"], Fn["avg_corr"]]), np.nan_to_num(np.stack([E["corr"], E["pcorr"], E["coint"]], axis=-1))
 
 
-# ---------------------------------------------------------------- L2: exp18's GraphSAGE as a score of the supports
+#  L2: exp18's GraphSAGE as a score of the supports
 class SupportGNN(torch.nn.Module):
     """exp18's GNN (GraphSAGE, '+feat'): node embeddings by its Relational layers on the three relations, a
     support's K embeddings pooled by sum and max, its standardised features concatenated, a 2-layer MLP."""
@@ -367,7 +367,7 @@ def gnn_score(models, q):
     return -s.astype(np.float64)
 
 
-# ---------------------------------------------------------------- a method on one window
+# a method on one window
 def pick(score, b):
     """Indices of the b supports with the lowest score (ties: index order)."""
     return np.argsort(score, kind="stable")[:b]
@@ -408,7 +408,7 @@ def choose_classical(rows):
     return best
 
 
-# ---------------------------------------------------------------- stage: training windows and the models
+#  stage: training windows and the models
 def stage_train(tag, log=print):
     """Training stage on the 10 training windows: the truth, the cheap scores and features, the best classical per b
     (from the truth), L1 and L2 fitted, their in-sample metrics. Cached as train; writes exp39_train_runs.csv."""
@@ -485,7 +485,7 @@ def stage_train(tag, log=print):
     log(f"  training stage: {(time.perf_counter() - t_all) / 60:.1f} min", flush=True)
 
 
-# ---------------------------------------------------------------- stage: test windows (gate first, then the methods)
+#  stage: test windows (gate first, then the methods)
 def stage_test(tag, first=None, log=print, models_tag="main"):
     """Test stage on the 20 test windows (the first `first` only, if given). Pass 1: the truth of every window and
     the gate; pass 2 (if the gate passes, or always with first): every method at each b, timed, and the out of
@@ -547,13 +547,13 @@ def stage_test(tag, first=None, log=print, models_tag="main"):
         t0 = time.perf_counter()
         sc["L2"] = gnn_score(gm, q)
         t["gnn"] = time.perf_counter() - t0
-        # seconds of the score charged to each method: every piece it needs (preregistered); R needs none
+        # seconds of the score charged to each method: every piece it needs (preregistered) (R needs none)
         score_t = {"P0": t["nu"], "P1": t["nu"] + t["var"] + t["floor"], "P2": t["halves"], "P3": t["cheap"],
                    "L1": t["nu"] + t["var"] + t["halves"] + t["features"] + t["lgbm"],
                    "L2": t["nu"] + t["var"] + t["halves"] + t["features"] + t["graph"] + t["gnn"], "R": 0.0}
         for m in METHODS:
             for b in BUDGETS:
-                # R: b random supports of its own stream; the others: their b lowest scores
+                # R: b random supports of its own stream. The others: their b lowest scores
                 top = (np.sort(np.random.default_rng(seed(S_RANDOM, u, s, b)).choice(len(SUB), b, replace=False))
                        if m == "R" else pick(sc[m], b))
                 r = evaluate(fits, top, T)
@@ -586,7 +586,7 @@ def stage_test(tag, first=None, log=print, models_tag="main"):
     log(f"  test stage: {(time.perf_counter() - t_all) / 60:.1f} min", flush=True)
 
 
-# ---------------------------------------------------------------- report
+#  report
 def report(tag="main", log=print):
     """The gate, the methods per b (hits, regret, recall, seconds), the preregistered rule at the first b, the out of
     sample, the predictions; one CSV, and the macros (prefix Robust) for the tag main. The tag repro uses main's
@@ -697,7 +697,7 @@ def compare(log=print):
     for name in ("exp39_truth.csv", "exp39_runs.csv", "exp39_oos.csv"):
         a = (out_dir("main") / name).read_text().splitlines()
         b = (out_dir("repro") / name).read_text().splitlines()
-        # the windows of repro, as the first two columns (universe, step); main's rows restricted to them
+        # the windows of repro, as the first two columns (universe, step), main's rows restricted to them
         keys = {",".join(x.split(",", 2)[:2]) for x in b[1:]}
         a = [a[0]] + [x for x in a[1:] if ",".join(x.split(",", 2)[:2]) in keys]
         md5 = lambda L: hashlib.md5("\n".join(L).encode()).hexdigest()
@@ -712,7 +712,7 @@ def compare(log=print):
     return same
 
 
-# ---------------------------------------------------------------- trial: the times
+#  trial (the times)
 def trial(log=print):
     """Times every piece on the first training window and estimates the stages."""
     t_all = time.perf_counter()
@@ -731,7 +731,7 @@ def trial(log=print):
     nodes, signed = graph_inputs(S_in)
     t_graph = time.perf_counter() - t0
     t_eval = {}
-    # the enumeration timed on 5 resamplings and scaled to B_BOOT; the b exact evaluations on P0's best
+    # the enumeration timed on 5 resamplings and scaled to B_BOOT and the b exact evaluations on P0's best
     for b in BUDGETS:
         t0 = time.perf_counter()
         nu_boot(fits, SUB[pick(sc["P0"], b)])
@@ -751,8 +751,8 @@ def trial(log=print):
     t0 = time.perf_counter()
     fit_gnn([qt], None, 1, epochs=2)
     t_epoch = (time.perf_counter() - t0) / 2
-    # estimates in seconds: a training window (truth, scores, graph); a test window adds the methods' fits, scores
-    # and exact evaluations; models: LightGBM twice on 10 windows, GNN 40 epochs on 8 windows per seed
+    # estimates in seconds: a training window (truth, scores, graph), a test window adds the methods' fits, scores
+    # and exact evaluations. Models: LightGBM twice on 10 windows, GNN 40 epochs on 8 windows per seed
     per_window = t_setup + B_BOOT / 5 * t_enum5 + sum(t.values()) + t_graph
     per_test = per_window + t_setup + sum(t.values()) + t_graph + len(METHODS) * sum(t_eval.values())
     t_models = 2 * t_lgbm * 10 + GNN_P["seeds"] * 40 * 8 * t_epoch
@@ -765,7 +765,7 @@ def trial(log=print):
     log(f"trial: {(time.perf_counter() - t_all) / 60:.1f} min")
 
 
-# ---------------------------------------------------------------- command line
+# 
 if __name__ == "__main__":
     ap = argparse.ArgumentParser()
     ap.add_argument("--trial", action="store_true")

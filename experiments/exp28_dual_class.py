@@ -47,7 +47,7 @@ from src.graph import edges, node_features, eg_tstats
 from src.reporting import Numbers, p_value
 
 
-# Import a sibling experiment script as a module, to reuse its functions
+# Import an  experiment script 
 def _load(name):
     """The module experiments/<name>.py, executed once (its main does not run)."""
     path = pathlib.Path(__file__).with_name(f"{name}.py")
@@ -57,10 +57,10 @@ def _load(name):
     return mod
 
 
-# Earlier experiments reused; predictors: exp10's plus the smallest pair-spread variance
-EXP18 = _load("exp18_gnn")                   # Relational, EdgeGAT, COINT_CENTER
-EXP20 = _load("exp20_robustness")            # enumerate_nu, phi2_all, EXP01 (N_TOP)
-EXP08 = _load("exp08_dataset")               # sharpe
+# Earlier experiments reused, predictors: exp10's plus the smallest pair-spread variance
+EXP18 = _load("exp18_gnn")  # Relational, EdgeGAT, COINT_CENTER
+EXP20 = _load("exp20_robustness") # enumerate_nu, phi2_all, EXP01 (N_TOP)
+EXP08 = _load("exp08_dataset") # sharpe
 PRED = list(_load("exp10_baselines").PREDICTORS)
 FEATS = PRED + ["spread_var_min"]
 P = cfg.GNN_PARAMS
@@ -74,7 +74,7 @@ SUBSETS = np.array(list(combinations(range(cfg.N_ASSETS), cfg.K)))
 SCORERS = ("lgbm", "gcn", "sage", "gat", "single", "nu", "min_var", "lgbm_perm", "gcn_perm")
 
 
-# --download: both classes of every pair from Yahoo, one CSV per ticker in DUAL_DIR
+# download: I chose both classes of every pair from Yahoo, one CSV per ticker in DUAL_DIR
 def download():
     """Write DUAL_DIR/<ticker>.csv for both classes of every pair of DUAL_PAIRS (daily rows)."""
     import yfinance as yf
@@ -90,9 +90,9 @@ def download():
             print(f"  {t:<6} {len(d)} rows, {d.index[0].date()} -> {d.index[-1].date()}")
 
 
-# ---------------------------------------------------------------- data checks
+# data checks
 # Yahoo series on the panel's days: jumps vs splits, missing days, per-pair spread stats.
-# Returns the log Adj Close prices and the table of the checks.
+# It returns the log Adj Close prices and the table of the checks.
 def data_checks(px, numbers):
     """Load the dual-class series on the days of the panel px and print the checks.
 
@@ -105,7 +105,7 @@ def data_checks(px, numbers):
     print(f"Yahoo series on the panel's days; US holidays (absent from Yahoo, the panel repeats the price) "
           f"filled with the last price: {min(rep.values())}-{max(rep.values())} days per series")
     rows = []
-    # Per series: log jumps over 0.2 (a split ratio within 2%? does the level stay?)
+    # Per series: log jumps over 0.2 (split ratio within 2%? will the levl stay?)
     for t in adj:
         lp = np.log(adj[t])
         d = lp.diff()
@@ -157,7 +157,7 @@ def data_checks(px, numbers):
     return np.log(adj), pd.concat([J, pd.DataFrame(pr)], ignore_index=True)
 
 
-# ---------------------------------------------------------------- windows and assignment
+#  windows and assignment
 def exp01_windows(px):
     """exp01's 40 windows replayed (its draw after each window included).
 
@@ -197,7 +197,7 @@ def assign(wins, logadj, px):
         # The split's pairs with both classes priced on every day of the window
         pool = [p for p in (cfg.DUAL_TRAIN_PAIRS if split == "train" else cfg.DUAL_TEST_PAIRS)
                 if avail[p][w["i0"]:w["i0"] + L].all()]
-        # Least-used pair so far; min keeps the first of a seeded permutation on ties
+        # Least-used pair so far, min keeps the first of a seeded permutation on ties
         pair = min(list(rng.permutation(pool)), key=lambda p: uses.get(p, 0))
         uses[pair] = uses.get(pair, 0) + 1
         cols, swapped = list(w["cols"]), []
@@ -227,7 +227,7 @@ def check_prereg(rows):
     return len(ref) == len(mine) and all(a == b for a, b in zip(ref, mine))
 
 
-# ---------------------------------------------------------------- one window
+# One window
 # Smallest eigenvalue of Gamma_0 on every support and its unit eigenvector, in blocks
 def min_variance_all(G):
     """G = Gamma_0 (N, N); returns lam (m,) and the eigenvectors W (m, K) over SUBSETS."""
@@ -271,7 +271,7 @@ def analyse_window(px, logadj, a, rng):
     assert np.isfinite(X).all()
     S_in, S_out = X[:cfg.T_IN], X[cfg.T_IN:]
     ia, ib = a["pos_a"], a["pos_b"]
-    # (a) every support scored by nu and by min variance; has = holds both classes
+    # every support scored by nu and by min variance (a) with has means that it holds both classes
     A, G = fit_var1(S_in), covariance(S_in)
     nu, Wn = EXP20.enumerate_nu(S_in, SUBSETS)
     lam, Wv = min_variance_all(G)
@@ -280,7 +280,7 @@ def analyse_window(px, logadj, a, rng):
     i_var = int(np.argmin(lam))
     # Reference: most cointegrated pair (most negative EG t), min nu among its supports
     T = eg_tstats(S_in)
-    # Per pair the more negative t of the two regression directions, sign flipped: larger = more cointegrated
+    # for pair the more negative t of the two regression directions, sign flipped: larger = more cointegrated
     co = -np.fmin(T, T.T)
     np.fill_diagonal(co, -np.inf)
     p, q = np.unravel_index(int(np.argmax(co)), co.shape)
@@ -329,8 +329,8 @@ def analyse_window(px, logadj, a, rng):
     return rec, out, q_
 
 
-# ---------------------------------------------------------------- surrogate
-# LightGBM ranker (LGBM_PARAMS, lambdarank), one query group per window; perm_rng, if
+#  SURROGATE
+# LightGBM ranker (LGBM_PARAMS, lambdarank), one query group per window, (perm_rng), if
 # given, shuffles the labels inside each window
 def fit_lgbm(qs, perm_rng=None):
     """Train on the queries qs (features FEATS, label 1 = holds the pair); returns the booster."""
@@ -351,7 +351,7 @@ def best_single(qs):
         aucs = []
         for q in qs:
             v, y = q["feats"][:, k], q["label"]
-            ok = np.isfinite(v)                             # a candidate with no value is left out
+            ok = np.isfinite(v) # a candidate with no value is left out
             if ok.sum() < 2 or np.ptp(v[ok]) == 0 or len(np.unique(y[ok])) < 2:
                 continue
             aucs.append(roc_auc_score(y[ok], v[ok]))
@@ -424,7 +424,7 @@ def gnn_tensors(train_q, qs):
                  t_feat=torch.tensor(np.nan_to_num((q["feats"] - f_mu) / f_sd), dtype=torch.float32))
 
 
-# Stack the windows' tensors into one batch; pos marks the candidates that hold the pair
+# Stack the windows' tensors into one batch, pos marks the candidates that hold the pair
 def collate(qs, labels):
     """Batch dict: nodes, gcn, sage, edge, cand, feat, pos, each stacked over the windows."""
     return dict(nodes=torch.stack([q["t_nodes"] for q in qs]), gcn=torch.stack([q["t_gcn"] for q in qs]),
@@ -479,7 +479,7 @@ def fit_gnn(arch, fit_q, val_q, labels, seed, max_epochs=None):
     return model, log
 
 
-# Test-window scores of one architecture, mean over the seeds; the last DUAL_VAL_WINDOWS
+# Test-window scores of one architecture, mean over the seeds. The last DUAL_VAL_WINDOWS
 # training windows are held out for early stopping
 def gnn_scores(arch, train_q, test_q, labels, seeds, max_epochs=None):
     """Returns (dict test window -> scores of its candidates, the fit logs of the seeds)."""
@@ -506,7 +506,7 @@ def ranking(score, label):
     return dict(top1=bool(lab[0]), first_rank=int(np.argmax(lab) + 1) if lab.any() else np.nan, p_at_10=float(lab[:10].mean()))
 
 
-# The whole experiment; trial=True runs two windows with 2-epoch GNNs and writes nothing
+# The whole experiment. Here trial=True runs two windows with 2-epoch GNNs and writes nothing
 def main(trial=False):
     """Data checks, assignment, (a)-(c); write results/exp28_dual_class.csv and the dual_* macros."""
     t0 = time.perf_counter()
@@ -547,7 +547,7 @@ def main(trial=False):
     # (c) fit the surrogates on the training windows, score the test windows' candidates
     train_q, test_q = [q for q in qs if q["split"] == "train"], [q for q in qs if q["split"] == "test"]
     labels = {q["window"]: q["label"] for q in qs}
-    # GNN_PARAMS["seeds"] integer seeds from the GNN child; every architecture uses the same ones
+    # GNN_PARAMS["seeds"] integer seeds from the GNN child; and every architecture uses the same ones
     seeds = [int(x) for x in s_gnn.generate_state(P["seeds"])]
     t1 = time.perf_counter()
     scores = {}
@@ -596,7 +596,7 @@ def main(trial=False):
                              **describe(q["S_in"], q["S_out"], sup, w), **trade(q["S_in"], q["S_out"], sup, w),
                              assets=" ".join(r["cols"][j] for j in sup), has=bool(q["label"][k])))
     Sx = pd.DataFrame(sels)
-    # Print the report, then one CSV with every part and the LaTeX macros
+    # report and latex
     report(W, Sx, M, gain, (name, sign, auc), gnn_logs, numbers)
     out = pd.concat([checks, W.assign(part="windows"), Sx.assign(part="selection"), M.assign(part="ranking")],
                     ignore_index=True)
@@ -606,7 +606,7 @@ def main(trial=False):
     print(f"total time: {(time.perf_counter() - t0) / 60:.1f} min")
 
 
-# Print the tables of (a), (b) and (c) and store their numbers as LaTeX macros
+
 def report(W, Sx, M, gain, single, gnn_logs, numbers):
     """W: recovery rows of (a); Sx: baskets of (b); M: ranking rows of (c); gain: LightGBM
     gain per feature; single: best_single's (name, sign, AUC); gnn_logs: fit logs per architecture."""

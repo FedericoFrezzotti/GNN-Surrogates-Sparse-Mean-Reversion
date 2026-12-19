@@ -42,7 +42,7 @@ def main():
     cond_all = None
     rows, keep = [], None
 
-    # Per window: draw assets and dates, fit VAR(1) in sample, score every K-subset by nu
+    # For each window: draw assets and dates, fit VAR(1) in sample, score every K-subset by nu
     for w in range(cfg.N_WINDOWS):
         S_in, S_out, cols, start = draw_window(prices, rng)
         A, G = fit_var1(S_in), covariance(S_in)
@@ -51,12 +51,12 @@ def main():
         # Out-of-sample: phi^2 of each basket, weights frozen at their in-sample values
         f2 = np.array([phi2(basket_series(S_out, subsets[i], W[i]))
                        for i in range(len(subsets))])
-        # Valid supports: finite nu and phi^2. Invalid ones sort last, so top = the N_TOP lowest valid nu
+        # Valid supports: finite nu and phi^2. The invalid ones sort last, so top = the N_TOP lowest valid nu
         ok = np.isfinite(nu) & np.isfinite(f2)
         order = np.argsort(np.where(ok, nu, np.inf))
         top = order[:N_TOP]
         # Condition numbers of this window's Gamma0 blocks, one per support (corrected on 2026-10-26: they were
-        # computed on the first window only and reused, i.e. on other assets, for every later window)
+        # computed on the first window only and used again on other assets, for every later window)
         cond_all = condition_numbers(G, subsets)
 
         # Spearman, and phi^2 percentiles of the top-100 vs 100 random baskets
@@ -83,11 +83,11 @@ def main():
     df.to_csv(cfg.RESULTS / "exp01_premise.csv", index=False)
     print("\n" + df.to_string(index=False))
 
-    # Across windows: sign test on Spearman; do the top-100 beat random baskets?
+    # Across windows: sign test on Spearman
     med = df.median(numeric_only=True)
     q1, q3 = np.percentile(df.spearman, [25, 75])
     pos_share, pos_p = sign_test(df.spearman)
-    gap = df.pct_random - df.pct_top            # > 0: the top-100 sit below random (better)
+    gap = df.pct_random - df.pct_top # > 0 means that the top-100 sit below random (better)
     below_share, below_sign_p = sign_test(gap)
     gap_wilcoxon_p = wilcoxon(gap).pvalue
     # Are the top-100 worse conditioned than the median candidate? Tests on the log of the ratio (0 = as conditioned)
@@ -102,7 +102,7 @@ def main():
     print(f"condition number of the top-100 / median candidate: median {med.cond_ratio:.3f} [{c1:.3f}, {c3:.3f}], above 1 in "
           f"{100 * cond_above_share:.0f}% of windows (sign test p = {cond_sign_p:.3g}; Wilcoxon on the log p = {cond_wilcoxon_p:.3g})")
 
-    # LaTeX macros for the manuscript (medians across windows, tests, design parameters)
+    # For LaTeX macros 
     (Numbers()
      .set("premise_spearman", med.spearman)
      .set("premise_spearman_low_quartile", q1)

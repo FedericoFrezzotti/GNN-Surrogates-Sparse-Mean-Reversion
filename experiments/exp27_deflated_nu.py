@@ -44,7 +44,7 @@ from src.simulate import planted_universe, random_walks
 from src.reporting import Numbers, p_value
 
 
-# Import a sibling experiment script as a module, to reuse its functions
+# Import a n experiment script 
 def _load(name):
     """The module experiments/<name>.py, executed once (its main does not run)."""
     path = pathlib.Path(__file__).with_name(f"{name}.py")
@@ -54,12 +54,12 @@ def _load(name):
     return mod
 
 
-# Source experiments: their data, steps, trading layers and random draws are reused
-EXP24 = _load("exp24_final_comparison")      # load_family, contexts, trade, drawn_reference
-EXP23 = _load("exp23_energy_futures")        # steps, trade_one, BASE, commodity
-EXP26 = _load("exp26_fx")                    # steps, trade
+# Source experiments: their data, steps, trading layers and random draws are reutilized
+EXP24 = _load("exp24_final_comparison") # load_family, contexts, trade, drawn_reference
+EXP23 = _load("exp23_energy_futures") # steps, trade_one, BASE, commodity
+EXP26 = _load("exp26_fx") # steps, trade
 EXP04, EXP08, EXP16 = _load("exp04_walkforward"), EXP24.EXP08, _load("exp16_treasury_deep")
-# Resamplings cached per dataset (--reuse); the *_TAGS are the names used in macro keys
+
 CACHE = cfg.RESULTS / "exp27_cache"
 R = cfg.WF_RANDOM
 TEST = cfg.BASE_FIRST_TEST_STEP
@@ -72,7 +72,7 @@ SIM_TAGS = {"1": "one", "2": "two", "3": "three", "5": "five", "noise": "noise"}
 SUBSETS = {}
 
 
-# All K-subsets of n assets, built once per n and cached in SUBSETS
+# All K-subsets of n asset
 def subsets(n):
     """Every K-subset of range(n) as a (C(n, K), K) integer array, in lexicographic order."""
     if n not in SUBSETS:
@@ -80,7 +80,7 @@ def subsets(n):
     return SUBSETS[n]
 
 
-# ---------------------------------------------------------------- the test
+#  the test
 def min_nu(A, G, sub, block=50_000):
     """Minimum nu over the supports and where it is: support_nu's computation
     (same numerator, same positive-definiteness rule) without the weights.
@@ -111,7 +111,7 @@ def min_nu(A, G, sub, block=50_000):
     return best, arg
 
 
-# Number of replicas B for a universe with m supports (fewer where the supports are many)
+# Number of replicas B for a universe with m supports (there are fewer where the supports are many)
 def n_boot(m):
     """DEFL_B_LARGE replicas if m > DEFL_B_CUTOFF supports, DEFL_B_SMALL otherwise."""
     return cfg.DEFL_B_LARGE if m > cfg.DEFL_B_CUTOFF else cfg.DEFL_B_SMALL
@@ -129,7 +129,7 @@ def deflate(S_in, rng, null="bootstrap"):
     sub = subsets(S_in.shape[1])
     nu0, i0 = min_nu(fit_var1(S_in), covariance(S_in), sub)
     B = n_boot(len(sub))
-    # Each replica: transform daily changes, rebuild levels from day one, refit, min nu
+    # Each replica transformss daily changes, rebuild levels from day one, refit, min nu
     dX = np.diff(S_in, axis=0)
     reps = np.empty(B)
     for b in range(B):
@@ -146,11 +146,11 @@ def deflate(S_in, rng, null="bootstrap"):
                 p=p, beats=p <= cfg.DEFL_ALPHA, rep_median=float(np.median(reps)), rep_min=float(reps.min()))
 
 
-# ---------------------------------------------------------------- the data, step by step
+# the data
 def sim_queries():
     """exp05's planted universes at DEFL_HALF_LIVES (its generator, every draw
     replayed), then the pure random walks of DEFL_SEED."""
-    # Every exp05 half-life is drawn, so the generator stays in step; only some are kept
+    # Every exp05 half-life is drawn, so the generator stays in step and only some are kept
     rng = np.random.default_rng(cfg.PLANTED_SEED)
     for h in cfg.PLANTED_HALF_LIVES:
         for rep in range(1, cfg.PLANTED_REPS + 1):
@@ -188,7 +188,7 @@ def real_queries(name, data):
             yield "energy", s, X[t - cfg.T_IN:t], X[t:t + cfg.T_OUT]
 
 
-# Every real dataset: exp24's families with their contexts, Treasury, FX universes, energy
+# Every real dataset: they ar4 exp24's families with their contexts, Treasury, FX universes, energy
 def load_data():
     """Dict of the datasets: 'spx' and 'sector' -> (exp24's table, its contexts per
     (universe, step)); 'tsy' -> yields; 'fx_U1'... -> log FX prices of each universe;
@@ -208,7 +208,7 @@ def load_data():
 
 
 # The test on every query of a dataset under one null, saved to the cache (or read from
-# it with reuse). Returns the table and whether it came from the cache.
+# it with reuse). 
 def run_deflation(name, queries, rng, reuse, log=print, null="bootstrap"):
     """deflate() on every query (dicts with S_in and descriptive keys), one row each.
 
@@ -229,7 +229,7 @@ def run_deflation(name, queries, rng, reuse, log=print, null="bootstrap"):
     return out, False
 
 
-# ---------------------------------------------------------------- trading
+#  trading
 def trading(name, data, Dq, Dq_signs):
     """Per step: the minimum-nu basket and the source experiment's random
     supports, with its trading layer and costs. Returns per-step rows, the
@@ -243,7 +243,7 @@ def trading(name, data, Dq, Dq_signs):
     rows, daily, gaps = [], {}, []
     # Verdict of the test at each step, under each null: it gates the 'only if' strategies
     beats = Dq.set_index(["universe", "step"]).beats
-    bs = Dq_signs.set_index(["universe", "step"]).beats                    # the random-sign null
+    bs = Dq_signs.set_index(["universe", "step"]).beats   # the random-sign null
     if name in ("spx", "sector"):
         # S&P 500: exp24's trade; gaps compare the basket and the nets with exp24's CSV
         rng = REPLAY["exp24"]
@@ -252,7 +252,7 @@ def trading(name, data, Dq, Dq_signs):
         for (u, s), c in ctx.items():
             if s < TEST:
                 continue
-            ref, rd = EXP24.drawn_reference(D, c, rng)       # exp24's random series, replayed
+            ref, rd = EXP24.drawn_reference(D, c, rng) # exp24's random series, replayed
             sup = EXP24.parse(Dq.set_index(["universe", "step"]).best_assets.loc[(u, s)])
             m, d = EXP24.trade(c, sup)
             # Gaps: net return and support of the basket, then costs and gross P&L of the random series
@@ -264,18 +264,18 @@ def trading(name, data, Dq, Dq_signs):
             rows.append(step_row(name, u, s, m["gross_pnl"], m["costs"], d, beats[(u, s)], rd, beats_signs=bs[(u, s)], unit=cfg.CAPITAL))
             add_daily(daily, u, d, beats[(u, s)], rd, bs[(u, s)])
     elif name == "tsy":
-        # Treasury: rates.run, P&L over RATES_DV01 (bp); checked against exp22's base
+        # Treasury: rates.run, P&L over RATES_DV01 (bp). It is checked against exp22's base
         rng = REPLAY["exp22"]
         ex = EX["exp22"]
         X = data["tsy"].values
         sub = subsets(X.shape[1])
         for s, t in enumerate(EXP16.steps(len(X)), 1):
             S_in, S_out = X[t - cfg.T_IN:t], X[t:t + cfg.T_OUT]
-            # Every support scored again (the weights are needed); minimum nu among the valid ones
+            # Every support scored again (the weights are needed), minimum nu among the valid ones
             nu, W = support_nu(fit_var1(S_in), covariance(S_in), sub)
             valid = np.flatnonzero(np.isfinite(nu))
             best = int(valid[np.argmin(nu[valid])])
-            rand = rng.choice(valid, min(R, len(valid)), replace=False)      # exp22's draws
+            rand = rng.choice(valid, min(R, len(valid)), replace=False) # exp22's draws
             r = rates.run(S_in, S_out, sub[best], W[best])
             rd = np.array([rates.run(S_in, S_out, sub[i], W[i])["daily_net_pnl"] for i in rand])
             e = ex[ex.step == s]
@@ -298,7 +298,7 @@ def trading(name, data, Dq, Dq_signs):
             S_in, S_out = V[t - cfg.T_IN:t], V[t:t + cfg.T_OUT]
             nu, Wn = support_nu(fit_var1(S_in), covariance(S_in), sub)
             valid = np.flatnonzero(np.isfinite(nu))
-            rand = rng.choice(valid, R, replace=False)                       # exp26's draws
+            rand = rng.choice(valid, R, replace=False) # exp26's draws
             best = int(valid[np.argmin(nu[valid])])
             m, r = EXP26.trade(S_in, S_out, sub[best], Wn[best])
             rr = [EXP26.trade(S_in, S_out, sub[i], Wn[i])[1] for i in rand]
@@ -325,7 +325,7 @@ def trading(name, data, Dq, Dq_signs):
             nu, W = support_nu(fit_var1(S_in), covariance(S_in), sub)
             valid = np.flatnonzero(np.isfinite(nu))
             best = int(valid[np.argmin(nu[valid])])
-            rand = rng.choice(valid, min(R, len(valid)), replace=False)      # exp23's draws (base variant)
+            rand = rng.choice(valid, min(R, len(valid)), replace=False) # exp23's draws (base variant)
             ov = dict(EXP23.BASE)
             m, d, _, _ = EXP23.trade_one(S_in, S_out, sub[best], W[best], RM[t:t + cfg.T_OUT], ov)
             rr = [EXP23.trade_one(S_in, S_out, sub[i], W[i], RM[t:t + cfg.T_OUT], ov) for i in rand]
@@ -361,7 +361,7 @@ def step_row(name, u, s, gross, costs, d, beats, rd, unit, beats_signs=False):
                 **signs)
 
 
-# Append one step's daily net P&L per strategy; zeros where the gated basket stays out
+# Append one step's daily net P&L per strategy, zeros where the gated basket stays out
 def add_daily(daily, u, d, beats, rd, beats_signs=False):
     """daily[(strategy, universe)] gets d, zeros or rd (random: one row per support)."""
     daily.setdefault(("always", u), []).append(d)
@@ -379,7 +379,7 @@ def trade_summary(name, T, daily):
     a dict of net, gross, costs (% of capital; bp of basket for the Treasury),
     sharpe (annualised, exp04's), positions and, except for 'always', p."""
     unis = sorted(T.universe.unique())
-    pct = 1.0 if name == "tsy" else 100.0                   # tsy in bp of basket value, the rest in % of capital
+    pct = 1.0 if name == "tsy" else 100.0  # tsy in bp of basket value, the rest in % of capital
     out = {}
     for st in STRATEGIES:
         per_u = T.groupby("universe")
@@ -405,7 +405,7 @@ def trade_summary(name, T, daily):
 REPLAY, EX = {}, {}
 
 
-# Rebuild the source experiments' generators (same seeds and children), load their CSVs
+# Rebuild the source experiments' generators 
 def setup_replays():
     """Fill REPLAY (one generator per source) and EX (the source CSVs, indexed)."""
     # The children the source experiments give to their random supports: exp24's first
@@ -429,8 +429,8 @@ def setup_replays():
     EX["exp23"] = e23[e23.variant == "base"]
 
 
-# --trial: time the test on one universe of the simulator and one step of every dataset,
-# then extrapolate to the full run; writes nothing
+# trial: time the test on one universe of the simulator and one step of every dataset,
+# then extrapolate to the full run
 def trial():
     """Print the time of one simulated universe and of the first step of every dataset,
     and the estimated minutes of the full run (one null)."""
@@ -447,7 +447,7 @@ def trial():
     for name in DATASETS:
         qs = list(real_queries(name, data))
         n_steps = len({s for _, s, _, _ in qs})
-        first = [x for x in qs if x[1] == qs[0][1]]           # every universe of the first step
+        first = [x for x in qs if x[1] == qs[0][1]]    # every universe of the first step
         t1 = time.perf_counter()
         for _, _, S_in, _ in first:
             deflate(S_in, rng)
@@ -485,12 +485,12 @@ def main(reuse=False):
     t0 = time.perf_counter()
     numbers = Numbers()
     seqs = np.random.SeedSequence(cfg.DEFL_SEED).spawn(17)
-    # 0 noise universes; 1 simulator and 2-8 datasets for the resampled days; 9 and 10-16 for the random signs
+    # 0 noise universes, 1 simulator and 2-8 datasets for the resampled days, 9 and 10-16 for the random signs
     names = ("sim", *DATASETS)
     rng = {"bootstrap": {n: np.random.default_rng(s) for n, s in zip(names, seqs[1:9])},
            "signs": {n: np.random.default_rng(s) for n, s in zip(names, seqs[9:17])}}
 
-    # ---- (a)
+    #  (a)
     t1 = time.perf_counter()
     print("=================== (a) the simulator: power and level, the two nulls", flush=True)
     A = {nl: run_deflation("simulator", sim_queries(), rng[nl]["sim"], reuse, null=nl)[0] for nl in NULLS}
@@ -522,12 +522,12 @@ def main(reuse=False):
          .set(f"{key}_nu_rep_signs", sg.rep_median.median(), 3))
     print(f"  ({(time.perf_counter() - t1) / 60:.1f} min)", flush=True)
 
-    # ---- (b)
+    #  (b)
     t1 = time.perf_counter()
     print("\n=================== (b) real data, the two nulls", flush=True)
     data = load_data()
     Bq = {nl: {} for nl in NULLS}
-    # The test at every step of every dataset, under each null (or from the cache)
+    # The test at every step of every dataset, under each null 
     for nl in NULLS:
         for name in DATASETS:
             qs = ({"universe": u, "step": s, "S_in": S_in} for u, s, S_in, _ in real_queries(name, data))
@@ -557,7 +557,7 @@ def main(reuse=False):
         print(f"  sector sheets one by one, {NULLS[nl]}: " + "; ".join(
             f"{u} {100 * h.beats.mean():.0f}% (B = {h.B.iloc[0]})" for u, h in sec.groupby("universe")))
 
-    # ---- does the test select structure that persists?
+    #  does the test select structure that persists?
     print("\n  persistence out of sample of the minimum-nu basket, steps that beat chance vs the others: medians of "
           "phi2 and half-life out of sample; p = Mann-Whitney on phi2, two-sided")
     print(f"  {'dataset':<9}{'null':<15}{'beat / not':>11}{'phi2 beat':>10}{'phi2 not':>9}{'hl beat':>9}{'hl not':>8}{'p':>8}")
@@ -586,7 +586,7 @@ def main(reuse=False):
             pers.append(m.assign(null=nl))
     print(f"  ({(time.perf_counter() - t1) / 60:.1f} min)", flush=True)
 
-    # ---- (c)
+    # (c)
     t1 = time.perf_counter()
     print("\n=================== (c) trading, the frozen rule, costs of the source experiment", flush=True)
     setup_replays()
@@ -594,7 +594,7 @@ def main(reuse=False):
     labels = {"always": "always", "only_if": "if beats (days)", "only_if_signs": "if beats (signs)", "random": "random"}
     print(f"  {'dataset':<9}{'strategy':<18}{'net':>9}{'gross':>9}{'costs':>9}{'Sharpe':>8}{'steps with position':>21}"
           f"{'p vs always':>12}   unit")
-    # Per dataset: trade the four strategies; gaps = largest mismatch with the source CSV
+    # For each dataset: trade the four strategies, gaps = largest mismatch with the source (CSV)
     for name in DATASETS:
         T, daily, gaps[name] = trading(name, data, Bq["bootstrap"][name], Bq["signs"][name])
         S = trade_summary(name, T, daily)
@@ -621,7 +621,7 @@ def main(reuse=False):
     assert all(v < 1e-6 for v in gaps.values()), gaps
     print(f"  ({(time.perf_counter() - t1) / 60:.1f} min)", flush=True)
 
-    # One CSV with every part, then the LaTeX macros
+    # for latex
     out = pd.concat([A["bootstrap"].assign(part="simulator").astype({"group": str}),
                      *(Bq["bootstrap"][n].assign(part="real") for n in DATASETS),
                      pd.concat(tables).assign(part="trading"),

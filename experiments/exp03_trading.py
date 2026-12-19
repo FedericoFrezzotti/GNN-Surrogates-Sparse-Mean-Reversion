@@ -40,10 +40,10 @@ def main(exec_delay=None):
     net P&L / CAPITAL. Writes results/exp03_trading.csv (one row per traded basket) and, in the main
     run, the trade_* macros and figures/trading_net_returns.pdf. Needs results/exp01_premise.csv.
     """
-    # A robustness run only when the delay differs from the config; otherwise run() keeps its defaults
+    # A robustness run only when the delay differs from the config
     robust = exec_delay is not None and exec_delay != cfg.EXEC_DELAY
     override = {"exec_delay": exec_delay} if robust else {}
-    # Check the VAR convention and the trading layer's self-test before trading anything
+    # Check the VAR convention and the trading layer's self-test
     assert test_convention(), "VAR convention check failed"
     st = self_test(cfg.SEED)
     assert all(v for k, v in st.items() if k.endswith("_ok")), st
@@ -51,14 +51,14 @@ def main(exec_delay=None):
     for k, v in st.items():
         print(f"  {k:22s} {v}")
 
-    # exp01's output, used below to assert that windows and random baskets match
+    # exp01's output
     exp01 = pd.read_csv(cfg.RESULTS / "exp01_premise.csv")
     rng = np.random.default_rng(cfg.SEED)
     prices = load_prices()
     subsets = all_subsets()
     rows = []
 
-    # same calls, same order as exp01: the rng stream must not diverge
+    # same order as exp01
     for w in range(cfg.N_WINDOWS):
         S_in, S_out, cols, start = draw_window(prices, rng)
         A, G = fit_var1(S_in), covariance(S_in)
@@ -75,7 +75,7 @@ def main(exec_delay=None):
         assert np.isclose(percentile_of(f2[rand], f2[ok]), exp01.pct_random[w]), \
             "random baskets differ from exp01"
 
-        # Out-of-sample: trade every top and random basket with the frozen z-score rule;
+        # Out-of-sample: trade every top and random basket with the frozen z-score rule
         # nu_rank 1 = lowest in-sample nu
         rank = np.empty(len(subsets), int)
         rank[order] = np.arange(1, len(subsets) + 1)
@@ -100,7 +100,7 @@ def main(exec_delay=None):
     df["gross_return"] = df.gross_pnl / cfg.CAPITAL
     per_window = (df.groupby(["window", "group"])[["net_return", "gross_return", "n_trades"]]
                   .median().unstack("group"))
-    across = per_window.median()                    # median over windows of the medians
+    across = per_window.median() # median over windows of the medians
     top, rnd = df[df.group == "top"], df[df.group == "random"]
 
     table = pd.DataFrame({
@@ -114,7 +114,7 @@ def main(exec_delay=None):
         c: ("{:+.2f}" if c.startswith("net") else "{:.1f}").format
         for c in table.columns if c != "start"}))
 
-    # Paired across windows: does the top-100 median beat the random median?
+    # Paired across windows to see wheter the top-100 median beat the random median
     diff = 100 * (per_window["net_return"]["top"] - per_window["net_return"]["random"])
     beat_share, beat_p = sign_test(diff)
     diff_wilcoxon_p = wilcoxon(diff).pvalue
@@ -127,7 +127,6 @@ def main(exec_delay=None):
         return
 
     # LaTeX macros: returns, tests, trade counts and the parameters of the trading rule
-    # (returns in % of CAPITAL; the round-trip cost of a K-leg basket in bp of CAPITAL)
     ntr = across["n_trades"]["top"]
     (Numbers()
      .set("trade_net_top", 100 * across["net_return"]["top"], 2)

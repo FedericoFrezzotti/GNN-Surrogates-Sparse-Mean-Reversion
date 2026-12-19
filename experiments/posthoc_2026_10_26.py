@@ -26,7 +26,7 @@ import config as cfg
 from src.reporting import Numbers, p_value
 
 
-# Import a sibling experiment script by its path (experiments/ is not a package)
+# Import an experiment script 
 def _load(name):
     """Import experiments/<name>.py as a module and return it."""
     path = pathlib.Path(__file__).with_name(f"{name}.py")
@@ -36,11 +36,11 @@ def _load(name):
     return mod
 
 
-EXP40 = _load("exp40_sparse_gmv")            # load (the cache), with_regret, the method and budget tags
-EXP38 = EXP40.EXP38                          # holm, wilcox
-EXP34 = _load("exp34_cost_aware")            # net, the configuration tags
-EXP33 = EXP34.EXP33                          # perf, YEAR, SEED_TAGS
-EXP32 = EXP33.EXP32                          # lw_sharpe_test
+EXP40 = _load("exp40_sparse_gmv")  # load (the cache), with_regret, the method and budget tags
+EXP38 = EXP40.EXP38   # holm, wilcox
+EXP34 = _load("exp34_cost_aware") # net, the configuration tags
+EXP33 = EXP34.EXP33  # perf, YEAR, SEED_TAGS
+EXP32 = EXP33.EXP32   # lw_sharpe_test
 
 TAG = "posthoc_2026-10-26"
 ALPHA = 0.05
@@ -49,7 +49,7 @@ SEED_TAGS = (*EXP33.SEED_TAGS, "mean")
 LEVELS = {"net": cfg.COST_RULE_BP, "gross": 0.0}  # bp per side: exp34's preregistered cost, and none
 CLASSICAL = ("C1", "C2", "C3", "C4")
 
-# every line logged, written to results/posthoc_2026-10-26_log.txt at the end of main()
+
 _LOG = []
 
 
@@ -66,7 +66,7 @@ def lw(r_net, r_ou):
     return dict(diff=t["diff"] * math.sqrt(YEAR), se=t["se"] * math.sqrt(YEAR), p=float(t["p"]))
 
 
-# ---------------------------------------------------------------- A1
+# A1
 def a1():
     """A1: the CNN+Transformer against the OU rule, exp32's Ledoit-Wolf test on the difference of the annualised Sharpe
     ratios, per seed and on the mean of the 3 seeds' daily returns. Returns the table (the Holm family of 20 and the
@@ -82,7 +82,7 @@ def a1():
     for tm in EXP33.TIMINGS:
         ou = d34[(d34.config == "ou") & (d34.timing == tm)].sort_values("date")
         assert len(ou) == 2235 and not ou.turnover.isna().any()
-        # net: gross minus c bp per side times the turnover (exp34's net, no short cost); gross: c = 0
+        # net: gross minus c bp per side times the turnover (exp34's net, no short cost). The gross: c = 0
         for lev, c in LEVELS.items():
             r_ou = EXP34.net(ou, c)
             seeds = []
@@ -108,7 +108,7 @@ def a1():
                        sharpe_net=EXP33.perf(r)["sharpe"], sharpe_ou=EXP33.perf(r_ou.ret)["sharpe"],
                        days=len(r), **lw(r, r_ou.ret.to_numpy()))
             (rows if tm == "delay" else ref_rows).append(row)
-    # Holm on the 20 of the family; an outcome only at Holm p <= ALPHA, its side by the sign of the difference
+    # Holm on the 20 of the family: an outcome only at Holm p <= ALPHA, its side by the sign of the difference
     A = pd.DataFrame(rows)
     A["p_holm"] = EXP38.holm(A.p.to_numpy())
     A["family"] = "A1"
@@ -139,7 +139,7 @@ def a1():
     return out, dict(lam=lam, ou_k=ou_k, gap33=gap33, gap34=gap34)
 
 
-# ---------------------------------------------------------------- A2
+# A2
 def a2():
     """A2: exp40's learned pre-selections L1, L2 against each of C1-C4, per K and budget: the per-window regret (mean
     over the seeds), paired Wilcoxon on the 20 test windows, Holm on the 64. Returns the table and the check."""
@@ -172,7 +172,7 @@ def a2():
     return T, dict(gap=gap)
 
 
-# ---------------------------------------------------------------- report
+# for report
 def main():
     """Run A1 and A2, log the tables and the counts of the outcomes, write the two CSVs, the macros (prefix Posthoc)
     and the log."""

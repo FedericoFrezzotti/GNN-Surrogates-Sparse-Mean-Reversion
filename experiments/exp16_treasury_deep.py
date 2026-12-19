@@ -30,7 +30,7 @@ from src.diagnostics import sign_test
 from src.reporting import Numbers, use_thesis_style, save_figure, p_value, ACCENT, INK, MUTED
 
 
-# Import a sibling experiment script as a module, to reuse its functions
+# Import an experiment script as a module, to reuse its functions
 def _load(name):
     """Import experiments/<name>.py as a module; its __main__ block does not run."""
     path = pathlib.Path(__file__).with_name(f"{name}.py")
@@ -40,10 +40,10 @@ def _load(name):
     return mod
 
 
-EXP14 = _load("exp14_treasury")             # walk, rho
-EXP09 = _load("exp09_dataset_diagnostics")  # rank_corr, summaries (honest null)
-EXP10 = _load("exp10_baselines")            # PREDICTORS, fit_ridge, fit_lgbm
-# Basket cardinality of exp14's main analysis; every csv goes to results/
+EXP14 = _load("exp14_treasury") # walk, rho
+EXP09 = _load("exp09_dataset_diagnostics") # rank_corr, summaries (honest null)
+EXP10 = _load("exp10_baselines") # PREDICTORS, fit_ridge, fit_lgbm
+# Basket cardinality of exp14's main analysis.
 K = 5
 OUT = cfg.RESULTS
 # Median and quartiles ignoring NaN; fmt prints them as "median [q25, q75]"
@@ -57,7 +57,7 @@ def maturity(col):
     return m.replace("MO", "m") if m.endswith("MO") else m + "y"
 
 
-# Decision dates t: from T_IN forward by T_OUT, while T_OUT days still follow (as exp14)
+# Decision dates t: from T_IN forward by T_OUT, while T_OUT days still follow (such as in exp14)
 def steps(n_days):
     """Decision days (row indices) for a panel of n_days days."""
     return list(range(cfg.T_IN, n_days - cfg.T_OUT + 1, cfg.T_OUT))
@@ -70,7 +70,7 @@ def outside_zlb(dates, t):
     return all(b < pd.Timestamp(lo) or a > pd.Timestamp(hi) for lo, hi in cfg.TSY_ZLB)
 
 
-# ---------------------------------------------------------------- 1
+# first part
 # Part 1: exp14's premise and split-half stability without short maturities and/or ZLB
 def robustness(Y, numbers):
     """Part 1 on the yields Y (days, maturities; percent). Writes
@@ -105,7 +105,7 @@ def robustness(Y, numbers):
               for m in ("phi2", "vr10") for H in cfg.TSY2_HORIZONS}
         print(f"  {v:<7}{g.series.iloc[0]:>7}{len(pr):>6}  {fmt(q3(pr)):>25}  {100 * share:5.0f}% ({sp:.3f})  "
               f"{st[('phi2', 125)]:+9.3f} {st[('phi2', 250)]:+9.3f} {st[('vr10', 125)]:+8.3f} {st[('vr10', 250)]:+8.3f}")
-        # Macros only for the new variants
+        # Macros (only for the new variants)
         if v != "exp14":
             key = f"tsyd_variant_{v}"
             (numbers.set(f"{key}_steps", len(pr), 0).set(f"{key}_series", int(g.series.iloc[0]), 0)
@@ -115,7 +115,7 @@ def robustness(Y, numbers):
                 numbers.set(f"{key}_{EXP14.EXP11.TAGS[m]}_{EXP14.EXP11.H_TAGS[H]}", x, 3)
 
 
-# ---------------------------------------------------------------- 2
+# second part
 # Part 2: the minimum-nu basket per step: oos half-life, maturities, sign pattern, overlap
 def best_baskets(Y, numbers):
     """Part 2 on the yields Y (days, maturities; percent). Writes results/exp16_treasury_deep_best.csv,
@@ -128,8 +128,8 @@ def best_baskets(Y, numbers):
         nu, W = support_nu(fit_var1(S_in), covariance(S_in), subsets)
         valid = np.flatnonzero(np.isfinite(nu))
         b = valid[np.argmin(nu[valid])]
-        sup, w = subsets[b], W[b]                       # columns are in maturity order
-        w = w * np.sign(w[0])                           # sign fixed: shortest maturity positive
+        sup, w = subsets[b], W[b] # columns are in maturity order
+        w = w * np.sign(w[0]) # sign fixed: shortest maturity positive
         # Out-of-sample phi2, and the number of sign changes along the maturities
         f2 = phi2_rows(basket(X[t:t + cfg.T_OUT], sup[None], w[None]))[0]
         changes = int((np.sign(w[1:]) != np.sign(w[:-1])).sum())
@@ -159,7 +159,7 @@ def best_baskets(Y, numbers):
      .set("tsyd_alternating", 100 * df.alternating.mean(), 0)
      .set("tsyd_common", df.common_prev.median(), 0).set("tsyd_common_mean", df.common_prev.mean(), 2))
 
-    # Figure: oos half-life per step (top) and the weights as a heatmap (bottom)
+    # Figure: outof sample half-life per step (top) and the weights as a heatmap (bottom)
     use_thesis_style()
     fig, (ax1, ax2) = plt.subplots(2, 1, figsize=(5.4, 4.4), sharex=True,
                                    gridspec_kw={"height_ratios": [1, 1.3]})
@@ -181,13 +181,13 @@ def best_baskets(Y, numbers):
     ax2.set_xticks(ticks, [df.date[i][:4] for i in ticks], fontsize=7)
     ax2.set_xlabel("decision date")
     fig.tight_layout()
-    cax = ax2.inset_axes([1.01, 0.0, 0.02, 1.0])          # outside ax2: the panels stay aligned
+    cax = ax2.inset_axes([1.01, 0.0, 0.02, 1.0]) # outside ax2: the panels stay aligned
     fig.colorbar(im, cax=cax, label="weight (shortest\nmaturity > 0)")
     print("figure:", save_figure(fig, "treasury_best_baskets"))
 
 
-# ---------------------------------------------------------------- 3
-# Part 3: features of every support vs oos phi2, then exp10's models on the yields
+# third part
+# Part 3: features of every support vs out of sample phi2, then exp10's models on the yields
 def features_and_models(Y, numbers, rng):
     """Part 3 on the yields Y (days, maturities; percent); rng draws the null and the
     random model's scores. Writes results/exp16_treasury_deep_univariate.csv and
@@ -212,7 +212,7 @@ def features_and_models(Y, numbers, rng):
         F = rng.normal(size=(cfg.DIAG_NULL_REPS, X.shape[1]))[:, subsets].mean(axis=2)
         null.append(EXP09.rank_corr(F[:, ok], y[ok]))
     uni = pd.DataFrame(recs).dropna()
-    # Null per draw: median Spearman over steps and share of steps with its sign; the bars are their 95th pct
+    # Null for each draw: median Spearman over steps and share of steps with its sign; the bars are their 95th pct
     med, share = EXP09.summaries(np.array(null).T)
     q_med, q_share = np.percentile(np.abs(med), 95), np.percentile(share, 95)
     # Per feature: median over steps; passes if beyond both 95th percentiles of the null
@@ -252,7 +252,7 @@ def features_and_models(Y, numbers, rng):
         n_tr = int(np.searchsorted(st, s))
         ok = np.isfinite(y_all[:n_tr])
         te = np.flatnonzero(st == s)
-        past = -per_step.loc[:s - 1].mean()               # oriented: higher Spearman with -phi2
+        past = -per_step.loc[:s - 1].mean() # oriented: higher Spearman with -phi2
         # Single feature: largest mean |Spearman| over past steps, used with its sign
         best = past.abs().idxmax()
         scores = {"random": rng.random(len(te)),
@@ -291,7 +291,7 @@ def features_and_models(Y, numbers, rng):
     numbers.set("tsyd_median_phi", res.groupby("step").median_phi2.first().median(), 3)
 
 
-# Run the three parts on the same yields; the macros are written once at the end
+# Run the three parts on the same yields
 def main():
     """Load the yields (TSY_START to TSY_END) and run parts 1-3; TSY2_SEED feeds part 3 only."""
     t0 = time.perf_counter()

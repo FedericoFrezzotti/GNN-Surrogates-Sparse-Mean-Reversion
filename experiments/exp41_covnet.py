@@ -31,11 +31,11 @@ Stages (cache in results/exp41_cache/<tag>):
 """
 import os, sys, pathlib, time, argparse, pickle, hashlib, importlib.util, json, copy
 # Amendment 1: MKL's conditional numerical reproducibility, before any library loads MKL (its results otherwise depend
-# on the memory alignment of the arrays: QIS differed by 1e-15 between two runs); inherited by the pool's workers
+# on the memory alignment of the arrays: QIS differed by 1e-15 between two runs), inherited by the pool's workers
 os.environ["MKL_CBWR"] = "AUTO"
 sys.path.insert(0, str(pathlib.Path(__file__).resolve().parents[1]))
 # As in exp38: on this machine torch fails to load once numpy's MKL has run, so it is imported first
-import torch  # noqa: E402
+import torch  
 
 from concurrent.futures import ProcessPoolExecutor, as_completed
 import numpy as np
@@ -47,7 +47,7 @@ from src.data_io import load_prices
 from src.reporting import Numbers, p_value, use_thesis_style, save_figure, ACCENT, CLOUD, INK, MUTED
 
 
-# Import a sibling experiment script by its path (experiments/ is not a package)
+# exp imp, as always
 def _load(name):
     """Import experiments/<name>.py as a module and return it."""
     path = pathlib.Path(__file__).with_name(f"{name}.py")
@@ -57,33 +57,33 @@ def _load(name):
     return mod
 
 
-EXP40 = _load("exp40_sparse_gmv")            # greedy_in, gmv_weights, anneal_in, Clock, Best (sets one thread per library)
-EXP30 = EXP40.EXP30                          # gmv_eval
+EXP40 = _load("exp40_sparse_gmv")  # greedy_in, gmv_weights, anneal_in, Clock, Best (sets one thread per library)
+EXP30 = EXP40.EXP30   # gmv_eval
 QIS = _load("exp41_qis")
 
-# ---------------------------------------------------------------- parameters of exp41
-SEED41 = cfg.SEED + 36                       # 109, the first free stream after exp40's SEED + 35
-HOLD = 5                                     # rebalancing every 5 trading days, the portfolio held 5 days
+#  parameters of exp41
+SEED41 = cfg.SEED + 36  # 109, the first free stream after exp40's SEED + 35
+HOLD = 5   # rebalancing every 5 trading days, the portfolio held 5 days
 VAL = ("2013-01-01", "2015-12-31")
 TEST_START = "2016-01-04"
 INTERNAL_END, FINAL_END = "2012-12-31", "2015-12-31"
-T_IN = 750                                   # the network's input window (days)
-OMEGA = 32                                   # BiGRU hidden size
+T_IN = 750   # the network's input window (days)
+OMEGA = 32  # BiGRU hidden size
 VOL_LAYERS = (64, 32, 16)
-N_RANGE = (50, 345)                          # n of a training step, uniform, the same for the batch
+N_RANGE = (50, 345)  # n of a training step, uniform, the same for the batch
 BATCH, LR, CLIP = 16, 3e-4, 1.0
-STEPS = (2000, 4000, 6000)                   # checkpoints; the number of steps chosen on the validation loss
+STEPS = (2000, 4000, 6000)   # checkpoints; the number of steps chosen on the validation loss
 SEEDS = 3
-LOSS_SCALE = 252.0                           # the loss in annualised units (a constant factor)
-ALPHA0, BETA0 = 1.0, 0.01                    # the lag map starts near the identity: (1 / 0.01) tanh(252 * 0.01 r)
-WINDOWS = (250, 500, 750)                    # C0, C1, C2 (and C3's in-sample window)
-AO_HORIZONS = (5, 21)                        # C3's horizon of C_out
-EWMA_HALF_LIVES = (21, 63, 126, 252)         # C4 (correlation by QIS over T_IN days of devolatilised returns)
-IV_WINDOW = 250                              # C5
+LOSS_SCALE = 252.0  # the loss in annualised units (a constant factor)
+ALPHA0, BETA0 = 1.0, 0.01  # the lag map starts near the identity: (1 / 0.01) tanh(252 * 0.01 r)
+WINDOWS = (250, 500, 750)   # C0, C1, C2 (and C3's in-sample window)
+AO_HORIZONS = (5, 21)  # C3's horizon of C_out
+EWMA_HALF_LIVES = (21, 63, 126, 252)   # C4 (correlation by QIS over T_IN days of devolatilised returns)
+IV_WINDOW = 250  # C5
 KS = (10, 20)
-SA_EVALS, SA_CHI0 = 20_000, 0.05             # descriptive SA from the greedy (exp40's chi0 of C5g at 1 s)
-COST = 0.0005                                # 5 bp per side
-STOP_GAIN = 0.02                             # validation: the network at least 2% (relative) below the best classical
+SA_EVALS, SA_CHI0 = 20_000, 0.05   # descriptive SA from the greedy (exp40's chi0 of C5g at 1 s)
+COST = 0.0005  # 5 bp per side
+STOP_GAIN = 0.02   # validation: the network at least 2% (relative) below the best classical
 BOOT_BLOCK, BOOT_N = 20, 10_000
 PORTFOLIOS = ("P1", "P2", "P3", "P4")
 CLASSICAL = ("C0", "C1", "C2", "C3", "C4")
@@ -120,7 +120,7 @@ def configs(est):
     return [(f"W{IV_WINDOW}", dict(W=IV_WINDOW))]
 
 
-SMOKE = False                                # --smoke: the main cache and outputs redirected, no macros
+SMOKE = False  # --smoke: the main cache and outputs redirected
 
 
 def cache_dir(tag):
@@ -150,8 +150,8 @@ def load(tag, name):
         return pickle.load(fh)
 
 
-# ---------------------------------------------------------------- data and dates
-# the returns of data(), loaded once per process
+# data 
+
 _D = {}
 
 
@@ -185,7 +185,7 @@ def train_targets(end):
     return np.arange(T_IN, last_index(end) - HOLD + 2)
 
 
-# ---------------------------------------------------------------- the long-only GMV (an exact active-set QP)
+#  the long-only GMV (an exact active-set QP)
 def gmv_long_only(S, tol=1e-13, max_iter=5000):
     """min w' S w with 1'w = 1, w >= 0: a primal active-set method from the asset of smallest variance; the free set
     grows by the most negative multiplier and shrinks at blocking bounds; exact at convergence (KKT checked)."""
@@ -214,7 +214,7 @@ def gmv_long_only(S, tol=1e-13, max_iter=5000):
                 return w
             free[i] = True
             continue
-        # the longest step (at most 1) that keeps w >= 0; the blocking asset leaves the free set
+        # the longest step (at most 1) that keeps w >= 0, ans the blocking asset leaves the free set
         neg = p < 0
         if neg.any():
             ratios = -w[F][neg] / p[neg]
@@ -231,7 +231,7 @@ def gmv_long_only(S, tol=1e-13, max_iter=5000):
     raise RuntimeError("active set did not converge")
 
 
-# ---------------------------------------------------------------- classical estimators
+#  classical estimators
 def corr_of(S):
     """The correlation of the covariance S and the volatilities sqrt(diag S)."""
     s = np.sqrt(np.diag(S))
@@ -262,7 +262,7 @@ def estimate(est, conf, i, ao=None, ev=None):
     # correlation, times the EWMA volatility after day i - 1 (the latest known at i)
     if est == "C4":
         X = R[i - T_IN:i]
-        sd_prev = np.sqrt(ev[conf["hl"]][i - T_IN - 1:i - 1])           # the EWMA volatility known before each day
+        sd_prev = np.sqrt(ev[conf["hl"]][i - T_IN - 1:i - 1])  # the EWMA volatility known before each day
         C = unit_diag(QIS.qis(X / sd_prev)[0])
         s = np.sqrt(ev[conf["hl"]][i - 1])
         return C * np.outer(s, s)
@@ -279,7 +279,7 @@ def estimate(est, conf, i, ao=None, ev=None):
         C, s = corr_of(np.cov(X.T))
         _, V = np.linalg.eigh((C + C.T) / 2)
         prof = ao[(conf["W"], conf["h"])].copy()
-        m0 = len(prof) - (conf["W"] - 1)                 # null eigenvalues of the sample correlation (its rank is W - 1)
+        m0 = len(prof) - (conf["W"] - 1)  # null eigenvalues of the sample correlation (its rank is W - 1)
         if m0 > 0:
             # Amendment 1: constant on the null space, so that the estimate does not depend on eigh's choice of its basis
             prof[:m0] = prof[:m0].mean()
@@ -301,7 +301,7 @@ def ao_task(task):
         Z = (X - mu) / sd
         C = Z.T @ Z / (W - 1)
         _, V = np.linalg.eigh((C + C.T) / 2)
-        # a horizon counts only if its h days end inside the calibration period; C_out as second moments
+        # a horizon counts only if its h days end inside the calibration period, C_out as second moments
         for h in AO_HORIZONS:
             if t + h - 1 <= task["end"]:
                 Zo = (R[t:t + h] - mu) / sd
@@ -356,7 +356,7 @@ def stage_calibrate(tag, which, workers, log=print):
     return prof
 
 
-# ---------------------------------------------------------------- portfolios of one covariance
+#  portfolios of one covariance
 def portfolios(S, i_seed, prec=None, descriptive=True):
     """P1-P4 (and the descriptive variants) of a covariance S; P2 from prec if given, None if S is singular."""
     n = len(S)
@@ -370,7 +370,7 @@ def portfolios(S, i_seed, prec=None, descriptive=True):
         if ev[0] > 1e-12 * ev[-1]:
             x = np.linalg.solve(S, np.ones(n))
             out["P2"] = x / x.sum()
-    # P3, P4: exp40's greedy on all 345 (no deadline), the budget-constrained GMV weights on its support; the
+    # P3, P4: exp40's greedy on all 345 (no deadline), the budget-constrained GMV weights on its support. The
     # descriptive variants: P1's K largest weights re-optimised, SA from the greedy (stream [S_SA, i_seed, K])
     for K, name in zip(KS, ("P3", "P4")):
         best = EXP40.Best()
@@ -408,9 +408,9 @@ def classical_task(task):
     return dict(id=task["id"], weights=out)
 
 
-# ---------------------------------------------------------------- the network
+# The Network
 # Bongiorno, Manolakis and Mantegna, arXiv 2507.01918 (v3), sections 3 and 4; the simplifications (window, BiGRU in
-# place of the BiLSTM, sizes, steps, seeds) are listed in results/exp41_preregistration.md. Float64 throughout.
+# place of the BiLSTM, sizes, steps, seeds) are listed in results/exp41_preregistration.md. 
 class CovNet(torch.nn.Module):
     """A simplified version of Bongiorno, Manolakis and Mantegna (2025)."""
 
@@ -445,20 +445,20 @@ class CovNet(torch.nn.Module):
         lam, V = torch.linalg.eigh((C + C.transpose(1, 2)) / 2)
         if self.detach_v:
             V = V.detach()
-        # BiGRU over the ascending eigenvalues with q = n / T at every step; shared linear layer and softplus give the
+        # BiGRU over the ascending eigenvalues with q = n / T at every step, shared linear layer and softplus give the
         # inverse eigenvalues
         x = torch.stack([lam, torch.full_like(lam, n / T)], dim=-1)
         h, _ = self.gru(x)
         inv_lam = torch.nn.functional.softplus(self.eig(h))[..., 0]
-        inv_lam = inv_lam * n / inv_lam.sum(-1, keepdim=True)              # sum of the inverse eigenvalues = n
+        inv_lam = inv_lam * n / inv_lam.sum(-1, keepdim=True)  # sum of the inverse eigenvalues = n
         lam_nn = 1.0 / inv_lam
-        cdiag = (V * V * lam_nn[:, None, :]).sum(-1)                        # diag(V Lambda_NN V')
-        Vn = V / torch.sqrt(cdiag)[..., None]                               # eq. (12)
+        cdiag = (V * V * lam_nn[:, None, :]).sum(-1) # diag(V Lambda_NN V')
+        Vn = V / torch.sqrt(cdiag)[..., None]  # eq. (12)
         # the inverse volatilities: the MLP and softplus on each asset's standard deviation of the transformed returns
         inv_sig = torch.nn.functional.softplus(self.vol(sd.reshape(-1, 1))).reshape(Bn, n)
-        inv_sig = inv_sig / inv_sig.mean(-1, keepdim=True)                  # eq. (19)
-        A = inv_sig[..., None] * Vn                                         # D^-1 V_NN
-        P = A @ (inv_lam[..., None] * A.transpose(1, 2))                    # eq. (11)
+        inv_sig = inv_sig / inv_sig.mean(-1, keepdim=True)  # eq. (19)
+        A = inv_sig[..., None] * Vn  # D^-1 V_NN
+        P = A @ (inv_lam[..., None] * A.transpose(1, 2))   # eq. (11)
         return P, dict(lam=lam, lam_nn=lam_nn, inv_sig=inv_sig, sd=sd[:, 0], V=V, cdiag=cdiag)
 
     def covariance(self, pieces):
@@ -497,7 +497,7 @@ def train_net(which, sd_i, steps, detach_v, log=print, check_only=False):
     opt = torch.optim.Adam(model.parameters(), lr=LR)
     states, losses, bad, t0 = {}, [], 0, time.perf_counter()
     for step in range(1, max(steps) + 1):
-        # a random target date t and size n; BATCH random subsets of n assets; input the T_IN days before t, the
+        # a random target date t and size n: BATCH random subsets of n assets; input the T_IN days before t, the
         # target the HOLD days from t (non-anticipating: the input ends at t - 1)
         t = int(rng.choice(targets))
         n = int(rng.integers(N_RANGE[0], N_RANGE[1] + 1))
@@ -545,14 +545,14 @@ def net_covariances(states, dates, log=print, light=False):
                 P, pc = m(Rin)
                 Ps.append(P[0].numpy())
                 lam_nn.append(pc["lam_nn"][0].numpy())
-            # the ensemble: the mean of the seeds' precisions, symmetrised; its exact inverse the covariance
+            # the ensemble: the mean of the seeds' precisions, symmetrised, and its exact inverse the covariance
             P = np.mean(Ps, axis=0)
             P = (P + P.T) / 2
             out[i] = P if light else (np.linalg.inv(P), P, Ps)
     return out, np.array(lam_nn)
 
 
-DETACH_V = False                             # --trial: 200 steps with the eigenvector gradient, no non-finite value: kept
+DETACH_V = False   # --trial: 200 steps with the eigenvector gradient, no non-finite value: kept
 
 
 def net_task(task):
@@ -560,7 +560,7 @@ def net_task(task):
     return dict(id=task["id"], weights={i: portfolios(S, i * 100 + 99, prec=P, descriptive=True) for i, (S, P) in task["covs"].items()})
 
 
-# ---------------------------------------------------------------- measures
+#  measures
 def holding_returns(weights, dates):
     """Daily returns of the portfolio held HOLD days from each rebalancing (buy and hold inside the period), net of
     COST per side times the turnover from the drifted previous portfolio (none at the first rebalancing)."""
@@ -573,7 +573,7 @@ def holding_returns(weights, dates):
         G = np.cumprod(1 + R[i:i + HOLD], axis=0)
         V = G @ w
         r = V / np.r_[1.0, V[:-1]] - 1
-        # turnover sum |w - w drifted| against the previous portfolio drifted to the end of its holding; the cost on
+        # turnover sum |w - w drifted| against the previous portfolio drifted to the end of its holding. Alos the cost on
         # the first day
         tv = float(np.abs(w - prev).sum()) if prev is not None else np.nan
         rn = r.copy()
@@ -624,7 +624,7 @@ def weights_md5(wd, dates):
     return hashlib.md5(np.ascontiguousarray(np.stack([wd[i] for i in dates])).tobytes()).hexdigest()
 
 
-# ---------------------------------------------------------------- stage: evaluation of a period
+#  evaluation of a period
 def choose_steps(tag_states, dates, log):
     """The checkpoint with the lowest validation loss of the ensemble (the internal models, all 345 assets)."""
     R, _ = data()
@@ -666,7 +666,7 @@ def stage_evaluate(tag, period, workers, log=print, first=None, states_tag=None)
         todo["C5"] = configs("C5")
     log(f"\n=================== {period}: {len(dates)} rebalancings from {data()[1][dates[0]].date()}, "
         f"{sum(len(v) for v in todo.values())} classical configurations", flush=True)
-    # one task per (estimator, configuration, chunk of dates), at most 13 chunks; code: the estimator's SA stream
+    # one task per (estimator, configuration, chunk of dates), at most 13 chunks
     tasks = []
     for est, lst in todo.items():
         for c_id, conf in lst:
@@ -684,13 +684,13 @@ def stage_evaluate(tag, period, workers, log=print, first=None, states_tag=None)
     kind = "internal" if period == "val" else "final"
     # seed 0 from states_tag (the double run's retrained seed), the other seeds from main
     states = [load(st_tag if k == 0 else "main", f"train_{kind}_s{k}") for k in range(SEEDS)]
-    # the number of steps chosen on the full validation only; otherwise the one chosen there
+    # the number of steps chosen on the full validation only (otherwise the one chosen there)
     if period == "val" and first is None:
         steps, vloss = choose_steps(states, dates, log)
         save(tag, "steps", dict(steps=steps, loss=vloss))
     else:
         steps, vloss = load("main", "steps")["steps"], None
-    # In chunks of 60 dates (the matrices of a date take 5 MB); each seed's P1 and P2 here, the ensemble's in the pool
+    # In chunks of 60 dates (the matrices of a date take 5 MB): each seed's P1 and P2 here, the ensemble's in the pool
     lam_nn, lc = [], f"steps{steps}"
     for c0, chunk in enumerate(np.array_split(np.array(dates), int(np.ceil(len(dates) / 60)))):
         covs, lam = net_covariances([st["states"][steps] for st in states], [int(i) for i in chunk])
@@ -713,7 +713,7 @@ def stage_evaluate(tag, period, workers, log=print, first=None, states_tag=None)
     rows, series = [], {}
     for (est, c_id, p), wd in W.items():
         if len(wd) != len(dates):
-            continue                                                         # P2 of a singular sample covariance
+            continue  # P2 of a singular sample covariance
         r, rn, tv, days = holding_returns(wd, dates)
         series[(est, c_id, p)] = (r, rn)
         s = summary(r, rn, tv, days)
@@ -732,7 +732,7 @@ def stage_select(log=print):
     """Each classical estimator's configuration and the best classical, per portfolio, by the validation volatility;
     the stop: the network at least STOP_GAIN below the best classical on P1."""
     T = load("main", "eval_val")["T"]
-    # per portfolio: each estimator's configuration of lowest validation volatility (ties: the cfg id); the best
+    # per portfolio: each estimator's configuration of lowest validation volatility (ties: the cfg id): the best
     # classical among C0-C4 (ties: that order)
     chosen, best, rows = {}, {}, []
     for p in PORTFOLIOS:
@@ -749,7 +749,7 @@ def stage_select(log=print):
     vl = float(T[(T.est == "L") & (T.portfolio == "P1")].vol.iloc[0])
     vc = float(S[(S.portfolio == "P1") & (S.est == best["P1"])].vol.iloc[0])
     # the stop (preregistered): passed only if the network's P1 volatility is at least STOP_GAIN (relative) below the
-    # best classical's; otherwise the test 2016-2025 is not touched (no final training either)
+    # best classical's, otherwise the test 2016-2025 is not touched (no final training either)
     passed = vl <= (1 - STOP_GAIN) * vc
     save("main", "selection", dict(chosen=chosen, best=best, passed=passed, vol_net=vl, vol_best=vc, S=S))
     (cache_dir("main") / "stop.txt").write_text("passed" if passed else "stop")
@@ -758,7 +758,7 @@ def stage_select(log=print):
     return passed
 
 
-# ---------------------------------------------------------------- report
+#  results
 def row_of(T, est, cfg, p):
     """The row of (estimator, configuration, portfolio) in the measures T, or None."""
     g = T[(T.est == est) & (T.cfg == cfg) & (T.portfolio == p)]
@@ -857,7 +857,7 @@ def report(log=print):
     # the models of the figure: the final ones if the test was run, else the internal ones
     states_kind = "final" if sel["passed"] else "internal"
     states = [load("main", f"train_{states_kind}_s{k}")["states"][V["steps"]] for k in range(SEEDS)]
-    # predictions 1 (the stop passed) and 4 (C3 or C4 the best classical on P1) here; 2 and 3 only if the test was
+    # predictions 1 (the stop passed) and 4 (C3 or C4 the best classical on P1) here. 2 and 3 only if the test was
     # run; 5 (the network's turnover at least twice the best classical's) on the test if run, else on validation
     pred = dict(p1=bool(sel["passed"]), p4=sel["best"]["P1"] in ("C3", "C4"))
     tv_period = V
@@ -901,7 +901,7 @@ def report(log=print):
                 tests.append(dict(portfolio=p, classical=est, best=est == sel["best"][p], log_var_ratio=s, p=pv,
                                   years_lower=int(lower), years=len(np.unique(years))))
         Tb = pd.DataFrame(tests)
-        # R1: s = log(var_L / var_C) < 0 with p <= 0.05 on P1; R2: the same on P3 and P4 after Holm, both must hold
+        # R1: s = log(var_L / var_C) < 0 with p <= 0.05 on P1. R2: the same on P3 and P4 after Holm, both must hold
         r1 = Tb[(Tb.portfolio == "P1") & Tb.best].iloc[0]
         R1 = bool(r1.log_var_ratio < 0 and r1.p <= 0.05)
         r2 = Tb[Tb.portfolio.isin(["P3", "P4"]) & Tb.best].copy()
@@ -967,7 +967,7 @@ def compare(log=print):
     Numbers().set("covnet_repro_classical", "yes" if bool(cls.same.all()) else "no").set("covnet_repro_net_diff", f"{dmax:.1e}").write()
 
 
-# ---------------------------------------------------------------- checks and the trial
+# checks and the trial
 # The original QIS function of QIS.py (github.com/pald22/covShrinkage, pandas, eig), executed by qis_checks only
 QIS_ORIGINAL = '''
 def QIS_original(Y, k=None):
@@ -1168,7 +1168,7 @@ def trial(tag, workers, log=print):
     log(f"eigenvector gradient: 200 steps, non-finite loss or gradient in {chk['bad']}: "
         f"{'detached (no gradient through the eigenvectors)' if detach else 'kept'}; {chk['seconds']:.0f} s")
     t_step = steps_t[(detach, 200)]
-    # estimates in seconds (the factor 1.3 a margin); the pool's stages divided by the workers
+    # estimates in seconds (the factor 1.3 a margin), the pool's stages divided by the workers
     n_ao = sum(last_index(e) - W for e in (INTERNAL_END, FINAL_END) for W in WINDOWS)
     est = {"Average Oracle (both periods)": n_ao * tm["Average Oracle, per date"] / workers,
            "internal training (3 seeds in parallel)": max(STEPS) * t_step * 1.3,
@@ -1182,7 +1182,7 @@ def trial(tag, workers, log=print):
     log(f"trial: {(time.perf_counter() - t_all) / 60:.1f} min")
 
 
-# ---------------------------------------------------------------- command line
+#
 if __name__ == "__main__":
     ap = argparse.ArgumentParser()
     for f in ("trial", "qpcheck", "calibrate", "train", "evaluate", "select", "report", "compare"):
@@ -1213,7 +1213,7 @@ if __name__ == "__main__":
         assert stage_qpcheck(a.tag, a.cvxpy_python)
     if a.calibrate:
         stage_calibrate(a.tag, a.which, a.workers)
-    # --train: internal with the checkpoints of STEPS; final to the number of steps chosen on validation
+    # --train: internal with the checkpoints of STEPS. Final to the number of steps chosen on validation
     if a.train:
         assert DETACH_V is not None, "set DETACH_V from the trial first"
         res = train_net(a.which, a.seed, STEPS if a.which == "internal" else (load("main", "steps")["steps"],), DETACH_V)

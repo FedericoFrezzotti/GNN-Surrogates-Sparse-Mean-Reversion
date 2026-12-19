@@ -172,7 +172,7 @@ def main():
     for family in ("spx", "sector"):
         t_f = time.perf_counter()
         df, sup = read_rows(family)
-        # (a) Pass if |median| and same-sign share both beat the null's 95th percentiles
+        # - Pass if |median| and same-sign share both beat the null's 95th percentiles
         rho = null_draws(df, sup, n_assets, rng_null)
         for l in LABELS:
             med, share = summaries(rho[l])
@@ -186,7 +186,7 @@ def main():
             numbers.set(f"diag_passing_{family}_{TAG[l]}", int(t[t.feature != "noise"].passes.sum()), 0)
         print(f"  {family}: null done ({time.perf_counter() - t_f:.0f} s)", flush=True)
         t_f = time.perf_counter()
-        # (b) Split-half reliability, Spearman-Brown to full length, ceiling sqrt(r_full)
+        # - Split-half reliability, Spearman-Brown to full length, ceiling sqrt(r_full)
         rel = reliability(df, sup, unis, rng_rel)
         rel.insert(0, "family", family)
         rel_all.append(rel)
@@ -198,7 +198,7 @@ def main():
             numbers.set(f"diag_ceiling_{family}_{name}", np.sqrt(r_full) if r_full > 0 else 0.0, 3)
         print(f"  {family}: reliability done ({time.perf_counter() - t_f:.0f} s)", flush=True)
 
-    # Save both diagnostics, then print them
+    # Save 
     table = pd.concat(tables, ignore_index=True)
     table.to_csv(cfg.RESULTS / "exp09_univariate_null.csv", index=False)
     rel = pd.concat(rel_all, ignore_index=True)
@@ -221,7 +221,7 @@ def main():
                   f"ceiling {np.sqrt(r_full) if r_full > 0 else 0:.3f}  "
                   f"(valid pairs per step: median {g[f'n_{name}'].median():.0f})")
 
-    # (c) Noise family: exp08's dataset on random walks with the data's dates
+    # - Noise family: exp08's dataset on random walks with the data's dates
     t_n = time.perf_counter()
     # The dates of exp08's first universe, spx1: the whole S&P 500 panel
     dates = next(iter(unis.values())).index

@@ -38,7 +38,7 @@ from src.data_io import load_prices
 from src.reporting import Numbers, p_value
 
 
-# Import a sibling experiment script by its path (experiments/ is not a package)
+# Import exp
 def _load(name):
     """Execute experiments/<name>.py as a module and return it."""
     path = pathlib.Path(__file__).with_name(f"{name}.py")
@@ -51,27 +51,27 @@ def _load(name):
 EXP38 = _load("exp38_guided_search")
 EXP30 = EXP38.EXP30
 
-# ---------------------------------------------------------------- parameters of exp38b
+#  parameters of exp38b
 # exp38's K = 10, objectives and steps: training 1-20 (fitting 1-16, validation 17-20), test 22-41
 K = EXP38.K_MAIN
 OBJS = EXP38.OBJS
 TRAIN_STEPS, FIT_STEPS, VAL_STEPS, TEST_STEPS = EXP38.TRAIN_STEPS, EXP38.FIT_STEPS, EXP38.VAL_STEPS, EXP38.TEST_STEPS
-B_ONE = EXP38.BUDGETS[0]                     # Part 1's budget, 1,000
+B_ONE = EXP38.BUDGETS[0] # Part 1's budget, 1,000
 FILTERS = ("filter_an", "filter_lgbm", "filter_sage")
-CFGS = tuple(f"m{m}_phi{p}" for m in EXP38.GRID_M for p in EXP38.GRID_PHI)          # exp38's grid, in its order
+CFGS = tuple(f"m{m}_phi{p}" for m in EXP38.GRID_M for p in EXP38.GRID_PHI)  # exp38's grid, in its order
 KEEPS = tuple(f"keep{P}_phi{p}" for P in EXP38.GRID_KEEP for p in EXP38.GRID_PHI)   # method 9's grid
-SEEDS = 5                                    # Part 1 and Part 3's test runs (the trial estimate is below 90 min)
-REPRO_FIRST = 5                              # Part 1's second run: the first 5 test steps
-MOVE_STEPS = (22, 26, 30, 34, 38)            # Part 2's new moves: every fourth test step
-MOVE_GROUP, MOVE_EVERY = 40, 25              # groups of 40 random moves: one per greedy addition, one every 25 SA moves
-MOVE_SA = 41 * MOVE_EVERY                    # 9 + 41 groups of 40 = 2,000 moves per step and objective
-PRESEL_BUDGETS = EXP38.BUDGETS[:2]           # Part 3: 1,000 and 4,000
-CODE_RSAGE = 13                              # method code of the GraphSAGE pre-selection (exp38's are 1-12)
-S_MOVES = 20                                 # stream of Part 2's new moves (exp38's streams are 0-9)
-RANKER_STAGE = 2300                          # stage seed of the GraphSAGE ranker in exp38's S_GNN stream (exp38: 810-1301)
-SKIP_MINUTES = 30                            # Part 3 is skipped if training the GraphSAGE ranker takes longer
+SEEDS = 5  # Part 1 and Part 3's test runs (the trial estimate is below 90 min)
+REPRO_FIRST = 5   # Part 1's second run: the first 5 test steps
+MOVE_STEPS = (22, 26, 30, 34, 38)  # Part 2's new moves: every fourth test step
+MOVE_GROUP, MOVE_EVERY = 40, 25   # groups of 40 random moves: one per greedy addition, one every 25 SA moves
+MOVE_SA = 41 * MOVE_EVERY  # 9 + 41 groups of 40 = 2,000 moves per step and objective
+PRESEL_BUDGETS = EXP38.BUDGETS[:2]  # Part 3: 1,000 and 4,000
+CODE_RSAGE = 13  # method code of the GraphSAGE pre-selection (exp38's are 1-12)
+S_MOVES = 20   # stream of Part 2's new moves (exp38's streams are 0-9)
+RANKER_STAGE = 2300   # stage seed of the GraphSAGE ranker in exp38's S_GNN stream (exp38: 810-1301)
+SKIP_MINUTES = 30   # Part 3 is skipped if training the GraphSAGE ranker takes longer
 PART4_CLASSICAL = ("greedy_sa", "sa_elm", "warm", "filter_an", "sa_random")
-MODELS = ("analytic", "lgbm", "sage", "gcn", "gat", "perm")                       # Part 2 (perm: exp38's control)
+MODELS = ("analytic", "lgbm", "sage", "gcn", "gat", "perm")   # Part 2 (perm: exp38's control)
 WORKERS = EXP38.WORKERS
 # The numbers of the configuration ids as words, for the macro names (letters only)
 WORD = {"4": "four", "16": "sixteen", "64": "sixtyfour", "0.01": "one", "0.1": "ten", "0.4": "forty",
@@ -180,7 +180,7 @@ def pool_map(fn, tasks, shared, workers, log, label):
     return [out[t["id"]] for t in tasks]
 
 
-# ---------------------------------------------------------------- Part 1: every filter with every configuration
+#   Part 1: every filter with every configuration
 def part1(tag, workers, steps, n_seeds, log=print):
     """exp38's test runs of methods 6-8 at B = 1,000 with every configuration of the grid instead of the chosen one;
     exp38's run_tasks with chosen=None, so the seeds are exp38's (they do not depend on the configuration)."""
@@ -219,7 +219,7 @@ def same_as_exp38(D):
     return int(same.sum()), len(E)
 
 
-# ---------------------------------------------------------------- Part 2: the filters outside the search
+# Part 2: the filters outside the search
 def record_moves(c, rng, chi0=EXP38.LONG_CHI0):
     """Part 2's new moves on one window: greedy + SA (one proposal per move, method 3's kind), which at its states
     proposes groups of MOVE_GROUP random moves and evaluates each exactly: a group at every addition after the
@@ -317,8 +317,8 @@ def filter_scores(R, obj, nodes, ctxs, fm, tr):
     out["lgbm"] = lgb.Booster(model_str=fm["models"][("lgbm", obj, "final")]).predict(R["X"])
     G = EXP38.gnn_classes()
     k = tr["final"]["k"][obj]
-    # The final GNNs rebuilt from their state dicts (the permutation control is a GraphSAGE); gnn_data with
-    # "regression" builds the inputs only (no ListNet chunks: scoring needs none); one score per move, date by date
+    # The final GNNs rebuilt from their state dicts (the permutation control is a GraphSAGE). gnn_data with
+    # "regression" builds the inputs only (no ListNet chunks: scoring needs none): one score per move, date by date
     for name in ("sage", "gcn", "gat", "perm"):
         m = G["MoveGNN"]("sage" if name == "perm" else name, 18, gs.N_FEATURES)
         m.load_state_dict(fm["gnn"][(name, obj)])
@@ -401,14 +401,14 @@ def part2(tag, workers, val_steps, move_steps, log=print):
     return T
 
 
-# ---------------------------------------------------------------- Part 3: a GraphSAGE node ranker in the pre-selection
+#  Part 3: a GraphSAGE node ranker in the pre-selection
 _RK = {}
 
 
 def ranker_class():
     """Node scores by exp38's GraphSAGE layers (exp18's Relational, one relation) on the window's k-NN graph, then
     the same MLP as exp38's move head with one node in place of a move: Linear, ReLU, dropout, Linear."""
-    # Built once and cached in _RK; torch comes from exp38 (main process only)
+    # Built once and cached in _RK: torch comes from exp38 (main process only)
     if _RK:
         return _RK["NodeRanker"]
     torch = EXP38.gnn_classes()["torch"]
@@ -570,7 +570,7 @@ def part3(tag, workers, tune_steps, test_steps, tune_seeds, test_seeds, log=prin
         lgbm_tune[obj] = EXP30.fit_model([nodes[("spx", s)] for s in FIT_STEPS], [labels[obj][("spx", s)] for s in FIT_STEPS])
     log(f"  exp30's LightGBM ranker refitted on the labels of 1-20 predicts as exp38's final ranker: {same}")
     # The GraphSAGE ranker: fitted on 1-16 with early stopping on 17-20 (the tuning model), refitted on 1-20 for the
-    # best epoch count (the final model); exp38's k of the graph per objective
+    # best epoch count (the final model), exp38's k of the graph per objective
     t0 = time.perf_counter()
     rk, logs = {}, {}
     # Torch seeds drawn from exp38's stream S_GNN, stage RANKER_STAGE + objective index, then 1 (tuning) or 2 (final)
@@ -669,7 +669,7 @@ def part3(tag, workers, tune_steps, test_steps, tune_seeds, test_seeds, log=prin
     return Dx
 
 
-# ---------------------------------------------------------------- Part 4: the pre-selection against the classical methods
+#  Part 4: the pre-selection against the classical methods
 def part4(R):
     """R: exp38's runs (key, obj, method, budget, seed, regret) at the chosen configurations. Presel minus each
     classical method, mean over seeds per window, paired Wilcoxon, Holm on every comparison."""
@@ -691,7 +691,7 @@ def part4(R):
     return T
 
 
-# ---------------------------------------------------------------- report
+#  report
 def part1_tables(D):
     """Median regret per filter and configuration; GraphSAGE - LightGBM at the same configuration (Wilcoxon on the
     windows, Holm on the 9 configurations of each objective); the reading."""
@@ -711,7 +711,7 @@ def part1_tables(D):
     T["lgbm_sig"] = (T.median_diff > 0) & (T.p_holm <= 0.05)
     T["sage_sig"] = (T.median_diff < 0) & (T.p_holm <= 0.05)
     # The preregistered reading: "robust" if GraphSAGE is lower in at least 7 of the 9 configurations and LightGBM
-    # is never better with Holm p <= 0.05; otherwise "depends"
+    # is never better with Holm p <= 0.05, otherwise "depends"
     read = {o: ("robust" if T[T.obj == o].sage_lower.sum() >= 7 and not T[T.obj == o].lgbm_sig.any() else "depends")
             for o in OBJS}
     return T, read
@@ -724,7 +724,7 @@ def best_on_test(D):
     for obj in OBJS:
         for m in FILTERS:
             g = D[(D.obj == obj) & (D.method == m)]
-            # Lowest mean regret over windows and seeds; ties to the first configuration of the grid
+            # Lowest mean regret over windows and seeds: ties to the first configuration of the grid
             r = [(g[g.cfg == c].regret.mean(), i, c) for i, c in enumerate(CFGS)]
             best[(obj, m)] = sorted(r)[0][2]
         ws = per_window(D, obj=obj, method="filter_sage", cfg=best[(obj, "filter_sage")])
@@ -854,7 +854,7 @@ def report(tag="main", log=print):
         log("  tuning (validation, mean regret):\n" + P3["Sel"].pivot_table(index="cfg", columns=["obj", "budget"], values="regret",
                                                                               sort=False).to_string(float_format=fmt))
     # Part 4
-    # (tag main: exp38's test runs as in its CSV, regrets included; another tag: exp38's tuning runs at the chosen
+    # (tag main: exp38's test runs as in its CSV, regrets included. Another tag: exp38's tuning runs at the chosen
     # configurations, on the validation windows)
     if tag == "main":
         R = pd.read_csv(cfg.RESULTS / "exp38_runs.csv")
@@ -867,8 +867,8 @@ def report(tag="main", log=print):
         f"from {src}; regret = median over windows of the mean over seeds; Wilcoxon, Holm on the {len(T4)} comparisons")
     log(T4.to_string(index=False, float_format=fmt))
     # Predictions
-    # (p1 S2 robust; p2 GraphSAGE's offline Spearman below LightGBM's on the spread's new moves; p3 GraphSAGE beats
-    # LightGBM in the pre-selection on some objective; p4, p5 the pre-selection beats every classical method at
+    # (p1 S2 robust, p2 GraphSAGE's offline Spearman below LightGBM's on the spread's new moves, p3 GraphSAGE beats
+    # LightGBM in the pre-selection on some objective, p4, p5 the pre-selection beats every classical method at
     # 1,000 on the spread, on nu)
     pred = dict(p1=read["spread"] == "robust")
     if P2 is not None:
@@ -902,7 +902,7 @@ def exp38_runs(tr, te, keys):
 
 def write_macros(T1, read, B1, T2, P2, T3, P3, T4, pred, n_upd):
     """Macros with the prefix Searchcheck (letters only); the store is read just before writing."""
-    # Configuration ids in letters (cfg_words); the numbers m, P and phi read back from the ids
+    # Configuration ids in letters (cfg_words): the numbers m, P and phi read back from the ids
     n = Numbers()
     yn = lambda x: "yes" if x else "no"
     tags = EXP38.TAGS
@@ -969,7 +969,7 @@ def compare(log=print):
     return same
 
 
-# ---------------------------------------------------------------- trial (training windows only)
+#  trial (training windows only)
 def trial(workers, log=print):
     """Every part at a small size on training windows (Part 1: steps 17-18, one seed; Part 2: records of step 17,
     new moves on step 18; Part 3: the ranker's real training, tuning on 17-18 and 'test' on 19-20 with one seed;
@@ -997,7 +997,7 @@ def trial(workers, log=print):
     log(f"trial: {(time.perf_counter() - t_all) / 60:.1f} min")
 
 
-# ---------------------------------------------------------------- command line
+
 # The parts run in the order below, whatever the order of the flags (preregistered order: --part1; --part1 --tag
 # repro --first 5; --compare; --part2; --part3; --report)
 if __name__ == "__main__":

@@ -36,7 +36,7 @@ from src.simulate import random_walks
 from src.reporting import Numbers, use_thesis_style, save_figure, p_value, ACCENT, CLOUD, INK, MUTED
 
 
-# Import a sibling experiment script as a module, to reuse its functions
+# Import a experiment script as a module, to use again its functions
 def _load(name):
     """Import experiments/<name>.py as a module; its __main__ block does not run."""
     path = pathlib.Path(__file__).with_name(f"{name}.py")
@@ -46,7 +46,7 @@ def _load(name):
     return mod
 
 
-EXP11 = _load("exp11_target_reliability")       # crossing_rate, full_length, tags
+EXP11 = _load("exp11_target_reliability") # crossing_rate, full_length, tags
 # exp11's measures without the Sharpe ratio; K_TAGS names the cardinality in the macros
 MEASURES = ("phi2", "vr10", "crossings", "df_t", "vol")
 K_TAGS = {5: "five", 3: "three"}
@@ -61,7 +61,7 @@ def measures(B):
             "vol": np.diff(B, axis=1).std(axis=1, ddof=1)}
 
 
-# Spearman on the pairs where both values are finite; NaN with fewer than 10 pairs
+# Spearman on the pairs where both values are finite (NaN with fewer than 10 pairs)
 def rho(a, b):
     """Spearman correlation of two (n,) arrays on the pairs where both are finite."""
     ok = np.isfinite(a) & np.isfinite(b)
@@ -106,7 +106,7 @@ def walk(X, K, horizons, premise, tag):
     return rows
 
 
-# Median, 25th and 75th percentiles, ignoring NaN
+# Median, 25th and 75th percentiles, and ignoring NaN
 def q(x):
     """Median and 25th-75th percentiles, ignoring NaN."""
     return np.nanpercentile(x, [50, 25, 75])
@@ -138,7 +138,7 @@ def main():
     df.to_csv(cfg.RESULTS / "exp14_treasury.csv", index=False)
     numbers = Numbers().set("tsy_series", Y.shape[1], 0).set("tsy_days", len(Y), 0)
 
-    # (a) Premise per source: quartiles over steps, sign test, best-nu percentile; macros
+    # (a) Premise per source: quartiles over steps, sign test, best-nu percentile
     print("\n(a) premise: Spearman(in-sample nu, out-of-sample phi2) per step, K = 5")
     for src, g in df[df.measure == "premise"].groupby("source", sort=False):
         m, lo, hi = q(g.value)
@@ -151,7 +151,7 @@ def main():
          .set(f"{key}_spearman_high_quartile", hi, 3).set(f"{key}_positive", 100 * share, 0)
          .set(f"{key}_sign_p", p_value(sp)).set(f"{key}_pct_best", pct, 0))
 
-    # Equity benchmark: exp11's median within-query Spearman per family, measure, horizon
+    # Equity benchmark: the exp11's median within-query Spearman per family, measure, horizon
     eq = pd.read_csv(cfg.RESULTS / "exp11_target_reliability.csv")
     eq = eq.groupby(["family", "measure", "horizon"]).r_within.median()
     # (b)-(d) Split-half Spearman summarised over steps, by source, K, measure and H

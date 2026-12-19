@@ -22,7 +22,7 @@ from src import backtest
 
 # The rule's parameters (same names as in backtest) plus the DV01 and the cost in basis points.
 _PARAMS = ("Z_LOOKBACK", "Z_ENTRY", "Z_EXIT", "Z_STOP", "EXEC_DELAY", "RATES_DV01", "RATES_COST_BP")
-BP = 100.0                                         # basis points per percentage point
+BP = 100.0 # basis points per percentage point
 
 
 # Same override mechanism as backtest._params.
@@ -35,7 +35,7 @@ def _params(overrides):
     return {n.lower(): overrides.get(n.lower(), getattr(cfg, n)) for n in _PARAMS}
 
 
-# The signal half of backtest.run, unchanged; self_test checks it against backtest.run.
+# The signal half of backtest.run, unchanged. self_test checks it against backtest.run.
 def positions(Y_in, Y_out, idx, weights, **overrides):
     """Executed state (+1 long, -1 short, 0 flat) at each close of Y_out, the
     stop flag of each execution, and the basket value w'y on the days of Y_out

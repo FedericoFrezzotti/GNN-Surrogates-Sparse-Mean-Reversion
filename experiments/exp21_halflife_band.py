@@ -34,10 +34,10 @@ from src.reporting import Numbers, p_value
 # Family -> dataset file; spx and sector share exp08's file and are told apart by its family column
 SOURCES = {"spx": cfg.RESULTS / "exp08_dataset.parquet", "sector": cfg.RESULTS / "exp08_dataset.parquet",
            "noise": cfg.RESULTS / "exp09_noise_dataset.parquet"}
-# Origins of the randomly drawn candidates; "top" (the best by in-sample nu) is left out of part 1
+# Origins of the randomly drawn candidates. "top" (the best by in-sample nu) is left out of part 1
 DRAWN = ("random", "all", "random+top")
 LABELS = ("oos_half_life", "oos_phi2", "oos_net_return", "oos_sharpe")
-# Letters-only tags of labels, selectors and band edges, for the LaTeX macro names
+
 L_TAGS = {"oos_half_life": "hl", "oos_phi2": "phi", "oos_net_return": "net", "oos_sharpe": "sharpe"}
 SELECTORS = ("rule", "min_nu", "random_band", "random_any")
 S_TAGS = {"rule": "rule", "min_nu": "minnu", "random_band": "randband", "random_any": "randany"}
@@ -47,13 +47,13 @@ EDGES = list(cfg.BAND_EDGES) + [np.inf]
 BANDS = list(zip(EDGES[:-1], EDGES[1:]))
 
 
-# Printed band label: "< hi", "lo-hi" or "> lo" (days)
+
 def band_name(lo, hi):
     """Label of the band [lo, hi) of half-life in days, as printed in the tables."""
     return f"> {lo}" if np.isinf(hi) else (f"< {hi}" if lo == 0 else f"{lo}-{hi}")
 
 
-# The same band in letters only, for the LaTeX macro names
+
 def band_tag(lo, hi):
     """Letters-only tag of the band [lo, hi), e.g. "fiveten" or "overfifty"."""
     return f"over{NUM[lo]}" if np.isinf(hi) else (f"under{NUM[hi]}" if lo == 0 else f"{NUM[lo]}{NUM[hi]}")
@@ -69,7 +69,7 @@ def load(family):
     return D.sort_values(["universe", "step"], kind="stable").reset_index(drop=True)
 
 
-# ---------------------------------------------------------------- 1
+# first part
 # Part 1: one row per band of half_life_is, on the drawn candidates with a finite one
 def bands(D, family):
     """Part 1 for one family: a dict per band of BANDS with the count and share of the drawn candidates
@@ -96,7 +96,7 @@ def bands(D, family):
     return rows
 
 
-# ---------------------------------------------------------------- 2
+# second part
 def picks(D, family, rngs):
     """Per query: the candidate chosen by every selector, for every rule band."""
     rows = []
@@ -126,7 +126,7 @@ def picks(D, family, rngs):
     return rows
 
 
-# Parts 1 and 2 on spx, sector and noise; check against exp04; tables, CSV, macros
+# Parts 1 and 2 on spx, sector and noise. Now check against exp04
 def main():
     """Run parts 1 and 2 on every family, check the minimum nu against exp04, print the tables and
     write results/exp21_halflife_band.csv and the macros of numbers.tex."""
@@ -180,7 +180,7 @@ def main():
           f"minimum nu, a random drawn candidate in the band, a random drawn candidate. Medians over queries; "
           f"Wilcoxon of the rule against each, paired by query")
     for k in LABELS:
-        R[f"p_{k}_vs_rule"] = np.nan                     # on the comparators' rows
+        R[f"p_{k}_vs_rule"] = np.nan # on the comparators' rows
     # Part 2: per rule band and family, medians per selector, Wilcoxon of rule vs each
     for (lo, hi), gb in R.groupby(["band_lo", "band_hi"], sort=False):
         print(f"\n  band {band_name(lo, hi)} days")
@@ -214,7 +214,7 @@ def main():
                               f"p_{k}_vs_rule"] = ps[k]
             if n_q > len(by.get("rule", [])):
                 print(f"  {family:<7}(no candidate in the band in {n_q - len(by.get('rule', []))} of {n_q} queries)")
-    # One CSV: the band rows of part 1 and the per-query picks of part 2
+
     out = pd.concat([B, R], ignore_index=True)
     out.to_csv(cfg.RESULTS / "exp21_halflife_band.csv", index=False)
     numbers.write()

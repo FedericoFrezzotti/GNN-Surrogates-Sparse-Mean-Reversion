@@ -52,7 +52,7 @@ from src.simulate import planted_universe
 from src.reporting import Numbers, p_value
 
 
-# Import a sibling experiment script by its path (experiments/ is not a package)
+# imp exp
 def _load(name):
     """Import experiments/<name>.py as a module (its main does not run)."""
     path = pathlib.Path(__file__).with_name(f"{name}.py")
@@ -62,8 +62,8 @@ def _load(name):
     return mod
 
 
-# Reused: exp24's common layer, exp08's universes and Sharpe, exp04's Sharpe and constants
-EXP24 = _load("exp24_final_comparison")      # load_family, contexts, trade, drawn_reference, FAMILIES
+# Took fromother exp: exp24's common layer, exp08's universes and Sharpe, exp04's Sharpe and constants
+EXP24 = _load("exp24_final_comparison") # load_family, contexts, trade, drawn_reference, FAMILIES
 EXP08, EXP04 = EXP24.EXP08, _load("exp04_walkforward")
 TEST = cfg.BASE_FIRST_TEST_STEP
 LABELS = EXP24.LABELS
@@ -72,20 +72,20 @@ FLOORS = {q: f"nu_floor_{int(round(100 * q))}" for q in cfg.DENOISE_FLOOR_QS}
 SELECTORS = ("nu_min", "random", *FLOORS.values(), "nu_lw", "nu_mp")
 # The selectors new in this experiment (nu_min and random are exp24's)
 NEW = (*FLOORS.values(), "nu_lw", "nu_mp")
-# Letters-only tags of the selectors and the planted half-lives, for the macro names
+
 TAGS = {"nu_min": "numin", "random": "random", "nu_floor_25": "floorlow", "nu_floor_50": "floormid",
         "nu_floor_75": "floorhigh", "nu_lw": "lw", "nu_mp": "mp"}
 HL_TAGS = {1: "one", 1.5: "onehalf", 2: "two", 3: "three", 5: "five"}
 # The scores that rank the planted support in part B
 METHODS = ("nu", "nu_floor", "nu_lw", "nu_mp")
-# Euler-Mascheroni constant: expected maximum Sharpe in the deflated Sharpe ratio
+# Euler constant: expected maximum Sharpe in the deflated Sharpe ratio
 EULER = 0.5772156649015329
 # Caveat on nu_mp, printed with the results
 MP_WARNING = ("Marchenko-Pastur assumes independent observations; here they are price levels, strongly "
               "autocorrelated, so the edge (1 + sqrt(N/T))^2 is not the noise edge of these spectra.")
 
 
-# ---------------------------------------------------------------- cleaned covariances
+# cleaned covariances
 def lw_clean(S_in, G):
     """(1 - d) G + d tr(G)/N I, d = sklearn's Ledoit-Wolf shrinkage on the window."""
     # Only the intensity d is taken from sklearn, estimated on the (T_IN, N) log prices; the target is applied to G
@@ -136,7 +136,7 @@ def enumerate_all(A, G, subsets):
 def picks_of(c, subsets, lw_mp=True):
     """Every selector's support at one step, plus the shrinkage and the
     eigenvalues replaced."""
-    # c: one query of EXP24.contexts (in-sample window, VAR matrix A, Gamma_0 G); supports as indices into subsets
+    # c: one query of EXP24.contexts (in-sample window, VAR matrix A, Gamma_0 G). Supports as indices into subsets
     A, G = c["A"], c["G"]
     nu, W, var = enumerate_all(A, G, subsets)
     ok = np.isfinite(nu) & np.isfinite(var)
@@ -146,7 +146,7 @@ def picks_of(c, subsets, lw_mp=True):
     # Variance floor: drop the supports below the q quantile of the step's variances
     for q, name in FLOORS.items():
         out[name] = best(nu, ok & (var >= np.quantile(var[ok], q)))
-    # Cleaned Gamma_0 in both numerator and denominator of nu; the VAR matrix A unchanged
+    # Cleaned Gamma_0 in both numerator and denominator of nu. The VAR matrix A unchanged
     G_lw, delta = lw_clean(c["S_in"], G)
     G_mp, n_low = mp_clean(G, len(c["S_in"]))
     # One call when the supports fit in one block, else block by block
@@ -172,7 +172,7 @@ def check_cleaned(ctx_items, subsets_by_n, rng, n):
     return dev
 
 
-# ---------------------------------------------------------------- A
+# first part 
 # Part A: the new selectors traded on exp24's layer; returns rows, daily P&L and checks
 def part_a(numbers, n_steps=None, log=print):
     """Part A: at every test query of both families, every selector's support traded with exp24's
@@ -230,7 +230,7 @@ def part_a(numbers, n_steps=None, log=print):
                                  var_is_rel=m["var_is"] / ref["var_is"], var_oos_rel=m["var_oos"] / ref["var_oos"],
                                  nu_lw=inf["nu_lw"][i], nu_mp=inf["nu_mp"][i], **m))
                 daily.setdefault((fam, sel, u), []).append(d)
-            for sel in ("nu_min", "random"):                        # exp24's rows must come back
+            for sel in ("nu_min", "random"):   # exp24's rows must come back
                 r24 = ex24.loc[(fam, sel, u, s)]
                 # This query's rows: random first, then the selectors of pk (nu_min first)
                 mine = rows[-len(pk) - 1] if sel == "random" else rows[-len(pk)]
@@ -261,7 +261,7 @@ def summary(T, daily, rnd_daily):
     for sel in SELECTORS:
         g = T[T.selector == sel].set_index(["universe", "step"])
         unis = g.index.unique(0)
-        # Random: median over its series per universe; the others: their one series
+        # Random: median over its series per universe, and the others their one series
         if sel == "random":
             tot = np.mean([np.median(rnd_daily[u].sum(axis=1)) / cfg.CAPITAL for u in unis])
             sh = np.median([np.median([EXP08.sharpe(x) for x in rnd_daily[u]]) for u in unis])
@@ -280,8 +280,8 @@ def summary(T, daily, rnd_daily):
     return pd.DataFrame(out)
 
 
-# Prints exp24's tables (a) and (c) for these selectors and the cleaning statistics;
-# sets the macros and returns the summary table
+# Prints exp24's tables (a) and (c) for these selectors and the cleaning statistics
+
 def report_a(T, I, daily, rnd_daily, numbers):
     """Print tables (a) and (c) and the cleaning statistics per family from part A's outputs, set the
     macros, return the summary rows of both families."""
@@ -306,7 +306,7 @@ def report_a(T, I, daily, rnd_daily, numbers):
             print(f"  {r.selector:<12}{r.hl_is:7.2f}{r.var_is_rel:8.2f}{r.phi2_oos:9.3f}{r.hl_oos:8.1f}{r.net_total:+8.1f}"
                   f"{r.gross_total:+8.1f}{r.costs_total:8.1f}{r.sharpe:+8.2f}{100 * r.profit_share:5.0f}%{ch}"
                   f"{fmt(r.vs_numin_p)}{fmt(r.vs_random_p)}")
-            # LaTeX macros for this selector's row
+            # for latex
             key = f"denoise_{fam}_{TAGS[r.selector]}"
             (numbers.set(f"{key}_hl_is", r.hl_is, 2).set(f"{key}_var_rel", r.var_is_rel, 2)
              .set(f"{key}_phi_oos", r.phi2_oos, 3).set(f"{key}_hl_oos", r.hl_oos, 1)
@@ -337,10 +337,10 @@ def report_a(T, I, daily, rnd_daily, numbers):
     return pd.concat(summ, ignore_index=True)
 
 
-# ---------------------------------------------------------------- B
+# part B
 def part_b(numbers, n_cases=None, log=print):
     """exp05's draws replayed; the half-lives of DENOISE_PLANTED_HALF_LIVES."""
-    # exp05's seed; every case below is drawn, even the skipped ones, so the draws match
+    # exp05's seed, and every case below is drawn, even the skipped ones, so the draws match
     rng = np.random.default_rng(cfg.PLANTED_SEED)
     subsets = np.array(list(combinations(range(cfg.N_ASSETS), cfg.K)))
     position = {tuple(s): i for i, s in enumerate(subsets.tolist())}
@@ -348,7 +348,7 @@ def part_b(numbers, n_cases=None, log=print):
     rows, done = [], 0
     for h in cfg.PLANTED_HALF_LIVES:
         for rep in range(1, cfg.PLANTED_REPS + 1):
-            # X: (T_IN + T_OUT, N_ASSETS) log prices, S the planted support, w its weights; only the T_IN days are used
+            # X: (T_IN + T_OUT, N_ASSETS) log prices, S the planted support, w its weights, and only the T_IN days are used
             X, S, w = planted_universe(cfg.N_ASSETS, cfg.K, cfg.T_IN + cfg.T_OUT, h, rng)
             if h not in cfg.DENOISE_PLANTED_HALF_LIVES or (n_cases is not None and done >= n_cases):
                 continue
@@ -362,7 +362,7 @@ def part_b(numbers, n_cases=None, log=print):
             ok = np.isfinite(nu) & np.isfinite(var)
             G_lw, delta = lw_clean(S_in, G)
             G_mp, n_low = mp_clean(G, cfg.T_IN)
-            # Score per method, +inf where undefined; the floor also sets low variance to +inf
+            # Score per method, +inf where undefined. The floor also sets low variance to +inf
             scores = {"nu": np.where(ok, nu, np.inf)}
             keep = ok & (var >= np.quantile(var[ok], cfg.DENOISE_PLANTED_FLOOR_Q))
             scores["nu_floor"] = np.where(keep, nu, np.inf)
@@ -376,7 +376,7 @@ def part_b(numbers, n_cases=None, log=print):
                 if not np.isfinite(sc[p]):
                     rec[f"rank_{m}"] = np.nan
                     continue
-                order = np.argsort(sc)                      # as exp05: default sort, inf last
+                order = np.argsort(sc) # as exp05: default sort, inf last
                 rank = np.empty(len(sc), int)
                 rank[order] = np.arange(1, len(sc) + 1)
                 rec[f"rank_{m}"] = rank[p]
@@ -391,8 +391,8 @@ def part_b(numbers, n_cases=None, log=print):
     return B
 
 
-# Prints the planted-support ranks per half-life and method, sets the macros;
-# returns how many cases match exp05's rank
+# Prints the planted-support ranks per half-life and method, sets the macros.
+# # returns how many cases match exp05's rank
 def report_b(B, numbers):
     """Print the ranks of the planted support from part B's rows B, set the macros, return the number
     of cases whose rank with nu equals exp05's."""
@@ -422,7 +422,7 @@ def report_b(B, numbers):
     return same
 
 
-# ---------------------------------------------------------------- C
+# part C
 def part_c(numbers, log=print):
     """Deflated Sharpe ratio of the in-sample Sharpe of exp04's minimum-nu basket,
     and the walk-forward PBO."""
@@ -448,7 +448,7 @@ def part_c(numbers, log=print):
             r = backtest.run(S_in[:L], S_in[L:], sup, W[0])
             d = r["daily_net_pnl"]
             dev = max(dev, abs(EXP04.sharpe(d) - b.is_sharpe))
-            sr = d.mean() / d.std(ddof=1)                       # per day, as the deflated Sharpe wants it
+            sr = d.mean() / d.std(ddof=1) # for each day, as the deflated Sharpe wants it
             # Skewness and Pearson kurtosis (3 for a normal), as they enter the deflated Sharpe ratio
             g3, g4 = skew(d), kurtosis(d, fisher=False)
             # Benchmark SR0: sd of the random supports' daily Sharpes times z
@@ -460,7 +460,7 @@ def part_c(numbers, log=print):
             dsr = norm.cdf((sr - sr0) * np.sqrt(len(d) - 1) / np.sqrt(1 - g3 * sr + (g4 - 1) / 4 * sr ** 2))
             # Walk-forward PBO: relative rank omega of the best basket's OOS Sharpe in the step
             oos = np.concatenate([[b.oos_sharpe], rnd.oos_sharpe.to_numpy()])
-            oos = np.where(np.isfinite(oos), oos, 0.0)          # a basket that never trades: Sharpe 0
+            oos = np.where(np.isfinite(oos), oos, 0.0) # a basket that never trades: Sharpe 0
             # omega = rank / (n + 1) in (0, 1); logit(omega) <= 0 when the best basket is not above the middle
             omega = rankdata(oos)[0] / (len(oos) + 1)
             rows.append(dict(part="overfit", universe=u, step=s, sr_is=sr * np.sqrt(EXP04.DAYS_PER_YEAR),

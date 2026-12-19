@@ -15,18 +15,18 @@ matplotlib.use("Agg")
 import matplotlib.pyplot as plt
 import config as cfg
 
-# palette: one accent against a neutral cloud, legible in greyscale print
+# palette
 ACCENT = "#2a78d6"
 CLOUD = "#c9c9c4"
 INK = "#16181d"
 MUTED = "#6c717a"
 
 
-# One matplotlib style for every figure of the thesis (call it before plotting).
+# Matplotlib style
 def use_thesis_style():
     """Set the global matplotlib rcParams of the thesis: figure size, serif font, light grid, muted axes."""
     plt.rcParams.update({
-        "figure.figsize": (5.4, 3.4),     # fits \textwidth at 11pt, a4, 2.3cm margins
+        "figure.figsize": (5.4, 3.4), 
         "figure.dpi": 150,
         "savefig.bbox": "tight",
         "savefig.pad_inches": 0.02,
@@ -52,7 +52,7 @@ def use_thesis_style():
     })
 
 
-# figures/<name>.pdf (and .png on request); the figure is closed to free memory.
+# figures
 def save_figure(fig, name, also_png=False):
     """Save `fig` as figures/<name>.pdf (and figures/<name>.png if also_png), close it, return the pdf path."""
     cfg.FIGURES.mkdir(parents=True, exist_ok=True)
@@ -64,14 +64,13 @@ def save_figure(fig, name, also_png=False):
     return path
 
 
-# Macro name from a snake_case key: split on non-alphanumerics, capitalise, join.
+# Macro name
 def _camel(name):
     """CamelCase macro suffix of a key, e.g. "premise_spearman" -> "PremiseSpearman"."""
     return "".join(w.capitalize() for w in re.split(r"[^0-9a-zA-Z]+", name) if w)
 
 
-# A TeX control word is ASCII letters only: \numFinalVarExp01 would end at "Exp" and print "01..." as text
-# (before \begin{document}, where numbers.tex is read). Refuse such a name instead of writing it.
+# TeX control word 
 def _letters_only(names):
     """ValueError listing every name in `names` that is not made of ASCII letters only; None otherwise."""
     bad = [k for k in names if not re.fullmatch(r"[A-Za-z]+", k)]
@@ -79,8 +78,6 @@ def _letters_only(names):
         raise ValueError(f"macro names must be ASCII letters only (TeX cuts them at the first other character): {bad}")
 
 
-# Text as is; integers (and integral floats >= 1000) with a thousands separator; other numbers
-# with `decimals` digits; decimal comma if cfg.DECIMAL_COMMA.
 def _fmt(value, decimals):
     """The string the manuscript prints for `value` (str, int or float), by the rules in the comment above."""
     if isinstance(value, str):
@@ -107,7 +104,7 @@ class Numbers:
         if self.store.exists():
             self.values = json.loads(self.store.read_text())
 
-    # Formatted now, as the manuscript will print it; returns self so that calls can be chained.
+    # Formatted 
     def set(self, name, value, decimals=3):
         """Store `value`, formatted by _fmt with `decimals` digits, under the macro num + _camel(name)
         (snake_case name -> e.g. numPremiseSpearman in numbers.tex). Nothing is written until write()."""
@@ -116,20 +113,19 @@ class Numbers:
         self.values[key] = _fmt(value, decimals)
         return self
 
-    # The stored string of a value, by its snake_case name (None if absent).
+    # The stored string of a value
     def get(self, name):
         """The formatted string stored for `name`, or None."""
         return self.values.get(_camel(name))
 
-    # Removes macros from the store (e.g. a renamed one); absent names are ignored.
+    # Removes macros from the store.
     def drop(self, *names):
         """Remove the macros of the given snake_case names from the store; returns self. Takes effect at write()."""
         for name in names:
             self.values.pop(_camel(name), None)
         return self
 
-    # Rewrites the json store and the whole numbers.tex (macros sorted), other experiments' values included.
-    # Every name in the store is checked first, so a bad one never reaches numbers.tex.
+
     def write(self):
         """Write the json store and numbers.tex (one newcommand per value); returns the path of numbers.tex."""
         _letters_only(self.values)
@@ -142,7 +138,7 @@ class Numbers:
         return self.tex
 
 
-# Floor at 0.001: smaller p-values are printed as <0.001, never as 0.000.
+# Floor at 0.001, smaller p-values are printed as <0.001 (never as 0.000).
 def p_value(p):
     """A p-value as the manuscript prints it: three decimals, or "<0.001"
     (wrapped in ensuremath, so the sign is right in text and in math mode)."""

@@ -36,7 +36,7 @@ from src.data_io import load_prices
 from src.reporting import Numbers, p_value
 
 
-# Import a sibling experiment script by its path (experiments/ is not a package)
+# import exp
 def _load(name):
     """The module experiments/<name>.py, executed and returned."""
     path = pathlib.Path(__file__).with_name(f"{name}.py")
@@ -46,12 +46,12 @@ def _load(name):
     return mod
 
 
-EXP32 = _load("exp32_residual_ltr")          # trading_panel, lw_sharpe_test
-# The three models of the paper (OU+Threshold, Fourier+FFN, CNN+Transformer); NETS are the two that are trained
+EXP32 = _load("exp32_residual_ltr")  # trading_panel, lw_sharpe_test
+# The three models of the paper (OU+Threshold, Fourier+FFN, CNN+Transformer). NETS are the two that are trained
 MODELS = ("ou", "fourier", "cnn")
 NETS = ("fourier", "cnn")
-TIMINGS = ("paper", "delay")                 # (a) weights of t-1 on R_t; (b) the same weights on R_{t+1}
-# Seed numbers spelt in letters for the LaTeX macro names (letters only)
+TIMINGS = ("paper", "delay") # (a) weights of t-1 on R_t; (b) the same weights on R_{t+1}
+
 SEED_TAGS = ("one", "two", "three")
 # Trading days a year: annualisation of mu, sigma and the Sharpe ratio
 YEAR = 252
@@ -70,18 +70,18 @@ class Spec:
     epochs: int = cfg.REPL_EPOCHS
 
     @property
-    def first_residual(self):          # day index of the first residual: corr_days returns before it
+    def first_residual(self):  # day index of the first residual: corr_days returns before it
         """Day index of the first residual (day 0 has no return)."""
         return self.corr_days + 1
 
     @property
-    def first_test(self):              # first day traded out of sample (timing a)
+    def first_test(self): # first day traded out of sample (timing a)
         """Day index of the first out-of-sample day: lookback days of residuals for the first input, then
         train_days days for the first training window."""
         return self.first_residual + self.lookback + self.train_days
 
 
-# ---------------------------------------------------------------- data
+#  data
 def risk_free(dates):
     """Daily risk-free return of each trading day: DGS1MO (percent, annual) of
     the previous trading day / 100 / 252, carried forward over missing days."""
@@ -108,7 +108,7 @@ def stage1_data():
     return dates, R - risk_free(dates)[:, None], names, holidays
 
 
-# ---------------------------------------------------------------- residuals
+#  residuals
 def factor_day(Wc, Wb, k):
     """PCA factors as in Avellaneda-Lee on the window Wc (correlation of the
     standardised returns, k leading eigenvectors, eigenportfolios w^F = v / sd)
@@ -150,7 +150,7 @@ def signal_inputs(eps, spec):
     D, N = eps.shape
     L = spec.lookback
     x = np.full((D, N, L), np.nan)
-    # x[t, n, l] = sum of the residuals of stock n on days t-L .. t-L+l: the path of the cumulated residual
+    # x[t, n, l] = sum of the residuals of stock n on days t-L ... t-L+l: the path of the cumulated residual
     for t in range(spec.first_residual + L, D):
         x[t] = np.cumsum(eps[t - L:t], axis=0).T
     return x
@@ -169,7 +169,7 @@ def fourier_inputs(x, chunk=500):
     return out
 
 
-# ---------------------------------------------------------------- OU + threshold
+# OU + threshold
 def ou_weights(x, thresh=None, crit=None):
     """Residual weights of the OU+Threshold model on windows x (..., L): AR(1)
     by OLS on the L-1 pairs, s = (X_L - mu) / sqrt(sigma_e^2 / (1 - b^2)),
@@ -182,7 +182,7 @@ def ou_weights(x, thresh=None, crit=None):
     x0, x1 = x[..., :-1], x[..., 1:]
     n = x0.shape[-1]
     d0, d1 = x0 - x0.mean(-1, keepdims=True), x1 - x1.mean(-1, keepdims=True)
-    with np.errstate(divide="ignore", invalid="ignore"):     # flat windows: b undefined, no position
+    with np.errstate(divide="ignore", invalid="ignore"): # flat windows: b undefined, no position
         b = (d0 * d1).sum(-1) / (d0 * d0).sum(-1)
         a = x1.mean(-1) - b * x0.mean(-1)
         ssr = ((x1 - a[..., None] - b[..., None] * x0) ** 2).sum(-1)
@@ -200,7 +200,7 @@ def ou_weights(x, thresh=None, crit=None):
     return w
 
 
-# ---------------------------------------------------------------- stock weights and returns
+# stock weights and returns
 def stock_weights(w_eps, Q, B):
     """w^R = Phi' w^eps / ||Phi' w^eps||_1 with Phi = I - beta w^F' (rows = days);
     an all-zero allocation gives an empty portfolio."""
@@ -225,7 +225,7 @@ def evaluate(w_eps, Q, B, X, eps, first, last):
                                           np.einsum("dnk,dn->dk", B[days], w_eps[days]))).sum(1)
     by_eps = np.divide((w_eps[days] * eps[days]).sum(1), norm, out=np.zeros(len(days)), where=norm > 0)
     gap = float(np.max(np.abs(by_eps - ret_a)))
-    # Both timings on days first+1..last: (a) without its first day, (b) the weights of d-1 on the return of d;
+    # Both timings on days first+1...last: (a) without its first day, (b) the weights of d-1 on the return of d, adn
     # turnover ||w^R_d - w^R_{d-1}||_1 in the stock space
     return dict(WR=WR, ret_paper=ret_a[1:], ret_delay=(WR[:-1] * X[days[1:]]).sum(1),
                 turnover=np.abs(np.diff(WR, axis=0)).sum(1), pnl_gap=gap, days=days[1:])
@@ -239,7 +239,7 @@ def perf(r):
     return dict(sharpe=mu / sd if sd > 0 else np.nan, mu=mu, sigma=sd, days=len(r))
 
 
-# ---------------------------------------------------------------- networks
+#  networks
 class FourierFFN(nn.Module):
     """Allocation FFN on the L Fourier coefficients: hidden 16-8-4, ReLU, dropout."""
     def __init__(self, n_in=None):
@@ -331,7 +331,7 @@ def torch_returns(model, inp, Q, B, R):
     n, N = R.shape
     # Every (day, stock) is one sample of the network: residual weights w (n, N)
     w = model(inp.reshape(n * N, -1)).view(n, N)
-    # Stock weights Phi' w / ||Phi' w||_1 as in stock_weights; the clamp keeps an empty day finite
+    # Stock weights Phi' w / ||Phi' w||_1 as in stock_weights
     wr = w - torch.einsum("dnk,dk->dn", Q, torch.einsum("dnk,dn->dk", B, w))
     wr = wr / wr.abs().sum(1, keepdim=True).clamp_min(1e-12)
     return (wr * R).sum(1)
@@ -339,7 +339,7 @@ def torch_returns(model, inp, Q, B, R):
 
 def _block(arrs, a, b):
     """Tensors (float32) of the days a..b-1 of the arrays inp, Q, B, R."""
-    return [torch.from_numpy(np.array(z[a:b], dtype=np.float32, copy=True)) for z in arrs]   # copy: memmaps are read only
+    return [torch.from_numpy(np.array(z[a:b], dtype=np.float32, copy=True)) for z in arrs]   
 
 
 def train(kind, seed, arrs, first_day, spec):
@@ -351,7 +351,7 @@ def train(kind, seed, arrs, first_day, spec):
     torch.manual_seed(seed)
     model = make_model(kind)
     opt = torch.optim.Adam(model.parameters(), lr=cfg.REPL_LR)
-    # Batches of spec.batch consecutive days (all stocks), built once; the last one is shorter if needed
+    # Batches of spec.batch consecutive days (all stocks), built once: the last one is shorter if needed
     blocks = [_block(arrs, a, min(a + spec.batch, first_day + spec.train_days))
               for a in range(first_day, first_day + spec.train_days, spec.batch)]
 
@@ -384,7 +384,7 @@ def run_network(kind, s, arrs, spec, D, log=None):
     N = arrs[3].shape[1]
     w = np.full((D, N), np.nan)
     fits = []
-    # Refit i at day T = first_test + i refit: trained on days T - train_days .. T - 1 (returns known at the close
+    # Refit i at day T = first_test + i refit: trained on days T - train_days ... T - 1 (returns known at the close
     # of T - 1), then frozen for the weights of days T .. T + refit - 1
     for i, T in enumerate(range(spec.first_test, D, spec.refit)):
         t = time.perf_counter()
@@ -401,10 +401,10 @@ def run_network(kind, s, arrs, spec, D, log=None):
     return w, fits
 
 
-# ---------------------------------------------------------------- worker processes
+# worker processes
 # The arrays of a worker process, memory-mapped by _init_worker
 _ARRS = {}
-# Temporary file names: distinct even on a case-insensitive file system (x.npy and X.npy would be one file)
+# Temporary file names
 FILES = ("cnn_in", "fourier_in", "phi_q", "phi_b", "excess")
 
 
@@ -456,7 +456,7 @@ def run_all_networks(x32, f32, Q32, B32, X32, D, log=print):
         shutil.rmtree(tmp, ignore_errors=True)
 
 
-# ---------------------------------------------------------------- checks
+#  checks and cntrols
 def simulated(rng, n=40, days=900, half_life=None, noise_only=False, n_fact=3):
     """Excess returns: a factor structure plus idiosyncratic increments of an OU
     process (half-life in days), or pure i.i.d. noise. Row 0 NaN."""
@@ -467,7 +467,7 @@ def simulated(rng, n=40, days=900, half_life=None, noise_only=False, n_fact=3):
         b = 0.5 ** (1 / half_life)
         f = rng.normal(0, 0.01, (days, n_fact))
         L = np.column_stack([rng.normal(1, 0.3, n), rng.normal(0, 0.5, (n, n_fact - 1))])
-        # Idiosyncratic OU levels Z with stationary sd 0.03; the returns carry their daily increments
+        # Idiosyncratic OU levels Z with stationary sd 0.03: the returns carry their daily increments
         Z = np.zeros((days, n))
         for d in range(1, days):
             Z[d] = b * Z[d - 1] + rng.normal(0, 0.03 * np.sqrt(1 - b * b), n)
@@ -524,7 +524,7 @@ def self_test(seed=0):
         out["last_position_gap"] = float((ref(y)[:, -1] - mine(y)).abs().max())
     out["last_position_ok"] = out["last_position_gap"] < 1e-12
 
-    # (2) and (4): planted mean reversion (half-life 2 days); (5) on the same run
+    # 2) and 4): planted mean reversion (half-life 2 days), and 5) on the same run
     sh, first_fit, res = pipeline_small(simulated(rng, half_life=2.0), small)
     out["planted_sharpe"] = {str(k): round(v, 2) for k, v in sh.items()}
     out["planted_ok"] = all(v > 1.0 for v in sh.values())
@@ -533,7 +533,7 @@ def self_test(seed=0):
     out["pnl_gap"] = max(r["pnl_gap"] for r in res.values())
     out["pnl_ok"] = out["pnl_gap"] < 1e-12
 
-    # (3) pure noise
+    # 3) pure noise
     sh, _, res = pipeline_small(simulated(rng, noise_only=True), small)
     T = len(res["ou"]["ret_paper"])
     se = math.sqrt(YEAR / T)
@@ -542,7 +542,7 @@ def self_test(seed=0):
     # Two i.i.d. standard errors, sqrt(252 / T) sqrt(1 + SR^2 / 2) with SR annualised (wider than with the daily SR)
     out["noise_ok"] = all(abs(v) <= 2 * se * math.sqrt(1 + v * v / 2) for k, v in sh.items() if k != "ou")
 
-    # (1) no look-ahead on 40 real stocks: weights decided at the close of t (for day t + 1)
+    # 1) no look-ahead on 40 real stocks: weights decided at the close of t (for day t + 1)
     dates, X, _, _ = stage1_data()
     cols = np.sort(rng.choice(X.shape[1], 40, replace=False))
     X = X[:, cols]
@@ -555,7 +555,7 @@ def self_test(seed=0):
         for Xv in (X[:t + 1 + 30].copy(), np.concatenate([X[:t + 1], rng.normal(0, 0.02, (30, 40))])):
             Q, B, eps = residual_pass(Xv, one)
             x = signal_inputs(eps, one)
-            day = t + 1 + leak                             # leak = 1: the input of day t + 2 (sees day t + 1)
+            day = t + 1 + leak  # leak = 1: the input of day t + 2 (sees day t + 1)
             arrs = [x, Q, B, Xv]
             model, _, _ = train("cnn", 7, arrs, t + 1 - one.train_days, one)
             with torch.no_grad():
@@ -576,7 +576,7 @@ def self_test(seed=0):
     return out
 
 
-# ---------------------------------------------------------------- trial
+#  trial
 def _trial_job(args):
     """Worker job of the trial (kind, steps): `steps` Adam steps of a new network on the first batch of the first
     training window. Returns kind and the seconds per step."""
@@ -636,7 +636,7 @@ def trial():
           f"{n_refit} x {steps} steps)")
 
 
-# ---------------------------------------------------------------- the whole experiment
+# whole experiment all together
 def main():
     """The whole stage 1: residuals and inputs, OU and the 6 network jobs, both timings on the common test days,
     rules R1-R2, Ledoit-Wolf tests, predictions; writes results/exp33_* and the Repl macros."""
@@ -659,7 +659,7 @@ def main():
     log(f"residuals and inputs: {t_res / 60:.1f} min", flush=True)
 
     t = time.perf_counter()
-    # OU needs no training: its weights from the input of each test day; the networks run in float32
+    # OU needs no training: its weights from the input of each test day 
     w_ou = np.full((D, N), np.nan)
     w_ou[T0:] = ou_weights(x[T0:])
     W = {("ou", 0): w_ou}
@@ -668,13 +668,13 @@ def main():
     W.update(nets)
     t_net = time.perf_counter() - t
 
-    # ---- evaluation: both timings on the common days T0 + 1 .. D - 1
+    # evaluation: both timings on the common days T0 + 1 .. D - 1
     ev = {k: evaluate(w, Q, B, X, eps, T0, D - 1) for k, w in W.items()}
     days = ev[("ou", 0)]["days"]
     years = dates[days].year
     rows, yrows, daily = [], [], []
-    # One row per model, timing and seed (OU: seed "-"); the turnover is that of the weights, the same in both
-    # timings; break-even in bp per side = mean daily return / mean daily turnover * 1e4
+    # One row per model, timing and seed (OU: seed "-"). The turnover is that of the weights, the same in both
+    # timings, break-even in bp per side = mean daily return / mean daily turnover * 1e4
     for (kind, s), e in sorted(ev.items()):
         turn = float(e["turnover"].mean())
         for tm in TIMINGS:
@@ -704,7 +704,7 @@ def main():
         r = S[(S.model == kind) & (S.timing == tm) & (S.seed == ("mean" if kind in NETS else "-"))]
         return float(r[col].iloc[0])
 
-    # ---- rules, Ledoit-Wolf, predictions
+    #  rules, Ledoit-Wolf, predictions
     r1_diff = stat("cnn", "paper") - stat("ou", "paper")
     r1 = r1_diff >= cfg.REPL_R1_MARGIN
     r2 = r1 and stat("cnn", "delay") >= cfg.REPL_R2_MIN
@@ -715,7 +715,7 @@ def main():
     for r in lw:
         r["diff"] *= math.sqrt(YEAR)
         r["se"] *= math.sqrt(YEAR)
-    # Share of the gross mean return lost with one more day of delay; our Sharpe over the paper's
+    # Share of the gross mean return lost with one more day of delay, our Sharpe over the paper's
     cut = {k: 1 - stat(k, "delay", "mu") / stat(k, "paper", "mu") for k in MODELS}
     ratio = {k: stat(k, "paper") / cfg.REPL_PAPER[k][0] for k in MODELS}
     preds = [
@@ -743,7 +743,7 @@ def main():
     pd.DataFrame(fits).drop(columns="seconds").to_csv(cfg.RESULTS / "exp33_fits.csv", index=False)
     pd.concat(daily, ignore_index=True).to_parquet(cfg.RESULTS / "exp33_daily.parquet", index=False)
 
-    # ---- printout
+    # summary
     log("\nout of sample, gross (no costs), timing (a) the paper's / (b) one more day; networks: mean of 3 seeds")
     for k in MODELS:
         pr = cfg.REPL_PAPER[k]
@@ -762,7 +762,7 @@ def main():
         log(f"  prediction {p['item']}: {p['value']:+.3f} -> {p['holds']}")
     log(f"checks: P&L residual vs stocks {checks[0]['value']:.1e}")
 
-    # ---- macros
+    # values
     numbers.set("repl_stocks", N, 0).set("repl_holidays", holidays, 0).set("repl_days", len(days), 0)
     numbers.set("repl_start", str(dates[days[0]].date())).set("repl_end", str(dates[days[-1]].date()))
     numbers.set("repl_refits", len(range(T0, D, spec.refit)), 0).set("repl_seeds", cfg.REPL_SEEDS, 0)
@@ -787,7 +787,7 @@ def main():
     numbers.set("repl_r_one_diff", r1_diff, 2).set("repl_r_one", "holds" if r1 else "fails")
     numbers.set("repl_r_two", "holds" if r2 else "fails")
     numbers.write()
-    # md5 of the CSVs: two full runs must print the same
+
     md5 = hashlib.md5(b"".join((cfg.RESULTS / f).read_bytes() for f in
                                ("exp33_summary.csv", "exp33_years.csv", "exp33_rules.csv", "exp33_fits.csv"))).hexdigest()
     log(f"\nCSV md5 {md5}")

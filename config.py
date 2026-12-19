@@ -1,4 +1,3 @@
-"""Single source of truth for every parameter. Import from here, never hardcode."""
 from pathlib import Path
 
 # ---------------------------------------------------------------- paths
@@ -16,12 +15,12 @@ FUT_PET_XLS = DATA / "PET_PRI_FUT_S1_D.xls"   # EIA, NYMEX petroleum futures, co
 FUT_NG_XLS  = DATA / "NG_PRI_FUT_S1_D.xls"    # EIA, NYMEX natural gas futures, contracts 1-4
 FX_ZIP      = DATA / "eurofxref-hist.zip"     # ECB euro reference rates, all fixed at the same time each day
 
-# ---------------------------------------------------------------- reproducibility
+# reproducibility
 # The master seed. Every experiment with random draws takes its own stream SEED + k (the *_SEED names below), so
 # adding an experiment never changes the draws of an earlier one.
 SEED = 73
 
-# ---------------------------------------------------------------- universe & windows
+# universe & windows
 # A window is T_IN trading days in sample followed by T_OUT out of sample. exp01 draws N_WINDOWS of them at random
 # (data_io.draw_window). The walk-forward (exp04 onwards) puts step s at the decision day t_s = T_IN + (s - 1) T_OUT:
 # estimation on the T_IN days before t_s, evaluation on the T_OUT days from t_s; no day from t_s on enters a decision.
@@ -37,16 +36,16 @@ STALE_RUN  = 10           # consecutive zero returns that mark a stretch of stal
 USE_LOG_PRICES = True     # see exp01: raw prices distort Gamma_0 badly
 INCLUDE_CONSTANT = True   # VAR(1) intercept
 
-# ---------------------------------------------------------------- numerator of nu
+# numerator of nu
 NU_NUMERATOR = "full"   # "full" = (A G A')[S,S] as in the literature; "block" = A_SS G_SS A_SS' (old behaviour)
 
-# ---------------------------------------------------------------- variance floor (Cuturi & d'Aspremont)
+# variance floor (Cuturi & d'Aspremont)
 # Floor is NU_FLOOR * median(diag(Gamma_0)) on the subset. 0.0 disables it.
 NU_FLOOR = 0.0
 
-# ---------------------------------------------------------------- trading layer (M1: z-score rule)
+#  trading layer (M1: z-score rule)
 # The frozen rule of src/backtest.py: z on the Z_LOOKBACK days before t (day t left out), signal at the close of t,
-# execution at the close EXEC_DELAY days later; each execution pays COST_BPS on the notional of every leg plus
+# execution at the close EXEC_DELAY days later: each execution pays COST_BPS on the notional of every leg plus
 # COST_FIXED_LEG per leg.
 Z_LOOKBACK     = 20        # days in the rolling mean and std of the basket value (Bollinger)
 Z_ENTRY        = 2.0       # open a position when Z_ENTRY < |z| <= Z_STOP
@@ -57,16 +56,16 @@ CAPITAL        = 10_000.0  # gross notional per trade, dollars (as in Racz & Fog
 COST_BPS       = 5.0       # proportional cost, one-way, bps of the notional traded on each leg
 COST_FIXED_LEG = 1.0       # fixed cost per leg per execution, dollars
 
-# Racz & Fogarasi (2025) band rule: kept only for the M4 comparison
+# Racz & Fogarasi (2025) band rule: kept for the comparison
 ALPHA_BAND     = 0.05
 BAND_REFRESH   = 5
 
-# ---------------------------------------------------------------- walk-forward (exp04)
+# walk-forward (exp04)
 WF_UNIVERSES = 5          # random universes of N_ASSETS series, complete over the whole sample
 WF_RANDOM    = 100        # random supports per step, traded alongside the best
 WF_SEED      = SEED + 4   # own stream, so the sequences of exp01-exp03 do not change
 
-# ---------------------------------------------------------------- simulated panels (exp02, exp05)
+# simulated panels (exp02, exp05)
 SIM_VOL    = 0.015        # daily std of the log-price increments
 SIM_DRIFT  = 0.0          # daily mean of the log-price increments
 SIM_PRICE0 = 100.0        # every series starts from log(SIM_PRICE0)
@@ -75,10 +74,10 @@ PLANTED_HALF_LIVES = [0.5, 1, 1.5, 2, 3, 5, 10, 20]   # days, half-life of the p
 PLANTED_REPS       = 20
 PLANTED_SEED       = SEED + 5   # own stream
 
-# ---------------------------------------------------------------- graph stability (exp06)
+# graph stability (exp06)
 GRAPH_SEED = SEED + 6     # own stream for the random-walk reference
 
-# ---------------------------------------------------------------- sector universes (exp07)
+# sector universes (exp07)
 SECTOR_SHEETS = {          # sheet -> short name (letters only: it goes into macro names)
     "SX6E_last": "utilities", "SX7E_last": "banks", "SX8E_last": "technology",
     "SXEE_last": "energy", "SXNE_last": "industrials", "SX5E_last": "eurostoxx",
@@ -86,20 +85,20 @@ SECTOR_SHEETS = {          # sheet -> short name (letters only: it goes into mac
 SECTOR_NOISE_PANELS = 5   # random-walk panels per sheet, same size as the data
 SECTOR_SEED = SEED + 7    # own stream
 
-# ---------------------------------------------------------------- surrogate dataset (exp08)
+# surrogate dataset (exp08)
 DATASET_MAX_ALL = 6000    # take every support when a universe has at most this many
 DATASET_RANDOM  = 5000    # otherwise: this many random supports ...
 DATASET_TOP     = 500     # ... plus the best by in-sample nu, without duplicates
 DATASET_SEED    = SEED + 8   # own stream
 
-# ---------------------------------------------------------------- dataset diagnostics, baselines (exp09, exp10)
+# dataset diagnostics, baselines (exp09, exp10)
 DIAG_SEED            = SEED + 9   # own stream: null draws, reliability sample, noise family, exp10 models
 DIAG_NULL_REPS       = 200        # asset-level noise draws for the univariate null
 DIAG_RELIABILITY_N   = 300        # random candidates per step for the split-half reliability
 DIAG_NOISE_UNIVERSES = 2          # universes of independent random walks in the noise family
 
 BASE_FIRST_TEST_STEP = 11         # first test step; training on every step before it
-BASE_TOP_K           = 100        # precision@K
+BASE_TOP_K           = 100        # precision @ K
 LGBM_PARAMS = dict(               # fixed in advance, no tuning
     objective="lambdarank", num_leaves=31, learning_rate=0.05, min_child_samples=500,
     feature_fraction=0.8, bagging_fraction=0.8, bagging_freq=1, seed=DIAG_SEED,
@@ -107,13 +106,13 @@ LGBM_PARAMS = dict(               # fixed in advance, no tuning
 )
 LGBM_ROUNDS = 300
 
-# ---------------------------------------------------------------- target reliability (exp11)
+# target reliability (exp11)
 REL_SEED     = SEED + 10          # own stream
 REL_N        = 300                # random candidates per step
 REL_HORIZONS = (125, 250, 500)    # days after t; split in two halves
 REL_VR_LAG   = 10                 # variance ratio lag
 
-# ---------------------------------------------------------------- robustness checks (exp13)
+# robustness checks (exp13)
 ROBUST_SEED   = SEED + 11         # own stream; each part takes its own child
 ROBUST_REPS   = 200               # E: repetitions of the AR(1) calibration
 ROBUST_SERIES = 300               # E: AR(1) series per repetition
@@ -124,7 +123,7 @@ ROBUST_GRID_T_IN = (250, 500, 1000)          # A: estimation windows
 ROBUST_GRID_HALF_LIVES = (1, 2, 3, 5, 10, 20)
 ROBUST_GRID_REPS = 20
 
-# ---------------------------------------------------------------- Treasury positive control (exp14)
+# Treasury positive control (exp14)
 TSY_START = "2005-01-03"           # same period as the equity panel
 TSY_END   = "2025-11-20"
 TSY_SEED  = SEED + 12              # own stream for the random-walk reference
@@ -132,19 +131,19 @@ TSY_NOISE_PANELS = 5
 TSY_SMALL_K = 3                    # second cardinality, stability only
 TSY_SMALL_K_HORIZONS = (125, 250)
 
-# ---------------------------------------------------------------- long estimation windows (exp15)
+# long estimation windows (exp15)
 LONG_SEED      = SEED + 13        # own stream: the 10-asset universes and the random candidates
 LONG_T_INS     = (250, 500, 1000) # estimation windows; shared steps are those with t >= max
 LONG_N_SMALL   = 10               # assets in the small S&P 500 universes
 LONG_UNIVERSES = 5
 
-# ---------------------------------------------------------------- Treasury, deeper (exp16)
+# Treasury, deeper (exp16)
 TSY2_SEED  = SEED + 14             # own stream: univariate null, random model
 TSY_SHORT  = ("DGS1MO", "DGS3MO", "DGS6MO")                         # dropped in variants a and c
 TSY_ZLB    = (("2009-01-01", "2015-12-31"), ("2020-01-01", "2021-12-31"))  # zero-rate years
 TSY2_HORIZONS = (125, 250)
 
-# ---------------------------------------------------------------- surrogate on the simulator (exp17)
+# surrogate on the simulator (exp17)
 SIMSUR_SEED      = SEED + 15       # own stream; train, test and candidates take their own children
 SIMSUR_LEVELS    = (250, 1000, None)   # regime length: how long the planted structure lasts
 SIMSUR_STEPS     = 24              # steps per universe: T_IN + T_OUT * SIMSUR_STEPS days
@@ -155,7 +154,7 @@ SIMSUR_RANDOM    = 1000            # random candidates per step
 SIMSUR_TOP       = 300             # plus the best by nu, plus the planted support
 SIMSUR_LONG_HORIZONS = (250, 500)  # longer label horizons, evaluation only
 
-# ---------------------------------------------------------------- GNNs on the simulator (exp18)
+# GNNs on the simulator (exp18)
 GNN_SEED = SEED + 16               # own stream: training seeds, permutation test
 GNN_PARAMS = dict(                 # fixed before looking at the test set
     lr=1e-3, weight_decay=1e-4, dropout=0.1, batch=8, max_epochs=100, patience=10,
@@ -163,32 +162,32 @@ GNN_PARAMS = dict(                 # fixed before looking at the test set
 )
 GNN_COINT_SCALE = 1.0              # coint edge weight: logistic((-t - |EG 5% critical|) / scale), in [0, 1]
 
-# ---------------------------------------------------------------- transfer from the simulator to real data (exp19)
+# transfer from the simulator to real data (exp19)
 TRANSFER_SEED   = SEED + 17        # own stream: the random reference scores
 TRANSFER_LEVELS = (1000, None)     # simulator levels of the transfer model (every universe, both splits)
 TRANSFER_WORSE  = 1.5              # rank features "much worse" if the planted median rank > this x exp17's lgbm_truth
 
-# ---------------------------------------------------------------- robustness to K and to the universe (exp20)
+# robustness to K and to the universe (exp20)
 CARD_SEED          = SEED + 18     # own stream: random supports, noise panels, seed assets
 CARD_KS            = (3, 4, 5, 6)  # basket cardinalities, on exp01's windows
 CARD_BLOCK         = 50_000        # supports per block when enumerating (K = 6: 593,775)
 CARD_TRIAL_WINDOWS = 2             # --trial: windows timed
 CARD_K6_WINDOWS    = 20            # --short-k6: windows for K = 6 if the full run is too long
 
-# ---------------------------------------------------------------- selection by half-life band (exp21)
+# selection by half-life band (exp21)
 BAND_SEED   = SEED + 19            # own stream: the random candidates only
 BAND_EDGES  = (0, 1, 2, 5, 10, 20, 50)          # days of in-sample half-life: bands [a, b), the last open
 BAND_RULES  = ((5, 20), (2, 10), (10, 30))      # bands of the selection rule, [a, b)
 BAND_FACTOR = 2.0                  # out-of-sample half-life "kept" if within this factor of the in-sample one
 
-# ---------------------------------------------------------------- trading on the Treasury curve (exp22, src/rates.py)
+# trading on the Treasury curve (exp22, src/rates.py)
 RATES_DV01      = 100.0            # dollars per basis point of basket value, one unit of position
 RATES_COST_BP   = 0.5              # basis points of yield per leg per execution
 RATES_COST_GRID = (0.25, 1.0)      # robustness of the cost
 TSYTRADE_SEED   = SEED + 20        # own stream: the random supports only
 TSYTRADE_FLY    = (("DGS2", -0.5), ("DGS5", 1.0), ("DGS10", -0.5))   # textbook 2-5-10 butterfly, then unit norm
 
-# ---------------------------------------------------------------- energy futures curve (exp23, data_io.load_futures)
+# energy futures curve (exp23, data_io.load_futures)
 FUT_SERIES = {                     # short name -> (file, sheet, EIA source keys of contracts 1-4)
     "wti":  ("pet", "Data 1", ("RCLC1", "RCLC2", "RCLC3", "RCLC4")),
     "rbob": ("pet", "Data 3", tuple(f"EER_EPMRR_PE{k}_Y35NY_DPG" for k in range(1, 5))),
@@ -205,7 +204,7 @@ ENERGY_TRIAL_STEPS  = 3            # --trial: steps timed
 ENERGY_KS           = (5, 3)       # cardinalities of part A (trading: K)
 ENERGY_HORIZONS     = (125, 250)   # split-half horizons of part A
 
-# ---------------------------------------------------------------- final comparison, same out-of-sample layer (exp24)
+# final comparison, same out-of-sample layer (exp24)
 FINAL_SEED        = SEED + 22      # own stream: random series, SA moves, ELM hidden layer, GNN seeds, checks
 FINAL_ELM_HIDDEN  = 20             # ELM: sigmoid hidden units with fixed random weights
 FINAL_ELM_RIDGE   = 1e-3           # ELM: ridge on the output weights
@@ -218,14 +217,14 @@ FINAL_GNN_EVERY   = 5              # retrain the GNNs every this many test steps
 FINAL_GNN_VAL     = 2              # the last steps of the training window used for early stopping
 FINAL_CHECK_N     = 20             # exp08 candidates recomputed from scratch as a check
 
-# ---------------------------------------------------------------- denoising, variance floor, overfitting (exp25)
+# denoising, variance floor and overfitting (exp25)
 DENOISE_SEED      = SEED + 23      # own stream: the supports drawn for the check of the cleaned nu
 DENOISE_FLOOR_QS  = (0.25, 0.50, 0.75)   # variance floor: quantile of the in-sample variance of all supports
 DENOISE_PLANTED_HALF_LIVES = (1, 1.5, 2, 3, 5)   # part B, a subset of PLANTED_HALF_LIVES (exp05's draws)
 DENOISE_PLANTED_FLOOR_Q    = 0.50  # the floor of part B
 DENOISE_CHECK_N   = 20             # supports whose cleaned nu is recomputed with scipy as a check
 
-# ---------------------------------------------------------------- natural experiment on exchange rates (exp26, data_io.load_ecb_fx)
+# natural experiment on exchange rates (exp26, data_io.load_ecb_fx)
 FX_START        = "1999-01-04"     # first ECB reference rate
 FX_MIN_COVERAGE = 0.99             # a currency is kept if it has a rate on this share of the days
 FX_EXCLUDE      = {"HKD": "pegged to the US dollar, the numeraire: almost constant"}
@@ -240,16 +239,16 @@ FX_UNIVERSES = {"U1": (), "U2": ("DKK",), "U3": ("DKK", "CHF", "CZK")}   # curre
 FX_SEED         = SEED + 24        # own stream: random supports, noise panels
 FX_NOISE_PANELS = 5                # random-walk panels per universe, same size
 
-# ---------------------------------------------------------------- deflated nu: White's reality check on the minimum (exp27)
+# deflated nu: White's reality check on the minimum (exp27)
 DEFL_SEED          = SEED + 25     # own stream: noise universes of the simulator, the resamplings
 DEFL_B_LARGE       = 19            # replicas where the supports are more than DEFL_B_CUTOFF ...
-DEFL_B_SMALL       = 99            # ... and elsewhere
+DEFL_B_SMALL       = 99            
 DEFL_B_CUTOFF      = 25_000
 DEFL_ALPHA         = 0.05          # the basket beats chance if p <= this
 DEFL_HALF_LIVES    = (1, 2, 3, 5)  # planted universes of exp05 (its draws)
 DEFL_NOISE_UNIVERSES = 20          # pure random-walk universes, the level of the test
 
-# ---------------------------------------------------------------- dual-class pairs as planted baskets (exp28, data_io.load_dual_class)
+# dual-class pairs as planted baskets (exp28, data_io.load_dual_class)
 DUAL_DIR   = DATA / "dual_class"   # Yahoo Finance daily prices (yfinance), one CSV per ticker
 DUAL_PAIRS = {                     # pair -> (class A, class B, first day used: None = whole panel)
     "BRK": ("BRK-A", "BRK-B", None), "LEN": ("LEN", "LEN-B", None), "HEI": ("HEI", "HEI-A", None),
@@ -257,26 +256,28 @@ DUAL_PAIRS = {                     # pair -> (class A, class B, first day used: 
     "GOOG": ("GOOGL", "GOOG", "2014-04-03"),   # before it Yahoo back-fills GOOG with the same pre-split shares
     "NWS": ("NWSA", "NWS", "2013-06-19"), "FOX": ("FOXA", "FOX", "2019-03-13"),
 }
-DUAL_IN_PANEL = {                  # the names of the panel that are classes of a pair
+# the names of the panel that are classes of a pair
+DUAL_IN_PANEL = {                  
     "BRK": ("BERKSHIRE HATH-B",), "LEN": ("LENNAR CORP-A",), "BF": ("BROWN-FORMAN -B",),
     "GOOG": ("ALPHABET INC-A", "ALPHABET INC-C"), "NWS": ("NEWS CORP-CL A", "NEWS CORP-CL B"),
     "FOX": ("FOX CORP - A", "FOX CORP - B"), "HEI": (), "MOG": (), "GEF": (),
 }
 DUAL_FIXES = {                     # Yahoo errors fixed (the preregistered rule: fixed when unambiguous)
     "BF-A": (("2018-02-07", 1.339),),   # a spurious 1.339 "split" on class A only (the real one, 5:4 on both
-}                                       # classes, is on 2018-03-01): prices before the date times 1.339
+}
+  # classes, is on 2018-03-01): prices before the date times 1.339
 DUAL_TRAIN_PAIRS = ("BRK", "LEN", "HEI", "MOG")       # preregistered (results/exp28_preregistration.md)
 DUAL_TEST_PAIRS  = ("BF", "GEF", "GOOG", "NWS", "FOX")
 DUAL_SEED        = SEED + 26       # own stream: assignment, replaced titles, candidates, GNN seeds
 DUAL_CANDIDATES  = 10_000          # random supports per window for the surrogate
 DUAL_VAL_WINDOWS = 4               # the last training windows, for the GNNs' early stopping
 
-# ---------------------------------------------------------------- the dual-class pair traded on its own (exp29)
+# the dual-class pair traded on its own (exp29)
 PAIR_SEED     = SEED + 27          # own stream: the random pairs of the reference
 PAIR_RANDOM   = 100                # random pairs per window (never the dual-class one)
 PAIR_BEST_GNN = "gat"              # preregistered: ties GCN on the first candidate (90%), higher precision in the first 10
 
-# ---------------------------------------------------------------- learned pre-selection, pilot (exp30)
+# learned pre-selection, pilot (exp30)
 AMORT_SEED          = SEED + 28    # own stream: new universes, test A draws, random pre-selections, SA, random supports
 AMORT_TRAIN_STEPS   = (1, 20)      # exp04's steps for the training labels (first and last)
 AMORT_TEST_STEPS    = (22, 41)     # step 21 left out as a buffer: the windows overlap
@@ -287,8 +288,10 @@ AMORT_A_N           = 60           # test A: assets per universe (every support 
 AMORT_A_WINDOWS     = 10           # test A: windows drawn among the test steps
 AMORT_RANDOM_SEEDS  = 10           # random pre-selections per window
 AMORT_OOS_RANDOM    = 100          # random supports of the out-of-sample reference
+
 # Test B's normalised regret (f - f*) / (f_med - f*): f* the best known (every method and the long SA), f_med the
 # median of AMORT_B_RANDOM random supports (results/exp30_preregistration.md)
+
 AMORT_B_RANDOM      = 10_000       # test B: random supports for the median of the regret
 AMORT_SA_SECONDS    = (9, 60)      # SA budgets, turned into moves by --trial (AMORT_SA_MOVES)
 AMORT_SA_LONG_RESTARTS = 3         # test B's best known: restarts with the moves of 60 s each
@@ -299,7 +302,7 @@ AMORT_SA_MOVES      = {            # (objective, N) -> (moves in 9 s, moves in 6
 AMORT_TIE           = 1e-12        # same objective value within this: a tie, half a win
 AMORT_CHECK_N       = 200          # random supports for the direct-computation check
 
-# ---------------------------------------------------------------- residual statistical arbitrage, pilot (exp32)
+# residual statistical arbitrage, pilot (exp32)
 # The US holidays of the file (every price unchanged) are dropped, so t + 1 is the next trading day. Weights decided
 # with the information at the close of t are traded at the close of t + 1 and earn the returns of t + 2.
 RESID_SEED          = SEED + 29    # own stream: LightGBM, the random walks and simulated panels of the checks
@@ -325,7 +328,7 @@ RESID_STOP_MARGIN   = 0.3          # stopping rule: Sharpe(model) > max(OU, reve
 RESID_STOP_MIN      = 0.5          # ... and > 0.5 (net at 5 bp, annualised)
 RESID_YEAR          = 252          # trading days per year once the holidays are dropped
 
-# ---------------------------------------------------------------- replication of Guijarro-Ordonez, Pelger, Zanotti, stage 1 (exp33)
+# replication of Guijarro-Ordonez, Pelger, Zanotti, first part (exp33)
 REPL_SEED        = SEED + 30       # own stream: network initialisation and dropout, simulated panels of the checks
 REPL_END         = "2016-12-31"    # stage 1: nothing after this date enters any computation
 REPL_CORR_DAYS   = 252             # PCA on the correlation of the last 252 days (paper III.B)
@@ -361,7 +364,7 @@ REPL_SUBSETS     = (100, 200)      # random sub-universes for the dependence of 
 REPL_PAPER_EW    = {               # Table A.VI, 2002-2016: equally weighted residuals (PCA K = 5) and stocks (K = 0)
     "resid": (0.93, 0.007, 0.007), "stocks": (0.52, 0.112, 0.214)}
 
-# ---------------------------------------------------------------- cost-aware CNN+Transformer, verification on 2017-2025 (exp34)
+# cost-aware CNN+Transformer, verification on 2017-2025 (exp34)
 COST_TC          = 2e-4            # in the objective: 2 bp per side per unit of turnover ||w_t - w_t-1||_1 (stock space)
 COST_SHORT       = 1e-4            # in the objective: the paper's short cost, 1 bp a day on ||min(w_t, 0)||_1
 COST_TEST_START  = "2017-01-01"    # test: first trading day of 2017 to the end of the panel (2025-11-20)
@@ -376,7 +379,7 @@ COST_LAMBDAS     = (1.0, 0.5, 0.3, 0.2, 0.1, 0.05)   # amendment 2: traded w_t =
 COST_SEQUENTIAL  = True            # amendment 2: exact sequential training; False = the paper's epoch-lag approximation
 COST_MAX_HOURS   = 11              # amendment 2: above this estimate, the paper's approximation instead
 
-# ---------------------------------------------------------------- pairs trading with a learned filter (exp35)
+# pairs trading with a learned filter (exp35)
 # Timings here: a position signalled at the close of t is held from the close of t + 1 in (b), from the close of t
 # in (a). A day on which every price present is unchanged (a holiday) is dropped.
 PAIRSML_SEED       = SEED + 31     # own stream: random pairs, LightGBM, synthetic panels of the checks
@@ -405,7 +408,7 @@ PAIRSML_LGBM = dict(               # fixed in advance, no tuning (exp10's min_ch
 PAIRSML_ROUNDS     = 200
 PAIRSML_LOGIT_C    = 1.0           # logistic regression (comparison only): L2, standardised features
 
-# ---------------------------------------------------------------- exp35's design on European stocks (exp36)
+# exp35's design on European stocks (exp36)
 PAIRSEU_SEED      = SEED + 32      # own stream: European random pairs, the extra checks (LightGBM: exp35's parameters)
 PAIRSEU_SHEETS    = ("SX5E_last", "SX6E_last", "SX7E_last", "SX8E_last", "SXEE_last", "SXNE_last")   # merged, a stock once
 PAIRSEU_HOLIDAY   = 0.90           # a day dropped when at least 90% of the stocks with a return on it have a zero return

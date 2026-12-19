@@ -5,14 +5,14 @@ import pandas as pd
 import config as cfg
 
 
-# Run once (exp00): every later load reads the pickle, much faster than the workbook.
+# Put here to run once.
 def xlsx_to_pickle(xlsx_path=None, out_path=None):
     """Read the Bloomberg workbook (one sheet per index) into a dict of
     DataFrames and cache it. Header sits on row 4; the index column is 'date'."""
     xlsx_path = xlsx_path or cfg.PRICES_XLSX
     out_path = out_path or cfg.PRICES_PKL
     sheets = pd.read_excel(xlsx_path, sheet_name=None, header=3)
-    # First column renamed 'date' and used as the index; any non-numeric cell becomes NaN.
+    # First column renamed 'date' and used as the index, and any non-numeric cell becomes NaN.
     out = {}
     for name, df in sheets.items():
         df = df.rename(columns={df.columns[0]: "date"})
@@ -51,7 +51,7 @@ def draw_window(prices, rng, n_assets=None, t_in=None, t_out=None):
     n_assets = n_assets or cfg.N_ASSETS
     t_in = t_in or cfg.T_IN
     t_out = t_out or cfg.T_OUT
-    # The draw order (assets, then start) is what lets later experiments replay exp01's windows.
+    # The draw order (assets, then start) is what lets later experiments replay the windows of exp01.
     cols = rng.choice(prices.columns, n_assets, replace=False)
     # First row uniform over the starts that leave t_in + t_out rows in the panel (upper end exclusive).
     start = int(rng.integers(0, len(prices) - t_in - t_out))
@@ -79,7 +79,7 @@ def flat_runs(px):
     return pd.DataFrame(rows, index=px.columns, columns=["run", "start", "end"])
 
 
-# Yields in levels (no log): a basket of yields is a spread in percent, traded in DV01 (rates.py).
+# Yields in levels (so no log): a basket of yields is a spread in percent, traded in DV01 (rates.py).
 def load_yields(path=None, start=None, end=None):
     """US Treasury constant-maturity yields (FRED), in percent: LEVELS, no
     logarithm and no stale-price rule (flat stretches are real at the zero
@@ -122,7 +122,7 @@ def load_ecb_fx(path=None, start=None, end=None, details=False):
     df = _read_ecb(path).loc[start:end]
     cover = df.notna().mean()
     kept, excluded = [], {}
-    # Each currency kept or excluded, with the reason written down for the report.
+    # Each currency kept or excluded.
     for c in df.columns:
         s = df[c].dropna()
         modal = float(s.value_counts().iloc[0] / len(s)) if len(s) else 0.0
@@ -147,7 +147,7 @@ def load_ecb_fx(path=None, start=None, end=None, details=False):
     return logp
 
 
-# Run after any change to load_ecb_fx.
+# Run after any change of load_ecb_fx.
 def ecb_fx_self_test(path=None):
     """Checks on load_ecb_fx: log P_DKK - log P_EUR = -log EURDKK, the euro is
     log EURUSD, no missing value, increasing dates, USD and HKD not among the
@@ -222,7 +222,7 @@ def calendar_rolls(days, rule):
     days = pd.DatetimeIndex(days)
     roll = np.zeros(len(days), bool)
     months = days.to_period("M")
-    # The last month is skipped: possibly incomplete, so its last trading day is unknown.
+    # The last month is skipped because possibly incomplete, so its last trading day is unknown.
     for per in months.unique()[:-1]:
         m = days[months == per]
         # cl: before[-k] is the k-th data day before the 25th; ng: m[-3], 3 data days before the next month.

@@ -48,7 +48,7 @@ from src.diagnostics import phi2, basket_series
 from src.reporting import Numbers, use_thesis_style, save_figure, p_value, ACCENT, CLOUD, INK, MUTED
 
 
-# Load a sibling experiment script by file path, to reuse its functions and constants
+# Load a experiment 
 def _load(name):
     """Import experiments/<name>.py as a module (its main does not run)."""
     path = pathlib.Path(__file__).with_name(f"{name}.py")
@@ -58,16 +58,16 @@ def _load(name):
     return mod
 
 
-EXP03 = _load("exp03_trading")               # N_TOP, KEEP
-EXP04 = _load("exp04_walkforward")           # sharpe, trade
-EXP16 = _load("exp16_treasury_deep")         # steps, maturity
+EXP03 = _load("exp03_trading") # N_TOP, KEEP
+EXP04 = _load("exp04_walkforward") # sharpe, trade
+EXP16 = _load("exp16_treasury_deep") # steps, maturity
 # Shorthands: random supports per step, days of the z-score window (also the in-sample warm-up)
 R = cfg.WF_RANDOM
 L = cfg.Z_LOOKBACK
 SELECTIONS = ("best", "random", "fly", "insample")
-# Letters-only tags of the selections, for the LaTeX macro names
+
 SEL_TAGS = {"best": "best", "random": "random", "fly": "fly", "insample": "insample"}
-# Caveats of the rates P&L, printed with the results
+
 WARNINGS = (
     "P&L from yield changes only: no carry, roll-down, financing (repo) or convexity.",
     "Constant-maturity yields are not traded instruments: each series is a rolling par-yield fit, so a "
@@ -98,7 +98,7 @@ def bt_overrides(ov):
     return {k: v for k, v in ov.items() if not k.startswith("rates_")}
 
 
-# ---------------------------------------------------------------- checks
+# checks/controls
 def legacy_checks():
     """backtest.self_test, exp03's first window (delay 0 and default) and
     exp04's first step of its first universe, against their CSVs."""
@@ -106,7 +106,7 @@ def legacy_checks():
     flags = {k: v for k, v in st.items() if k.endswith("_ok")}
     # exp03's first window: the N_TOP lowest-nu supports and N_TOP random ones
     prices, subsets = load_prices(), all_subsets()
-    rng = np.random.default_rng(cfg.SEED)                    # exp03 = exp01's stream
+    rng = np.random.default_rng(cfg.SEED) # exp03 = exp01's stream
     S_in, S_out, _, start = draw_window(prices, rng)
     nu, W, _ = enumerate_subsets(fit_var1(S_in), covariance(S_in), subsets)
     f2 = np.array([phi2(basket_series(S_out, subsets[i], W[i])) for i in range(len(subsets))])
@@ -122,8 +122,8 @@ def legacy_checks():
                          (backtest.run(S_in, S_out, subsets[i], W[i], exec_delay=delay)
                           for i in np.concatenate([top, rand]))], float)
         dev03[delay] = float(np.max(np.abs(mine - ref)))
-    rng = np.random.default_rng(cfg.WF_SEED)                 # exp04's stream: universes, then the picks
-    # Every universe is drawn, as exp04 does, so the picks below start at the same point of the stream;
+    rng = np.random.default_rng(cfg.WF_SEED) # exp04's stream: universes, then the picks
+    # Every universe is drawn, as exp04 does, so the picks below start at the same point of the stream, and
     # the first universe is kept
     cols = [rng.choice(prices.columns, cfg.N_ASSETS, replace=False) for _ in range(cfg.WF_UNIVERSES)][0]
     X = prices[cols].values
@@ -149,7 +149,7 @@ def legacy_checks():
     return flags, dev03, dev04, same_nan, str(start.date())
 
 
-# ---------------------------------------------------------------- walk-forward
+# the walk-forward
 def walk(Y, K, rng, check=False, **ov):
     """Every step: best, R random, fly out of sample, best in sample. Per-step
     rows, and per selection the daily net P&L and the round trips of every step."""
@@ -201,7 +201,7 @@ def whole(daily, trades, steps):
     """Whole-period measures of one basket series over the given steps."""
     d = np.concatenate([daily[s] for s in steps])
     tr = [x for s in steps for x in trades[s]]
-    # t of the mean daily net P&L (independent days assumed, see WARNINGS); net_bp = dollars / RATES_DV01
+    # t of the mean daily net P&L (independent days assumed, see WARNINGS). net_bp = dollars / RATES_DV01
     sd = d.std(ddof=1)
     return dict(sharpe=EXP04.sharpe(d), t=d.mean() / (sd / np.sqrt(len(d))) if sd > 0 else np.nan,
                 net_bp=d.sum() / cfg.RATES_DV01, net_pnl=d.sum(), trades_per_step=len(tr) / len(steps),
@@ -221,7 +221,7 @@ def summarise(df, daily, trades, steps):
         else:
             m = whole(daily[sel], trades[sel], steps)
         out[sel] = m
-    # Per-step values (random: median of the step's R baskets); Wilcoxon on differences
+    # Per-step values (random: median of the step's R baskets). Wilcoxon test on differences
     step = {sel: df[df.selection == sel].groupby("step")[["net_bp", "sharpe"]].median() for sel in SELECTIONS}
     for sel in SELECTIONS:
         out[sel].update(step_sharpe=step[sel].sharpe.median(), step_net_bp=step[sel].net_bp.median())
@@ -236,14 +236,14 @@ def summarise(df, daily, trades, steps):
     return out
 
 
-# True if the step's in- and out-of-sample days fall outside every TSY_ZLB period
+# True if the step's in and out-of-sample days fall outside every TSY_ZLB period
 def avoids_zlb(Y, t):
     """True if the days [t - T_IN, t + T_OUT) of step t (decision day t) avoid every period of TSY_ZLB."""
     a, b = Y.index[t - cfg.T_IN], Y.index[t + cfg.T_OUT - 1]
     return all(b < pd.Timestamp(lo) or a > pd.Timestamp(hi) for lo, hi in cfg.TSY_ZLB)
 
 
-# Checks, base walk and robustness walks; tables, CSV, macros and the cumulative P&L figure
+# Checks, base walk and robustness walks
 def main(trial=False):
     """Run the checks, the base walk and the robustness walks; print the tables and write
     results/exp22_treasury_trading.csv, the macros and the figure treasury_equity. With trial=True only
@@ -258,7 +258,7 @@ def main(trial=False):
     Y = load_yields()
     print(f"\nyields: {Y.shape[1]} series, {len(Y)} days ({Y.index[0].date()} to {Y.index[-1].date()})")
     seqs = np.random.SeedSequence(cfg.TSYTRADE_SEED).spawn(3)   # all 11 series K = 5; no short; K = 3
-    # --trial: time the base walk with the position check, then stop
+    # the trial: time the base walk with the position check, then stop
     if trial:
         t1 = time.perf_counter()
         df, daily, trades, mm = walk(Y, cfg.K, np.random.default_rng(seqs[0]), check=True)
@@ -307,7 +307,7 @@ def main(trial=False):
     print(f"  {'selection':<10}{'Sharpe':>8}{'per step':>9}{'t':>7}{'net bp':>9}{'per step':>9}{'trades':>8}"
           f"{'days':>6}{'win':>6}   {'p vs random':>16}   {'p vs fly':>16}")
     numbers = Numbers()
-    # One row per selection; p-values only where summarise computed them
+    # One row for each selection, and p-values only where summarise computed them
     fmt = lambda m, k: f"{m[k]:.4f}" if k in m else "     -"
     for sel in SELECTIONS:
         m = S[sel]
@@ -331,12 +331,12 @@ def main(trial=False):
     numbers.set("tsy_trade_half_life", b.half_life.median(), 1).set("tsy_trade_steps", len(steps), 0)
     numbers.set("tsy_trade_cost_bp", cfg.RATES_COST_BP, 2).set("tsy_trade_dv", cfg.RATES_DV01, 0)
 
-    # Robustness: the same summary per variant; best against random and fly
+    # Robustness: the same summary per variant. it is beest against random and fly
     print(f"\nrobustness: best = minimum-nu basket; p = Wilcoxon per step on the net bp")
     print(f"  {'variant':<15}{'steps':>6}{'best Sharpe':>12}{'t':>7}{'net bp':>9}{'random Sharpe':>14}{'fly Sharpe':>11}"
           f"{'p vs random':>12}{'p vs fly':>10}")
     rob = []
-    # Letters-only tags of the variants, for the macro names
+
     tags = {"base": "base", "cost 0.25": "costlow", "cost 1": "costhigh", "delay 0": "delayzero",
             "no 1m 3m 6m": "noshort", "no zero rates": "nozlb", "K = 3": "three"}
     for name, ((d, dl, tr, _), only) in variants.items():
@@ -356,7 +356,7 @@ def main(trial=False):
     print("\nwarnings:")
     for w in WARNINGS:
         print(f"  - {w}")
-    # CSV: the per-step rows of every variant
+    # CSV
     out = pd.concat(rob, ignore_index=True)
     lead = ["variant", "step", "start", "selection", "basket"]
     out = out[lead + [c for c in out.columns if c not in lead]]

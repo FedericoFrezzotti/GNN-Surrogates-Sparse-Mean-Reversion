@@ -28,7 +28,7 @@ from src.diagnostics import sign_test
 from src.reporting import Numbers, use_thesis_style, save_figure, p_value, ACCENT, CLOUD, INK, MUTED
 
 PREDICTORS = [f for f in FEATURES if f != "half_life_is"]
-# objective -> (label column, sign): sign * label is "higher = better"
+# the objective is (label column, sign): sign * label is "higher = better"
 OBJECTIVES = {"phi": ("oos_phi2", -1.0), "sharpe": ("oos_sharpe", 1.0)}
 MODELS = ("random", "nu", "single", "ridge", "lgbm")
 # spx and sector from exp08's dataset, the random-walk family from exp09's
@@ -75,7 +75,7 @@ def quintiles(y, sizes):
     return out
 
 
-# Ridge (alpha 1) on standardised features, NaN set to the mean; returns a scorer
+# Ridge (alpha 1) on standardised features, with the NaNs set to the mean. This returns a scorer
 def fit_ridge(X, y):
     """Fit ridge on (n, p) features X and the oriented label y (n,); returns Z -> predicted scores.
 
@@ -89,7 +89,7 @@ def fit_ridge(X, y):
     return lambda Z: model.predict(np.nan_to_num((Z - mu) / sd))
 
 
-# LightGBM lambdarank on the label's quintiles within each query; fixed params, no tuning
+# LightGBM lambdarank on the label's quintiles within each query (for now fixed params and no tuning)
 def fit_lgbm(X, y, keys):
     """Train LGBM_PARAMS for LGBM_ROUNDS rounds; queries are the runs of equal keys ("step|universe").
 
@@ -105,14 +105,12 @@ def query_metrics(score, g, label, sign):
     score = np.where(np.isfinite(score), score, -np.inf)
     order = np.argsort(-score, kind="stable")
     phi2, sh = g.oos_phi2.to_numpy(), g.oos_sharpe.to_numpy()
-    # Economic: first pick and mean of the top 10 by score; median of the drawn candidates
+    # Economic: first pick and mean of the top 10 by score, median of the drawn candidates
     out = dict(first_phi2=phi2[order[0]], first_sharpe=sh[order[0]],
                top10_phi2=np.nanmean(phi2[order[:10]]), top10_sharpe=np.nanmean(sh[order[:10]]),
                random_median_phi2=np.nanmedian(phi2[g.drawn]),
                random_median_sharpe=np.nanmedian(sh[g.drawn]))
     # Ranking metrics on the drawn candidates: Spearman, Kendall, ndscore, precision@K
-    # (ndscore: Kendall's tau times one minus its p-value, floored at 0; p_at_k: share of the K best
-    # by score that are also among the K best by the oriented label)
     d = g.drawn.to_numpy()
     y, s = sign * g[label].to_numpy()[d], score[d]          # s: -inf where no score
     ok = np.isfinite(y)
@@ -142,7 +140,7 @@ def run_family(family, rng, log=print):
     rows, imp = [], []
     for s in range(cfg.BASE_FIRST_TEST_STEP, steps.max() + 1):
         t_s = time.perf_counter()
-        n_tr = int(np.searchsorted(steps, s))               # rows with step <= s - 1
+        n_tr = int(np.searchsorted(steps, s)) # rows with step <= s - 1
         te = np.flatnonzero(steps == s)
         test = df.iloc[te]
         for obj, (label, sign) in OBJECTIVES.items():
@@ -172,7 +170,7 @@ def run_family(family, rng, log=print):
     return pd.DataFrame(rows), pd.DataFrame(imp)
 
 
-# "median [q1, q3]" text for the console tables
+### "median [q1, q3]" text for the console tables
 def iqr(x):
     """Median and quartiles of x as "q2 [q1, q3]", signed, three decimals."""
     q1, q2, q3 = np.nanpercentile(x, [25, 50, 75])

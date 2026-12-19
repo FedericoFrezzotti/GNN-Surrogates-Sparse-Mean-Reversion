@@ -41,7 +41,7 @@ from src.data_io import load_prices
 from src.reporting import Numbers, p_value
 
 
-# Import a sibling experiment script by its path (experiments/ is not a package)
+# Import an experiment script by its path 
 def _load(name):
     """Execute experiments/<name>.py as a module and return it."""
     path = pathlib.Path(__file__).with_name(f"{name}.py")
@@ -53,19 +53,19 @@ def _load(name):
 
 EXP38 = _load("exp38_guided_search")
 
-# ---------------------------------------------------------------- parameters of exp38d
-SEED38D = cfg.SEED + 37                      # 110, the first free stream after exp41's SEED + 36
-S_NULLA, S_NULLB = 0, 1                      # streams of the two nulls
-K = EXP38.K_MAIN                             # exp38's K = 10
-OBJS = EXP38.OBJS                            # ("nu", "spread")
+#  parameters of exp38d
+SEED38D = cfg.SEED + 37  # 110, the first free stream after exp41's SEED + 36
+S_NULLA, S_NULLB = 0, 1  # streams of the two nulls
+K = EXP38.K_MAIN   # exp38's K = 10
+OBJS = EXP38.OBJS  # ("nu", "spread")
 TEST_STEPS, TRAIN_STEPS = EXP38.TEST_STEPS, EXP38.TRAIN_STEPS
-B_ONE = EXP38.BUDGETS[0]                     # 1,000 exact evaluations
-SEEDS = EXP38.SEEDS_TEST                     # 5, exp38's test seeds
+B_ONE = EXP38.BUDGETS[0]   # 1,000 exact evaluations
+SEEDS = EXP38.SEEDS_TEST    # 5, exp38's test seeds
 FILTERS = ("filter_sage", "filter_lgbm")
 NULLS = ("a", "b")
-R_DRAWS = 10                                 # draws of each null per window and objective (5 if the estimate > 90 min)
-SWAPS_PER_EDGE = 10                          # null A: successful double-edge swaps = 10 x the edges of the true graph
-REPRO_FIRST = 5                              # the second run: test steps 22-26
+R_DRAWS = 10  # draws of each null per window and objective (5 if the estimate > 90 min)
+SWAPS_PER_EDGE = 10   # null A: successful double-edge swaps = 10 x the edges of the true graph
+REPRO_FIRST = 5   # the second run: test steps 22-26
 WORKERS = EXP38.WORKERS
 
 
@@ -95,7 +95,7 @@ def load(tag, name):
         return pickle.load(fh)
 
 
-# ---------------------------------------------------------------- graphs
+# graphs
 def rewired(M, rng, n_swaps):
     """Null A: the symmetric graph M rewired by n_swaps successful double-edge swaps (a-b, c-d -> a-d, c-b, refused
     if it would make a self loop or an existing edge): every node keeps its degree, so the graph its number of edges."""
@@ -170,7 +170,7 @@ def embed_on(model, F18, c, M, stats):
         return model.embed(graph_batch_on(F18, c.absCr, c.Cr, M, stats)).numpy().astype(np.float64)
 
 
-# ---------------------------------------------------------------- the runs
+# the runs
 def inputs(steps, pool):
     """Node features of the run's steps; contexts of the run's steps and of the null B pool."""
     X = load_prices().values
@@ -290,7 +290,7 @@ def same_as_exp38(D):
     return int(same.sum()), len(E)
 
 
-# ---------------------------------------------------------------- Part 2: comparisons
+#  second part: comparisons
 def report(tag="main", log=print):
     """Part 2 from the cached runs: regret with exp38's best known (lowered by an exp38d run where one is lower) and
     median of random supports; per window the mean over seeds (and draws); Wilcoxon, Holm on the 4 comparisons."""
@@ -403,7 +403,7 @@ def write_macros(T, S2, G, read, pred, n_upd, R):
     n.write()
 
 
-# ---------------------------------------------------------------- double run
+#  double run
 def compare(log=print):
     """The runs of the tag repro (the first REPRO_FIRST test steps) against the same rows of main, byte for byte
     (times excluded: they are in their own CSV)."""
@@ -423,7 +423,7 @@ def compare(log=print):
     return same
 
 
-# ---------------------------------------------------------------- trial (training windows only)
+#  trial (training windows only)
 def trial(workers, log=print):
     """Parts 0 and 1 on training steps 17-18 with 1 seed and 2 draws (null B's dates among the training steps), then
     the estimate of the run (main and the second run) from the CPU seconds of the trial's runs."""
@@ -443,7 +443,7 @@ def trial(workers, log=print):
     log(f"trial: {(time.perf_counter() - t_all) / 60:.1f} min")
 
 
-# ---------------------------------------------------------------- command line
+#  command line
 if __name__ == "__main__":
     ap = argparse.ArgumentParser()
     ap.add_argument("--trial", action="store_true")

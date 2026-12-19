@@ -74,33 +74,33 @@ def _load(name):
     return mod
 
 
-EXP08 = _load("exp08_dataset")               # universes
-EXP10 = _load("exp10_baselines")             # query_metrics (equities)
-EXP14 = _load("exp14_treasury")              # rho
-EXP16 = _load("exp16_treasury_deep")         # steps
-EXP17 = _load("exp17_sim_surrogate")         # PRED, fit_lgbm_truth, query_metrics, regenerate, DATA
+EXP08 = _load("exp08_dataset") # universes
+EXP10 = _load("exp10_baselines") # query_metrics (equities)
+EXP14 = _load("exp14_treasury") # rho
+EXP16 = _load("exp16_treasury_deep") # steps
+EXP17 = _load("exp17_sim_surrogate") # PRED, fit_lgbm_truth, query_metrics, regenerate, DATA
 PRED = EXP17.PRED
-PREV = EXP17.PREV_WINDOW                     # 375 days
-# A simulator query is one (level, split, universe, step); real-data test queries start at TEST
+PREV = EXP17.PREV_WINDOW # 375 days
+# A simulator query is one (level, split, universe, step). The real-data test queries start at TEST
 SIM_KEYS = ["level", "split", "universe", "step"]
 TEST = cfg.BASE_FIRST_TEST_STEP
-# Real datasets of B.3, and the tags that build the LaTeX macro names
+# 
 DATASETS = {"tsy": "Treasury", "spx": "S&P 500 universes", "sector": "sector sheets"}
 MODEL_TAGS = {"transfer": "model", "transfer_restricted": "model", "nu": "nu", "nu375": "nulong",
               "random": "random", "best": "best"}
 GAIN_TAGS = ("one", "two", "three", "four", "five")
 DECILE_TAGS = ("one", "two", "three", "four", "five", "six", "seven", "eight", "nine", "ten")
-SFX = {"transfer_restricted": "_restricted"}     # macro suffix of the restricted variant
+SFX = {"transfer_restricted": "_restricted"}     
 
 
 def paired_p(a, b):
     """Wilcoxon on the differences of two series indexed by query."""
-    # Aligned on the index; p = 1 when every difference is zero (no test possible)
+    # Aligned on the index, p = 1 when every difference is zero (no test possible)
     d = (a - b).dropna()
     return wilcoxon(d).pvalue if (d != 0).any() else 1.0
 
 
-# ---------------------------------------------------------------- part A
+# first part 
 def permanent_test_universes():
     """exp17's test universes at the permanent level, drawn as EXP17.regenerate
     draws them, keeping the planted weights: (universe, half-life, X, S, w)."""
@@ -118,7 +118,7 @@ def permanent_test_universes():
 
 
 # Part A: planted pairs vs the other pairs in every estimation window (corr, pcorr,
-# Engle-Granger), with the theoretical correlation; prints, stores macros, returns rows
+# and Engle-Granger), with the theoretical correlation
 def part_a(numbers):
     """Part A; sets the transfer_pairs_* macros on `numbers` and returns one row per
     (universe, step) window."""
@@ -133,7 +133,7 @@ def part_a(numbers):
     off = ~np.eye(n, dtype=bool)
     recs, dz = [], []
     for u, hl, X, S, w in unis:
-        # The universes must be exp17's own (same half-life and prices)
+        # The universes must be the same exp17's own (same half-life and prices)
         assert hl == ref[("none", u)][0] and np.array_equal(X, ref[("none", u)][1]), u
         phi = 2.0 ** (-1.0 / hl)
         kappa = (1 - phi) / (1 + phi)
@@ -145,7 +145,7 @@ def part_a(numbers):
         # Correlation of each planted pair implied by Cov(ds) = SIM_VOL^2 (I + kappa ww')
         theory = np.abs(wi * wj) * kappa / np.sqrt((1 + wi ** 2 * kappa) * (1 + wj ** 2 * kappa))
         dz.append(dict(universe=u, half_life=hl, ratio=np.var(np.diff(X @ w), ddof=1) / cfg.SIM_VOL ** 2,
-                       theory=2 / (1 + phi)))                     # w's_t = constant + z_t exactly
+                       theory=2 / (1 + phi))) # w's_t = constant + z_t exactly
         # Every step's T_IN-day window: edges and EG t-stats, planted pairs vs others
         for s in range(1, cfg.SIMSUR_STEPS + 1):
             t = cfg.T_IN + (s - 1) * cfg.T_OUT
@@ -153,8 +153,8 @@ def part_a(numbers):
             win = X[t - cfg.T_IN:t]
             E, T = edges(win), eg_tstats(win)
             c, pc = E["corr"][iu, ju], E["pcorr"][iu, ju]
-            rej = T < crit                                        # ordered pairs; NaN diagonal -> False
-            either = (rej | rej.T)[iu, ju]                        # the coint edge of src.graph
+            rej = T < crit # ordered pairs; NaN diagonal -> False
+            either = (rej | rej.T)[iu, ju] # the coint edge of src.graph
             recs.append(dict(
                 universe=u, step=s, half_life=hl, kappa=kappa,
                 corr_planted=c[pl].mean(), corr_other=c[~pl].mean(),
@@ -191,7 +191,7 @@ def part_a(numbers):
     print("  Var(dz) / SIM_VOL^2 on the whole series (w's increments are dz exactly), measured vs 2 / (1 + phi):")
     for r in dz.itertuples():
         print(f"    universe {r.universe}: half-life {r.half_life:4.1f} d, {r.ratio:.3f} vs {r.theory:.3f}")
-    # Macros: window means of every pair statistic
+    # Window means of every pair statistic
     for k in ("corr_planted", "corr_other", "abs_corr_planted", "abs_corr_other", "corr_aligned", "corr_theory",
               "pcorr_planted", "pcorr_other", "abs_pcorr_planted", "abs_pcorr_other", "pcorr_aligned"):
         numbers.set(f"transfer_pairs_{k}", A[k].mean(), 3)
@@ -203,7 +203,7 @@ def part_a(numbers):
     return A
 
 
-# ---------------------------------------------------------------- part B: features inside the query
+# second part, part B: features inside the query
 def within_query(df, keys, how):
     """The predictors transformed inside each query: percentile rank
     (rank - 1) / (n - 1) in [0, 1], ties averaged and 0.5 when n = 1, or the
@@ -234,15 +234,15 @@ def fit_truth(X, planted, keys, check):
     return model, "lambdarank", flat
 
 
-# ---------------------------------------------------------------- part B.1: the simulator
+# the simulator
 # exp17's simulator rows at TRANSFER_LEVELS (both splits), sorted by query
 def sim_frame():
     """exp17's dataset rows at TRANSFER_LEVELS, sorted by SIM_KEYS (rows of a query contiguous)."""
     levels = [EXP17.level_name(L) for L in cfg.TRANSFER_LEVELS]
     cols = list(dict.fromkeys(["level", "split", "universe", "step", "assets", "origin", "is_planted",
-                               "planted_rank_all", "nu", "oos_phi2", *PRED]))       # nu is also a predictor
+                               "planted_rank_all", "nu", "oos_phi2", *PRED])) # nu is also a predictor
     D = pq.read_table(EXP17.DATA, columns=cols, filters=[("level", "in", levels)]).to_pandas()
-    return D.sort_values(SIM_KEYS, kind="stable").reset_index(drop=True)   # stable: rows inside a query keep their order
+    return D.sort_values(SIM_KEYS, kind="stable").reset_index(drop=True) # stable: rows inside a query keep their order
 
 
 def test_groups(D, lvl):
@@ -276,7 +276,7 @@ def sim_level(D, X, lvl):
 
 
 # B.1 on exp17's split: rank (and if needed z-score) features against nu, nu375 and
-# lgbm_truth; returns the rows, the chosen features and objective, the raw-feature models
+# lgbm_truth. It returns the rows, the chosen features and objective, the raw-feature models
 def sim_check(D, numbers):
     """B.1 on the rows D of sim_frame(); sets the transfer_sim_* macros.
 
@@ -383,7 +383,7 @@ def sim_restricted(D, X_full, raw_models, numbers):
         cases += [("restricted", m, MODEL_TAGS.get(m, "lgbmtruth"), refs[m], refs) for m in refs]
         cases += [("exp17 full", "lgbm rank", "rankall", full,
                    {m: ref(lvl, m) for m in ("nu", "nu375", "lgbm_truth")})]
-        # Each case against its own references (no p-value against itself); print and store
+        # Each case against its own references (no p-value against itself)
         for q, name, mtag, r, base in cases:
             p = {m: paired_p(r["rank"], b["rank"]) if name != m else np.nan for m, b in base.items()}
             # A p-value for the table, a dash where there is none
@@ -428,7 +428,7 @@ def print_deciles(name, tab, numbers, key, sfx):
         numbers.set(f"transfer_decile_{key}_{d}_score{sfx}", x, 2)
 
 
-# ---------------------------------------------------------------- part B.3: real data
+# B.3: real data
 def treasury_frame():
     """exp16's steps and candidates (every support), features and label, plus
     nu on the 375 days before t."""
@@ -455,12 +455,12 @@ def equity_frame():
     D = pq.read_table(cfg.RESULTS / "exp08_dataset.parquet", columns=cols).to_pandas()
     D = D.sort_values(["family", "step", "universe"], kind="stable").reset_index(drop=True)
     nu64 = D.nu.to_numpy(np.float64)
-    D[PRED] = D[PRED].astype(np.float32)                 # as exp10.load: its nu score is float32
+    D[PRED] = D[PRED].astype(np.float32) # as exp10.load: its nu score is float32
     # exp10's convention: the ranking metrics use the candidates not drawn as "top" only
     D["drawn"] = D.origin != "top"
     prices = {name: px for _, name, px in EXP08.universes()}
     nu375, dev = np.full(len(D), np.nan), 0.0
-    # Per query: check the decision date and the stored nu, then nu on the 375 days before t
+    # For each query: check the decision date and the stored nu, then nu on the 375 days before t
     for (u, s), idx in D.groupby(["universe", "step"], sort=False).indices.items():
         px = prices[u]
         X, t = px.values, cfg.T_IN + (s - 1) * cfg.T_OUT
@@ -502,7 +502,7 @@ def evaluate_real(dataset, D, X, transfers, rng, metric):
     """
     scores = {"transfer": transfers["transfer"].predict(X), "nu": -D.nu.to_numpy(np.float64),
               "nu375": -D.nu375.to_numpy(np.float64)}
-    later = {m: f.predict(X) for m, f in transfers.items() if m != "transfer"}   # after random: same draws
+    later = {m: f.predict(X) for m, f in transfers.items() if m != "transfer"} # after random: same draws
     # Per query: every model's scores on its candidates; agreement of the transfer with nu
     rows, agree, flat = [], {m: [] for m in transfers}, {m: [] for m in transfers}
     for (u, s), idx in D.groupby(["universe", "step"], sort=False).indices.items():
@@ -581,7 +581,7 @@ def summarise(res, dataset, sample, numbers):
     return out
 
 
-# Part A, B.1-B.2 on the simulator (both variants), B.3 on the real data; CSV and macros
+# Part A, B.1-B.2 on the simulator (take both variants), B.3 on the real data; CSV and macros
 def main():
     """Parts A and B; writes results/exp19_transfer.csv and the transfer_* macros."""
     t0 = time.perf_counter()
@@ -640,7 +640,7 @@ def main():
             numbers.set(f"transfer_decile_sim_{d}_planted{sfx}", 100 * x, 1)
         dec_rows.append(tab.assign(planted_share=share).reset_index().assign(dataset="sim", model="transfer" + sfx))
     print(f"({time.perf_counter() - t2r:.0f} s)", flush=True)
-    # Free the simulator frames before the real data
+    
     del D, Xs, Dr, Xr
 
     t3 = time.perf_counter()
@@ -652,7 +652,7 @@ def main():
     eq = equity_frame()
     print(f"  equities: {len(eq)} rows ({time.perf_counter() - t3:.0f} s)", flush=True)
     transfers = {"transfer": transfer, "transfer_restricted": transfer_r}
-    # Per dataset: features inside the query, both transfer models and the references
+    # For each dataset: features inside the query, both transfer models and the references
     res, checks = [], []
     for ds in DATASETS:
         D = tsy if ds == "tsy" else eq[eq.family == ds].reset_index(drop=True)
@@ -689,7 +689,7 @@ def main():
     for d, x in zip(DECILE_TAGS, phi):
         numbers.set(f"transfer_decile_tsy_{d}_phi", x, 3)
 
-    # Tables per dataset and sample; their p-values written back onto the rows
+    # Tables 
     pcols = ("vs_nu_p", "vs_nu375_p", "first_vs_nu_p", "first_vs_nu375_p", "vs_best_p")
     for c in pcols:
         res[c] = np.nan

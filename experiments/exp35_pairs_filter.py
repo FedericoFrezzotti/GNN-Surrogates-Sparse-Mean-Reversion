@@ -45,7 +45,7 @@ import config as cfg
 from src.reporting import Numbers, p_value
 
 
-# Import a sibling experiment script by its path (experiments/ is not a package)
+# Import exp
 def _load(name):
     """The module experiments/<name>.py, executed and returned."""
     path = pathlib.Path(__file__).with_name(f"{name}.py")
@@ -55,26 +55,26 @@ def _load(name):
     return mod
 
 
-EXP33 = _load("exp33_gpz_replication")       # factor_day, residual_pass, risk_free, perf
-EXP32 = EXP33.EXP32                          # lw_sharpe_test
+EXP33 = _load("exp33_gpz_replication") # factor_day, residual_pass, risk_free, perf
+EXP32 = EXP33.EXP32 # lw_sharpe_test
 YEAR = EXP33.YEAR
-TIMINGS = {"a": 0, "b": 1}                   # execution lag in trading days after the signal
-# Timing names for the LaTeX macros (letters only)
+TIMINGS = {"a": 0, "b": 1} # execution lag in trading days after the signal
+
 T_TAGS = {"a": "now", "b": "next"}
 # The 8 variants in the preregistration's order: 1 base, 2-4 formation filters, 5 learned filter, 6 leg weights,
 # 7 = 5 + 6 (the primary), 8 random pairs
 VARIANTS = ("base", "crossings", "correlation", "coint", "learned", "weights", "both", "random")
-SIMPLE = ("base", "crossings", "correlation", "coint")      # variants 1-4, the comparison of the rule
-SPEC = {                                     # pair set, leg weights, which openings are taken
+SIMPLE = ("base", "crossings", "correlation", "coint") # variants 1-4, the comparison of the rule
+SPEC = {   # pair set, leg weights, which openings are taken
     "base": ("top", "base", "all"), "crossings": ("top", "base", "crossings"),
     "correlation": ("top", "base", "correlation"), "coint": ("top", "base", "coint"),
     "learned": ("top", "base", "learned"), "weights": ("top", "tilt", "all"), "both": ("top", "tilt", "learned"),
     "random": ("random", "base", "all"),
-    "logit": ("top", "base", "logit"),       # outside the 8: variant 5 with the logistic regression
+    "logit": ("top", "base", "logit"), # outside the 8: variant 5 with the logistic regression
 }
 # The formation filters of variants 2-4
 PAIR_FILTERS = ("crossings", "correlation", "coint")
-# Cost levels (bp per side) and annual borrowing fees spelt in letters for the macros
+# Cost levels (bp per side) and annual borrowing fees 
 COST_TAGS = {0.0: "zero", 1.0: "one", 2.0: "two", 5.0: "five"}
 BORROW_TAGS = {0.005: "borrowlow", 0.025: "borrowhigh"}
 # The 11 features of the filter, all known at the close of the signal day
@@ -82,7 +82,7 @@ FEATURES = ("distance", "correlation", "crossings", "phi", "dickey_fuller", "ent
             "resid_short", "resid_long", "market_vol", "days_left")
 
 
-# ---------------------------------------------------------------- data
+# Data
 def raw_panel(path=None):
     """The whole sheet of the Bloomberg file (prices, not logs), the US holidays
     dropped: a day on which every price present on it and on the day before is
@@ -122,7 +122,7 @@ def make_cohorts(dates, form=None, trade=None):
     _, first = np.unique(np.asarray(code), return_index=True)
     last = np.r_[first[1:] - 1, len(dates) - 1]
     out = []
-    # Cohort of month i: formation f0 .. t0 - 1 (months i - form .. i - 1), trading t0 .. T (months i .. j)
+    # Cohort of month i: formation f0 ... t0 - 1 (months i - form .. i - 1), trading t0 ... T (months i .. j)
     for i in range(form, len(first)):
         j = min(i + trade - 1, len(first) - 1)
         out.append(dict(k=len(out), month=str(dates[first[i]].to_period("M")), month_index=i, f0=int(first[i - form]),
@@ -138,7 +138,7 @@ def eligible(P, f0, T, stale=None):
     W = P[f0:T + 1]
     ok = np.isfinite(W).all(0)
     z = np.diff(W[:, ok], axis=0) == 0
-    # run: the current stretch of zero returns of each stock; best: its longest stretch
+    # run: the current stretch of zero returns of each stock. The best is its longest stretch
     run, best = np.zeros(z.shape[1], int), np.zeros(z.shape[1], int)
     for row in z:
         run = (run + 1) * row
@@ -146,7 +146,7 @@ def eligible(P, f0, T, stale=None):
     return np.flatnonzero(ok)[best < stale]
 
 
-# ---------------------------------------------------------------- residuals and market volatility
+# residuals and market volatility
 def residuals(X, log=None):
     """exp33's residual_pass on a panel with missing values (stocks listed
     later): every day t, PCA (exp33.factor_day: correlation of days t-252..t-1,
@@ -157,17 +157,17 @@ def residuals(X, log=None):
     cd, bd, k = cfg.REPL_CORR_DAYS, cfg.REPL_BETA_DAYS, cfg.REPL_FACTORS
     D, N = X.shape
     fin = np.isfinite(X)
-    cs = np.vstack([np.zeros((1, N), int), np.cumsum(fin, axis=0)])   # cs[t] = finite days before t
+    cs = np.vstack([np.zeros((1, N), int), np.cumsum(fin, axis=0)]) # cs[t] = finite days before t
     eps = np.full((D, N), np.nan)
     t_start = time.perf_counter()
     for t in range(cd + 1, D):
-        # u: stocks with a return on each of the cd days before t (the PCA); v: stocks with a return on each of
+        # u: stocks with a return on each of the cd days before t (the PCA). v: stocks with a return on each of
         # the bd days before t and on t (loadings and residual)
         u = cs[t] - cs[t - cd] == cd
         v = (cs[t] - cs[t - bd] == bd) & fin[t]
         if u.sum() <= k or not v.any():
             continue
-        # Factors from the u stocks only; their returns F on the beta window, and on day t for the residual
+        # Factors from the u stocks only: their returns F on the beta window, and on day t for the residual
         Q, _ = EXP33.factor_day(X[t - cd:t][:, u], X[t - bd:t][:, u], k)
         F = X[t - bd:t][:, u] @ Q
         beta = np.linalg.lstsq(F, X[t - bd:t][:, v], rcond=None)[0].T
@@ -197,7 +197,7 @@ def market_vol(R, w=None):
     return out
 
 
-# ---------------------------------------------------------------- formation
+# formation
 def top_pairs(X, top):
     """The `top` pairs (i < j, column positions of X) with the smallest sum of
     squared differences of the normalised prices X (days, stocks); ties by
@@ -243,7 +243,7 @@ def formation_stats(X, Rf, a, b, coint_test=True):
                 phi=phi, dickey_fuller=(phi - 1) / se, coint_p=p)
 
 
-# ---------------------------------------------------------------- trading rule
+#  trading rule
 def signal_path(s, sd, leak=False):
     """Positions decided at the close of each trading day (rows) for each pair
     (columns) from the spread s and the formation standard deviation sd:
@@ -276,7 +276,7 @@ def runs(H, null=0):
     out = []
     for j in range(H.shape[1]):
         h = H[:, j]
-        # The first row of every run of equal values; a run stops where the next one starts
+        # The first row of every run of equal values (a run stops where the next one starts)
         cut = np.flatnonzero(np.r_[True, h[1:] != h[:-1]])
         stop = np.r_[cut[1:], n]
         keep = h[cut] != null
@@ -315,7 +315,7 @@ def trade_cells(Pp, Pu, o, c, lg, sg, aL, aS, m):
     positions held into each, the notional traded at the open and at the close
     (NaN if still open)."""
     end = min(c, len(Pp) - 1)
-    # Value of one dollar of each leg since the open (buy and hold); the P&L of a day is the change in value of
+    # Value of one dollar of each leg since the open (buy and hold): the P&L of a day is the change in value of
     # the long minus that of the short; the notional at the close is the current value of each component
     L = Pp[o:end + 1, lg] / Pp[o, lg]
     S = Pp[o:end + 1, sg] / Pp[o, sg]
@@ -332,7 +332,7 @@ def trade_cells(Pp, Pu, o, c, lg, sg, aL, aS, m):
     return np.arange(o + 1, end + 1), pnl, short, aL + aS + abs(m), close if c < len(Pp) else np.nan
 
 
-# ---------------------------------------------------------------- one cohort
+# one cohort
 def cohort_pass(c, P, cols, C20, mvol, top, rand, leak=False, coint_test=True, event0=0):
     """Formation, signals, events and trades of one cohort. `rand` are the
     random pairs (positions in cols). Events are the openings of the top pairs
@@ -349,11 +349,11 @@ def cohort_pass(c, P, cols, C20, mvol, top, rand, leak=False, coint_test=True, e
     st = formation_stats(X, Rf, a, b, coint_test)
     # The two pair sets, each with the sd of its own formation spread
     sets = {"top": (a, b, st["sd"]), "random": (rand[0], rand[1], (X[:, rand[0]] - X[:, rand[1]]).std(0, ddof=1))}
-    Y = P[t0 - 1:T + 1][:, cols]                          # row 0: the close of the last formation day
+    Y = P[t0 - 1:T + 1][:, cols] # row 0: the close of the last formation day
     Y = Y / Y[0]
-    Pp = P[t0:T + 1][:, cols]                             # also the cohort's universe of the market leg
+    Pp = P[t0:T + 1][:, cols] # also the cohort's universe of the market leg
     pairs = pd.DataFrame(dict(cohort=k, pair=np.arange(top), a=cols[a], b=cols[b], **st))
-    # Filters of variants 2-4: above the median of the cohort's top pairs; Engle-Granger p below PAIRSML_COINT_P
+    # Filters of variants 2-4: above the median of the cohort's top pairs. Engle-Granger p below PAIRSML_COINT_P
     for f, col in (("crossings", "crossings"), ("correlation", "correlation")):
         pairs[f"pass_{f}"] = pairs[col] > pairs[col].median()
     pairs["pass_coint"] = pairs.coint_p < cfg.PAIRSML_COINT_P
@@ -364,7 +364,7 @@ def cohort_pass(c, P, cols, C20, mvol, top, rand, leak=False, coint_test=True, e
         s = Y[1:, ia] - Y[1:, ib]
         sig = signal_path(s, sd, leak)
         sigs[name] = sig
-        ev = runs(sig)                                    # (pair, first day, day after, side)
+        ev = runs(sig) # (pair, first day, day after, side)
         # ids[t, p]: the event signalled on day t for pair p (-1 if flat)
         ids = np.full(sig.shape, -1, np.int64)
         for e, (p, u0, u1, _) in enumerate(ev):
@@ -383,18 +383,18 @@ def cohort_pass(c, P, cols, C20, mvol, top, rand, leak=False, coint_test=True, e
                 ent = s[u0, p]
                 sg_now = np.sign(sfull[u0 + 1, p])
                 r = u0
-                while np.sign(sfull[r, p]) == sg_now:     # the last day the spread was not on this side
+                while np.sign(sfull[r, p]) == sg_now: # the last day the spread was not on this side
                     r -= 1
-                path = s[u0 + 1:u1, p]                    # signal days before the crossing
+                path = s[u0 + 1:u1, p] # signal days before the crossing
                 # Stop (label only): the first of those days on which the spread reaches STOP_MULT x its value at
                 # the signal, on the same side
                 hit = np.flatnonzero(path * np.sign(ent) >= cfg.PAIRSML_STOP_MULT * abs(ent))
                 stop = u0 + 1 + hit[0] if len(hit) else -1
-                # three barriers, executed one day after their signal (timing b); end of the period
-                # o: the opening, at the close of the day after the signal; x: the exit, the first barrier
+                # three barriers, executed one day after their signal (timing b), end of the period
+                # o: the opening, at the close of the day after the signal. x: the exit, the first barrier
                 o = u0 + 1
                 cand = [x + 1 for x in (u1 if u1 < n else -1, stop) if x >= 0]
-                # A complete period ends at its last day (no label if the opening would fall on it); a period cut
+                # A complete period ends at its last day (no label if the opening would fall on it), a period cut
                 # by the end of the data gives a label only if the exit is inside the data
                 if complete:
                     x = min(cand + [n - 1])
@@ -402,7 +402,7 @@ def cohort_pass(c, P, cols, C20, mvol, top, rand, leak=False, coint_test=True, e
                 else:
                     x = min(cand) if cand else n
                     resolved = o <= n - 1 and x <= n - 1
-                # One dollar a leg from o to x; costs on the 2 dollars at the open and the legs' value at the exit
+                # One dollar a leg from o to x and costs on the 2 dollars at the open and the legs' value at the exit
                 if resolved:
                     gl, gs = Pp[x, lg[e]] / Pp[o, lg[e]], Pp[x, sg[e]] / Pp[o, sg[e]]
                     lab_pnl = (gl - 1) - (gs - 1) - cost * (2 + gl + gs)
@@ -416,7 +416,7 @@ def cohort_pass(c, P, cols, C20, mvol, top, rand, leak=False, coint_test=True, e
             E = pd.DataFrame(rows, columns=["event", "cohort", "pair", "side", "t_sig", "cross", "stop", "t1",
                                             "label_pnl", "label", "entry_sd", "days_diverging", "days_left"])
             # The pair's formation statistics, then the legs' 20-day residuals and the market volatility at the
-            # close of the signal day; the leg shares of variants 6-7 from those residuals
+            # close of the signal day. The leg shares of variants 6-7 from those residuals
             for f in ("distance", "correlation", "crossings", "phi", "dickey_fuller"):
                 E[f] = st[f][ev[:, 0]] if len(ev) else []
             E["resid_short"] = C20[t_sig, cols[sg]] if len(ev) else []
@@ -424,13 +424,13 @@ def cohort_pass(c, P, cols, C20, mvol, top, rand, leak=False, coint_test=True, e
             E["market_vol"] = mvol[t_sig] if len(ev) else []
             E["share_long"] = leg_shares(E.resid_long.values, E.resid_short.values)
             events.append(E)
-            # Dollars long and short of each event: base one and one; tilt a_L = 2 s_L, a_S = 2 - a_L
+            # Dollars long and short of each event: base one and one
             weightings = {"base": (np.ones(len(ev)), np.ones(len(ev))),
                           "tilt": (2 * E.share_long.values, 2 - 2 * E.share_long.values)}
         else:
             weightings = {"base": (np.ones(len(ev)), np.ones(len(ev)))}
         for tm, lag in TIMINGS.items():
-            tr = runs(holdings_ids(ids, lag, complete), null=-1)   # (pair, open day, close day, event)
+            tr = runs(holdings_ids(ids, lag, complete), null=-1) # (pair, open day, close day, event)
             for wname, (aLs, aSs) in weightings.items():
                 for p, o, cc, e in tr:
                     aL, aS = aLs[e], aSs[e]
@@ -446,7 +446,7 @@ def cohort_pass(c, P, cols, C20, mvol, top, rand, leak=False, coint_test=True, e
     return pairs, pairs_r, events[0], trades, cells, sigs
 
 
-# ---------------------------------------------------------------- all cohorts
+#  all cohorts
 def build(dates, P, R_ex, top=None, universes=None, leak=False, coint_test=True, cohorts=None, eps=None, log=None,
           seed=None):
     """Everything that does not depend on the filter: cohorts and their stocks,
@@ -460,7 +460,7 @@ def build(dates, P, R_ex, top=None, universes=None, leak=False, coint_test=True,
     allc, first = make_cohorts(dates)
     cohorts = allc if cohorts is None else cohorts
     t = time.perf_counter()
-    # Residuals of the excess returns and their 20-day sums (features, leg weights); market volatility of the
+    # Residuals of the excess returns and their 20-day sums (features, leg weights), market volatility of the
     # simple returns
     eps = residuals(R_ex, log) if eps is None else eps
     C20 = trailing_sum(eps, cfg.PAIRSML_RESID_DAYS)
@@ -473,7 +473,7 @@ def build(dates, P, R_ex, top=None, universes=None, leak=False, coint_test=True,
         cols = universes[c["k"]] if universes is not None else eligible(P, c["f0"], c["T"])
         unis[c["k"]] = cols
         N = len(cols)
-        # Random pairs of variant 8: a generator of their own per cohort, (seed, 8, cohort)
+        # Random pairs of variant 8: a generator of their own per cohort
         rng = np.random.default_rng([seed, 8, c["k"]])
         iu = np.triu_indices(N, 1)
         pick = rng.choice(len(iu[0]), top, replace=False)
@@ -502,7 +502,7 @@ def build(dates, P, R_ex, top=None, universes=None, leak=False, coint_test=True,
                 C20=C20, mvol=mvol, times=dict(residuals=t_res, cohorts=time.perf_counter() - t))
 
 
-# ---------------------------------------------------------------- the learned filter
+# the learned filter
 def fit_lgbm(X, y, rounds=None):
     """LightGBM with the fixed PAIRSML_LGBM parameters (no tuning) on features X and labels y, `rounds` boosting
     rounds (default PAIRSML_ROUNDS). Returns the booster."""
@@ -540,7 +540,7 @@ def walk_forward(EV, first, min_train=None, features=FEATURES, rounds=None, log=
     M = int(np.flatnonzero(n_train >= min_train)[0])
     out = {k: np.full(len(EV), np.nan) for k in ("p_lgbm", "p_logit", "thr")}
     recs = []
-    # Refit of month i: trained only on events resolved by first[i] - embargo, of any cohort; it scores the
+    # Refit of month i: trained only on events resolved by first[i] - embargo, of any cohort: it scores the
     # openings signalled in month i, whose features are known at their signal close
     for i in range(M, len(first)):
         score = np.flatnonzero(month == i)
@@ -579,7 +579,7 @@ def acceptance(B, wf):
     return acc
 
 
-# ---------------------------------------------------------------- daily series of a variant
+# daily series of a variant
 def variant_series(B, acc, variant, timing, eval_cohorts):
     """Daily P&L of a variant on all days, its notional traded, value of the
     short positions, committed capital (pairs the variant may trade, summed over
@@ -589,7 +589,7 @@ def variant_series(B, acc, variant, timing, eval_cohorts):
     st, wt, flt = SPEC[variant]
     TR, cells = B["trades"], B["cells"]
     D = len(B["dates"])
-    # The variant's trades: its pair set, weighting and timing in the evaluated cohorts; on the top pairs only the
+    # The variant's trades: its pair set, weighting and timing in the evaluated cohorts. On the top pairs only the
     # openings its filter takes (a skipped opening leaves the pair flat until the base position would close)
     sel = ((TR.set == st) & (TR.weighting == wt) & (TR.timing == timing) & TR.cohort.isin(eval_cohorts)).values
     if st == "top":
@@ -600,7 +600,7 @@ def variant_series(B, acc, variant, timing, eval_cohorts):
     pnl = np.bincount(cells["day"][cm], cells["pnl"][cm], minlength=D)
     short = np.bincount(cells["day"][cm], cells["short"][cm], minlength=D)
     T = TR[sel]
-    # Notional traded on the open day and on the close day; a trade still open at the end of the data pays no close
+    # Notional traded on the open day and on the close day. Also a trade still open at the end of the data pays no close
     closed = T.c.values >= 0
     notional = (np.bincount(T.o.values, T.open_notional.values, minlength=D)
                 + np.bincount(T.c.values[closed], T.close_notional.values[closed], minlength=D))
@@ -648,7 +648,7 @@ def trade_stats(T, cost=None):
                 profitable=float((netp > 0).mean()), market_leg=float((T.market.abs() / 2).mean()))
 
 
-# ---------------------------------------------------------------- checks
+#  checks and controlss
 def check_by_day(B, cohort_ids=None):
     """The daily P&L recomputed trade by trade with values updated day by day
     (each leg, and each stock of the market leg: V_t = V_{t-1} (1 + r_t), P&L
@@ -662,7 +662,7 @@ def check_by_day(B, cohort_ids=None):
     gap = 0.0
     for _, T in TR[keep].groupby(["set", "weighting", "timing"]):
         loop = np.zeros(D)
-        # Values at the open: a_long, a_short, and |m| / n in each of the n stocks of the market leg (side sign m);
+        # Values at the open: a_long, a_short, and |m| / n in each of the n stocks of the market leg (side sign m).
         # the days after the open up to the close, or to the end of the cohort if still open
         for tr in T.itertuples():
             VL, VS = tr.a_long, tr.a_short
@@ -770,7 +770,7 @@ def no_future(rng, t_day="2008-06-16"):
                                 suffixes=("_a", "_b"), indicator=True)
     out["events_up_to_t"] = len(m)
     out["events_unmatched"] = int((m._merge != "both").sum())
-    # Largest relative gap of every feature, leg share, probability and threshold; NaN must be NaN in both
+    # Largest relative gap of every feature, leg share, probability and threshold (NaN must be NaN in both)
     gap = 0.0
     for f in (*FEATURES, "share_long", "p_lgbm", "p_logit", "thr"):
         x, y = m[f"{f}_a"].values.astype(float), m[f"{f}_b"].values.astype(float)
@@ -834,14 +834,14 @@ def self_test(seed=0, real=True):
     dates, P, hl = simulated(rng, n_pairs=30, n_noise=0, half_lives=(3.0, 300.0))
     B, wf, M = sim_run(dates, P, top=20, min_train=200)
     EV = B["events"]
-    # Noise features; planted: the same noise with the log half-life of the pair's first stock (plus noise) in
+    # Noise features. Planted: the same noise with the log half-life of the pair's first stock (plus noise) in
     # place of phi
     noise = rng.normal(size=(len(EV), len(FEATURES)))
     first_stock = B["pairs"].set_index(["cohort", "pair"]).a.reindex(pd.MultiIndex.from_arrays([EV.cohort, EV.pair]))
     planted = noise.copy()
     planted[:, FEATURES.index("phi")] = np.log(hl[first_stock.values]) + rng.normal(0, 0.5, len(EV))
     eval_c = {c["k"] for c in B["cohorts"] if c["month_index"] >= M}
-    # The filter refitted on each feature set (the labels and M do not change); AUC on the evaluated labels
+    # The filter refitted on each feature set (the labels and M do not change). AUC on the evaluated labels
     for name, feats in (("real", None), ("noise", noise), ("planted", planted)):
         if feats is not None:
             EV[list(FEATURES)] = feats
@@ -855,7 +855,7 @@ def self_test(seed=0, real=True):
             base = trade_stats(variant_series(B, acc, "base", "b", eval_c)["trades"])
             filt = trade_stats(variant_series(B, acc, "learned", "b", eval_c)["trades"])
             q, n1, n0 = base["profitable"], int(y.sum()), int((1 - y).sum())
-            # se of the share in a random subset of the base trades minus the base share; null sd of the AUC
+            # se of the share in a random subset of the base trades minus the base share, null sd of the AUC
             # sqrt((n1 + n0 + 1) / (12 n1 n0))
             se_q = math.sqrt(q * (1 - q) * max(1 / filt["trades"] - 1 / base["trades"], 0.0))
             out["noise_profitable_gain"] = round(filt["profitable"] - q, 4)
@@ -869,7 +869,7 @@ def self_test(seed=0, real=True):
     return out
 
 
-# ---------------------------------------------------------------- analysis
+#  analysis
 def analyze(B, wf, M, fits, n_train, holidays, numbers, log, times, write=True):
     """Tables of the 8 variants (and the logistic filter) from the first month M
     to the end of the data, on the cohorts that start from M: both timings, both
@@ -891,7 +891,7 @@ def analyze(B, wf, M, fits, n_train, holidays, numbers, log, times, write=True):
              + [(f"2+borrow{f}", cfg.PAIRSML_COST_MAIN, f) for f in cfg.PAIRSML_BORROW])
     S = {(v, tm): variant_series(B, acc, v, tm, eval_c) for v in SPEC for tm in TIMINGS}
     rows, yrows, daily, tstats = [], [], [], {}
-    # One row per variant, timing, capital measure, cost and sub-period; years and daily series on committed capital
+    # One row per variant, timing, capital measure, cost and sub-period. Years and daily series on committed capital
     for (v, tm), s in S.items():
         ts = tstats[(v, tm)] = trade_stats(s["trades"])
         for cap, base in (("committed", "cap"), ("invested", "inv")):
@@ -919,7 +919,7 @@ def analyze(B, wf, M, fits, n_train, holidays, numbers, log, times, write=True):
         r = T[(T.variant == v) & (T.timing == tm) & (T.cost == str(cost)) & (T.period == period) & (T.capital == capital)]
         return float(r[col].iloc[0])
 
-    # ---- the filter out of sample: the openings of the evaluated cohorts
+    #  the filter out of sample: the openings of the evaluated cohorts
     EV = B["events"]
     sel = EV.cohort.isin(eval_c).values
     assert np.isfinite(wf["p_lgbm"][sel]).all() and np.isfinite(wf["p_logit"][sel]).all()
@@ -927,8 +927,8 @@ def analyze(B, wf, M, fits, n_train, holidays, numbers, log, times, write=True):
     auc = {k: float(roc_auc_score(EV.label.values[lab], wf[f"p_{k}"][lab])) for k in ("lgbm", "logit")}
     rej = {"lgbm": float(1 - acc["learned"][sel].mean()), "logit": float(1 - acc["logit"][sel].mean())}
 
-    # ---- rule, Ledoit-Wolf, predictions
-    # Variant 7 against the best of variants 1-4 on the same measure; rb: the net daily returns of a variant at
+    # as before rule, Ledoit-Wolf, predictions
+    # Variant 7 against the best of variants 1-4 on the same measure. rb: the net daily returns of a variant at
     # 2 bp, timing b, committed capital (the series of the Ledoit-Wolf tests)
     best = max(SIMPLE, key=lambda v: stat(v))
     s7 = stat("both")
@@ -985,7 +985,7 @@ def analyze(B, wf, M, fits, n_train, holidays, numbers, log, times, write=True):
             cfg.RESULTS / "exp35_events.parquet", index=False)
         pd.concat(daily, ignore_index=True).to_parquet(cfg.RESULTS / "exp35_daily.parquet", index=False)
 
-    # ---- printout
+    # summary
     st = CO[CO.evaluated].stocks
     log(f"\nevaluation {dates[d0].date()} .. {dates[-1].date()} ({len(days)} days), {len(eval_c)} cohorts from "
         f"{B['cohorts'][min(eval_c)]['month']}; stocks per cohort {st.min()} - {int(st.median())} - {st.max()} "
@@ -1013,7 +1013,7 @@ def analyze(B, wf, M, fits, n_train, holidays, numbers, log, times, write=True):
         log(f"  prediction {p['item']}: {p['value']:+.3f} -> {p['holds']}")
     log(f"check: P&L trade by trade vs vectorised {times['pnl_gap']:.1e}")
 
-    # ---- macros
+    # values
     numbers.set("pairsml_series", B["P"].shape[1], 0).set("pairsml_holidays", holidays, 0)
     numbers.set("pairsml_stocks_min", int(st.min()), 0).set("pairsml_stocks_median", int(st.median()), 0)
     numbers.set("pairsml_stocks_max", int(st.max()), 0).set("pairsml_stocks_first", int(CO.stocks.iloc[0]), 0)
@@ -1056,7 +1056,7 @@ def analyze(B, wf, M, fits, n_train, holidays, numbers, log, times, write=True):
         f"{(time.perf_counter() - times['start']) / 60:.1f} min")
 
 
-# ---------------------------------------------------------------- trial
+#  trial
 def trial():
     """Times on the real panel: eligibility of every cohort, the residual pass on
     1,000 days, 6 cohorts spread over the sample (formation with the Engle-Granger
@@ -1074,7 +1074,7 @@ def trial():
     # The residual pass timed on its first 1,000 days and scaled to the whole panel
     residuals(R_ex[:cfg.REPL_CORR_DAYS + 1 + 1000])
     t_res = (time.perf_counter() - t) * (D - cfg.REPL_CORR_DAYS - 1) / 1000
-    # 6 cohorts evenly spread; their times scaled to all cohorts
+    # 6 cohorts evenly spread, and their times scaled to all cohorts
     pick = [cohorts[i] for i in np.linspace(0, len(cohorts) - 1, 6).astype(int)]
     t = time.perf_counter()
     B = build(dates, P, R_ex, cohorts=pick, eps=np.zeros_like(R_ex))
@@ -1098,14 +1098,14 @@ def trial():
     print(f"estimate per run: {(t_el + t_res + t_coh + t_chk + t_fit) / 3600:.2f} h")
 
 
-# ---------------------------------------------------------------- the whole experiment
+#  the total experiment
 def main():
     """The whole experiment: the raw panel and its excess returns, build, the walk-forward filter, the trade-by-
     trade check on all trades, then analyze (results/exp35_* and the Pairsml macros)."""
     t_start = time.perf_counter()
     numbers, log = Numbers(), print
     dates, P, names, holidays = raw_panel()
-    # Excess returns over DGS1MO of the previous day (exp33's risk_free): residuals only; trading uses prices
+    # Excess returns over DGS1MO of the previous day (exp33's risk_free): residuals only, and trading uses prices
     R_ex = simple_returns(P) - EXP33.risk_free(dates)[:, None]
     log(f"{P.shape[1]} series, {len(dates)} trading days {dates[0].date()} to {dates[-1].date()} "
         f"({holidays} holidays dropped)", flush=True)

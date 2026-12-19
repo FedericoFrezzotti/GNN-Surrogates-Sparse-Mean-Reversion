@@ -114,7 +114,7 @@ def planted_regimes(n, k, t, half_life, regime_len, rng):
         g = rng.choice([-1.0, 1.0], k) * rng.uniform(0.5, 1.0, k)
         w = np.zeros(n)
         w[S] = g / np.linalg.norm(g)
-        z = ar1(b - a + 1, phi, rng)          # one extra point: the first increment has no jump
+        z = ar1(b - a + 1, phi, rng) # one extra point: the first increment has no jump
         # Random-walk increments with the w_r direction removed, plus the AR increments along w_r.
         dS[a:b] = eps[a:b] @ (np.eye(n) - np.outer(w, w)) + np.outer(np.diff(z), w)
         supports[r], weights[r], regime[a:b] = S, w, r
@@ -144,7 +144,7 @@ def self_test(seed=None, t=200_000, half_lives=(1, 5, 20), tol=0.01):
     out["vol_max_rel_error"] = vol_err
     out["vol_ok"] = bool(vol_err < 0.01)
 
-    # planted_regimes: one regime reproduces the AR(1); finite regimes have no jumps
+    # planted_regimes: one regime reproduces the AR(1) and finite regimes have no jumps
     for h in half_lives:
         X, _, _, W = planted_regimes(cfg.N_ASSETS, cfg.K, t, h, None, rng)
         p = X @ W[0]
@@ -155,7 +155,7 @@ def self_test(seed=None, t=200_000, half_lives=(1, 5, 20), tol=0.01):
     # Finite regimes: the increments into the first day of a regime look like any other (no jumps).
     X, regime, _, _ = planted_regimes(cfg.N_ASSETS, cfg.K, t, 5, 250, rng)
     d = np.abs(np.diff(X, axis=0))
-    at = np.flatnonzero(np.diff(regime) != 0)         # increment into the first day of a regime
+    at = np.flatnonzero(np.diff(regime) != 0) # increment into the first day of a regime
     rest = np.delete(d, at, axis=0)
     out["regime_jump_ratio"] = float(d[at].mean() / rest.mean())
     out["regime_max_boundary"], out["regime_max_other"] = float(d[at].max()), float(rest.max())

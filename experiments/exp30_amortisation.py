@@ -45,7 +45,7 @@ from src.diagnostics import phi2, sign_test
 from src.reporting import Numbers, p_value
 
 
-# Import a sibling experiment script by its path (experiments/ is not a package)
+# exp
 def _load(name):
     """The module experiments/<name>.py, executed once (its main does not run)."""
     path = pathlib.Path(__file__).with_name(f"{name}.py")
@@ -55,16 +55,16 @@ def _load(name):
     return mod
 
 
-EXP10 = _load("exp10_baselines")             # quintiles: exp10's relevance grades for lambdarank
+EXP10 = _load("exp10_baselines") # quintiles: exp10's relevance grades for lambdarank
 K = cfg.K
 OBJECTIVES = ("gmv", "spread", "nu")
-# The 9 preregistered node features; each also as its percentile rank inside the universe (18 inputs)
+# The 9 preregistered node features: each also as its percentile rank inside the universe (18 inputs)
 BASE_FEATS = ("vol", "phi_own", "corr_max", "corr_mean", "pca_resid", "eg_best", "prec_levels", "prec_returns",
               "gmv_lw")
 FEATS = [*BASE_FEATS, *(f"{f}_rank" for f in BASE_FEATS)]
 CLASSICAL = {"gmv": "gmv_lw", "spread": "prec_levels"}      # nu has no classical pre-selection (greedy and SA are)
 PRESEL = ("learned", "single", "classical", "corr")
-# Codes of the random streams: default_rng((AMORT_SEED, code, ...)) does not depend on the order of the loops
+# Codes of the random streams: default_rng((AMORT_SEED, code, etc)) does not depend on the order of the loops
 NEW_UNIVERSES, TEST_A_DRAW, RANDOM_PRESEL, SA_STREAM, RANDOM_SUPPORTS, LONG_SA = range(6)
 SUBS = {}
 
@@ -79,7 +79,7 @@ def subsets(n):
     return SUBS[n]
 
 
-# ---------------------------------------------------------------- objectives
+#  objectives
 def gmv_eval(Sig, sup, weights=False):
     """v(S) = 1 / (1' Sigma_S^-1 1) on every support (rows of sup), and the
     budget-constrained weights Sigma_S^-1 1 / (1' Sigma_S^-1 1).
@@ -87,7 +87,7 @@ def gmv_eval(Sig, sup, weights=False):
     Sig: (N, N) sample covariance of the daily log returns; sup: (m, K).
     Returns v (m,), and with weights=True also the weights (m, K), summing to 1."""
     B = Sig[sup[:, :, None], sup[:, None, :]]
-    # x = Sigma_S^-1 1 for every support at once; its sum is 1' Sigma_S^-1 1
+    # x = Sigma_S^-1 1 for every support at once, and its sum is 1' Sigma_S^-1 1
     x = np.linalg.solve(B, np.ones(sup.shape + (1,)))[..., 0]
     den = x.sum(axis=1)
     return (1.0 / den, x / den[:, None]) if weights else 1.0 / den
@@ -114,7 +114,7 @@ def evaluate(obj, c, sup, weights=False):
         return gmv_eval(c["Sig"], sup, weights)
     if obj == "spread":
         return spread_eval(c["G"], sup, weights)
-    nu, W = support_nu(c["A"], c["G"], sup)            # full numerator, NaN where Gamma_0[S,S] is not PD
+    nu, W = support_nu(c["A"], c["G"], sup) # full numerator, NaN where Gamma_0[S,S] is not PD
     return (nu, W) if weights else nu
 
 
@@ -127,7 +127,7 @@ def enumerate_all(obj, c, sup):
     return np.where(np.isfinite(out), out, np.inf)
 
 
-# ---------------------------------------------------------------- windows and features
+# windows and features
 def tstep(s):
     """Decision day of exp04's step s (row of the panel): t = T_IN + (s - 1) T_OUT."""
     return cfg.T_IN + (s - 1) * cfg.T_OUT
@@ -141,7 +141,7 @@ def context(X, cols, s):
     t, s, n, S_in (T_IN, n), S_out (T_OUT, n), R (T_IN - 1, n) daily log returns,
     Sig (their covariance, ddof 1), G = Gamma_0 of the levels, and A when n <= AMORT_A_N."""
     t = tstep(s)
-    # Estimation: the T_IN days before t (rows t - T_IN .. t - 1); verification: the T_OUT days from t
+    # Estimation: the T_IN days before t (rows t - T_IN ... t - 1); verification: the T_OUT days from t
     S_in, S_out = X[t - cfg.T_IN:t][:, cols], X[t:t + cfg.T_OUT][:, cols]
     R = np.diff(S_in, axis=0)
     c = dict(t=t, s=s, n=len(cols), S_in=S_in, S_out=S_out, R=R, Sig=np.cov(R.T), G=covariance(S_in))
@@ -160,7 +160,7 @@ def eg_blocked(S, block=None):
     Y = np.asarray(S, float)
     Yc = Y - Y.mean(axis=0)
     C = Yc.T @ Yc
-    b = C / np.diag(C)[None, :]                      # b[i, j]: slope of y_i on y_j
+    b = C / np.diag(C)[None, :] # b[i, j]: slope of y_i on y_j
     n = Y.shape[1]
     block = block or max(1, int(5e6 // (n * Y.shape[0])))
     t = np.empty((n, n))
@@ -172,7 +172,7 @@ def eg_blocked(S, block=None):
         y, x0, x1 = de[..., 1:], e[..., 1:-1], de[..., :-1]
         s00, s01, s11 = (x0 * x0).sum(-1), (x0 * x1).sum(-1), (x1 * x1).sum(-1)
         s0y, s1y = (x0 * y).sum(-1), (x1 * y).sum(-1)
-        # OLS of de_t on (e_{t-1}, de_{t-1}) by the 2 x 2 normal equations; t of the coefficient g on e_{t-1}
+        # OLS of de_t on (e_{t-1}, de_{t-1}) by the 2 x 2 normal equations, t of the coefficient g on e_{t-1}
         with np.errstate(divide="ignore", invalid="ignore"):
             det = s00 * s11 - s01 ** 2
             g = (s11 * s0y - s01 * s1y) / det
@@ -195,7 +195,7 @@ def node_features(c):
     ab = np.abs(Cr)
     np.fill_diagonal(ab, np.nan)
     f["corr_max"], f["corr_mean"] = np.nanmax(ab, axis=1), np.nanmean(ab, axis=1)
-    # Standardised returns: unit variance = sum_k lambda_k v_ik^2; the first 3 components removed
+    # Standardised returns: unit variance = sum_k lambda_k v_ik^2: the first 3 components removed
     lam, V = np.linalg.eigh(Cr)
     f["pca_resid"] = 1.0 - (V[:, -3:] ** 2 * lam[-3:]).sum(axis=1)
     t = eg_blocked(S)
@@ -233,7 +233,7 @@ def node_labels(vals, sup, n):
     return f + o, best
 
 
-# ---------------------------------------------------------------- models
+#  models
 def fit_model(Fs, ys):
     """LightGBM lambdarank with exp10's fixed parameters, one query per universe
     and step, relevance = quintile of the label inside the query.
@@ -282,7 +282,7 @@ def preselect(obj, c, order):
     return sup[i].astype(np.int64), float(vals[i])
 
 
-# ---------------------------------------------------------------- search on the whole universe
+#  search on the whole universe
 def greedy(obj, c):
     """exp24's forward selection with the objective in place of nu.
 
@@ -366,7 +366,7 @@ def sa_moves(obj, n):
     return moves
 
 
-# ---------------------------------------------------------------- measures
+# measures
 def oos_measure(obj, c, sup, w):
     """Out of sample, weights frozen: realised variance of the portfolio's daily
     log returns (gmv), of the spread's daily changes (spread), phi2 of the spread (nu).
@@ -412,7 +412,7 @@ def beats(f_a, f_b, sup_a, sup_b):
     return float(f_a < f_b)
 
 
-# ---------------------------------------------------------------- checks
+# checks
 def direct_check(c, rng, objs=("gmv", "spread")):
     """Vectorised gmv and spread against a direct computation, support by
     support (inverse and eigenvalues of each K x K block): largest relative gap.
@@ -459,7 +459,7 @@ def self_test(seed=0):
     return out
 
 
-# ---------------------------------------------------------------- the pieces of the run
+#  the pieces of the run
 def universes(prices):
     """Training universes: exp04's (the first WF_UNIVERSES draws of WF_SEED, in
     their column order) and new ones from AMORT_SEED, as column indices."""
@@ -600,7 +600,7 @@ def window_rows(test, obj, w, c, res, rand, orders, opt, f_ref, med, vals_all, o
     return rows
 
 
-# ---------------------------------------------------------------- trial
+# the trial
 def trial(prices):
     """Time features, enumeration and SA at N = 30, 60 and 345 on the first test step; print
     the SA moves per second, the AMORT_SA_MOVES line for config and the estimated minutes."""
@@ -653,7 +653,7 @@ def trial(prices):
           f"total {(train + a + b) / 60:.0f} per run (plus LightGBM fits and the checks)")
 
 
-# ---------------------------------------------------------------- the whole experiment
+# the whole experiment
 def main():
     """self_test, training, test A, test B, then report() (CSV and amort_* macros)."""
     t0 = time.perf_counter()
@@ -671,7 +671,7 @@ def main():
         if obj != "nu":
             sa_moves(obj, n_all)
 
-    # ---- training: exact labels at N = 30, one model and one single feature per objective
+    #  training: exact labels at N = 30, one model and one single feature per objective
     print(f"=================== training: {cfg.AMORT_TRAIN_UNIVERSES} universes x steps {steps_train[0]}-"
           f"{steps_train[-1]}, every support enumerated", flush=True)
     unis = universes(prices)
@@ -704,7 +704,7 @@ def main():
     assert max(gaps.values()) <= 1e-12 and same30
     print(f"  ({(time.perf_counter() - t0) / 60:.1f} min)", flush=True)
 
-    # ---- test A: N = 60, every support enumerated
+    # test A: N = 60, every support enumerated
     print(f"\n=================== test A: {cfg.AMORT_A_WINDOWS} windows, N = {cfg.AMORT_A_N}", flush=True)
     # The steps (without replacement among the test steps) and a 60-asset universe for each, from one stream
     rngA = np.random.default_rng((cfg.AMORT_SEED, TEST_A_DRAW))
@@ -718,7 +718,7 @@ def main():
         t = time.perf_counter()
         F = node_features(c)
         t_feat = time.perf_counter() - t
-        # Streams keyed (AMORT_SEED, code, test 1 = A / 2 = B, window[, objective]); the random supports and
+        # Streams keyed (AMORT_SEED, code, test 1 = A / 2 = B, window[, objective]). The random supports and
         # the random orderings are the same for every objective of the window
         rnd = random_supports(c["n"], cfg.AMORT_OOS_RANDOM, np.random.default_rng((cfg.AMORT_SEED, RANDOM_SUPPORTS, 1, w)))
         for obj in OBJECTIVES:
@@ -748,7 +748,7 @@ def main():
                               rho=spearmanr(f_in, o_out, nan_policy="omit").statistic))
         print(f"  window {w}/{cfg.AMORT_A_WINDOWS} (step {s}): {(time.perf_counter() - t1) / 60:.1f} min", flush=True)
 
-    # ---- test B: N = 345, gmv and spread
+    #  test B: N = 345, gmv and spread
     print(f"\n=================== test B: steps {steps_test[0]}-{steps_test[-1]}, N = {n_all}", flush=True)
     cols_all = np.arange(n_all)
     rows_B, gapsB = [], {}
@@ -760,7 +760,7 @@ def main():
         t = time.perf_counter()
         F = node_features(c)
         t_feat = time.perf_counter() - t
-        # AMORT_B_RANDOM random supports for f_med; the first AMORT_OOS_RANDOM of them for the out-of-sample reference
+        # AMORT_B_RANDOM random supports for f_med, the first AMORT_OOS_RANDOM of them for the out-of-sample reference
         rnd_all = random_supports(n_all, cfg.AMORT_B_RANDOM, np.random.default_rng((cfg.AMORT_SEED, RANDOM_SUPPORTS, 2, w)))
         rnd = rnd_all[:cfg.AMORT_OOS_RANDOM]
         for k, obj in enumerate(("gmv", "spread")):
@@ -860,7 +860,7 @@ def report(T, rows_A, rows_B, spear, numbers, t0):
               f"{g.rho.median():+.3f}, positive in {100 * share:.0f}% of {len(g)} windows, sign test p = {p:.4f}")
         key = f"amort_{test.lower()}_{obj}_spearman"
         numbers.set(f"{key}", g.rho.median(), 3).set(f"{key}_positive", 100 * share, 0).set(f"{key}_p", p_value(p))
-    # Macros of the summary tables
+    # summary tables
     tags = {"learned": "learned", "single": "single", "classical": "classical", "corr": "corr", "random": "random",
             "greedy": "greedy", "sa9": "sanine", "sa60": "sasixty", "exact": "exact", "best": "best"}
     for r in S.itertuples():

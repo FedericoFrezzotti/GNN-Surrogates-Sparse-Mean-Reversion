@@ -48,7 +48,7 @@ def sharpe(daily):
 def universes():
     """(family, name, log prices): the S&P 500 universes of exp04, then the sectors."""
     spx = load_prices()
-    rng = np.random.default_rng(cfg.WF_SEED)         # exp04's first draws are its universes
+    rng = np.random.default_rng(cfg.WF_SEED) # exp04's first draws are its universes
     out = [("spx", f"spx{u}", spx[rng.choice(spx.columns, cfg.N_ASSETS, replace=False)])
            for u in range(1, cfg.WF_UNIVERSES + 1)]
     out += [("sector", sheet, load_prices(universe=sheet))
@@ -133,10 +133,10 @@ def main():
     st = self_test(cfg.SEED)
     assert all(v for k, v in st.items() if k.endswith("_ok")), st
 
-    # Candidates and the leakage test use separate streams; exp04 is read for a check
+    # Candidates and the leakage test use separate streams.
     # rng: the random candidates in universe and step order, then the noise column of univariate()
     rng = np.random.default_rng(cfg.DATASET_SEED)
-    check_rng = np.random.default_rng([cfg.DATASET_SEED, 1])   # leakage test: its own stream
+    check_rng = np.random.default_rng([cfg.DATASET_SEED, 1]) # leakage test: its own stream
     wf = pd.read_csv(cfg.RESULTS / "exp04_walkforward.csv")
     wf_best = wf[wf.basket == "best"].set_index(["universe", "step"])
     path = cfg.RESULTS / "exp08_dataset.parquet"
@@ -145,7 +145,7 @@ def main():
     leak_u = int(check_rng.integers(len(unis)))
     writer, sizes, diffs, leak = None, {}, [], None
 
-    # Each universe and step: candidates, features, labels, appended to one parquet file
+    # Each universe and step: candidates, features and labels
     for ui, (family, name, px) in enumerate(unis):
         X, cols = px.values, np.array(px.columns)
         subsets = np.array(list(combinations(range(X.shape[1]), cfg.K)))
@@ -206,7 +206,7 @@ def main():
             print(t[["feature", "median", "q25", "q75", "same_sign", "steps"]].to_string(
                 index=False, float_format=lambda x: f"{x:+.3f}"))
 
-    # LaTeX macros: nu's median Spearman and the strongest feature, per label and family
+    # Latex
     numbers = Numbers()
     for label, tag in (("oos_phi2", "phi"), ("oos_sharpe", "sharpe")):
         for fam in ("spx", "sector"):

@@ -28,7 +28,7 @@ from src.diagnostics import sign_test
 from src.reporting import use_thesis_style, save_figure, ACCENT, INK, MUTED
 
 
-# Import a sibling experiment script as a module, to reuse its functions
+# As before, import a sibling experiment script as a module, to reuse its functions
 def _load(name):
     """Import experiments/<name>.py as a module; its __main__ block does not run."""
     path = pathlib.Path(__file__).with_name(f"{name}.py")
@@ -43,14 +43,14 @@ def q3(x):
     return np.nanpercentile(x, [50, 25, 75])
 
 
-# Spearman on the pairs where both values are finite; NaN with fewer than 10 pairs
+# Spearman on the pairs where both values are finite (NaN if with fewer than 10 pairs)
 def rho(a, b):
     """Spearman correlation of two (n,) arrays on the pairs where both are finite."""
     ok = np.isfinite(a) & np.isfinite(b)
     return spearmanr(a[ok], b[ok]).statistic if ok.sum() >= 10 else np.nan
 
 
-# ---------------------------------------------------------------- E
+# E
 def part_e(rng):
     """AR(1) with half-lives log-uniform in a band; phi2 and VR(10) on two
     halves; Spearman between halves and with the true phi2.
@@ -101,7 +101,7 @@ def part_e(rng):
           f"{near.phi2:+.3f}")
 
 
-# ---------------------------------------------------------------- B
+# B
 def part_b():
     """Split-half Spearman of phi2 and VR(10) on the 500 best supports by nu.
 
@@ -122,7 +122,7 @@ def part_b():
         # exp08's decision days: steps of T_OUT days, each with T_IN days before it and T_OUT after
         starts = list(range(cfg.T_IN, len(X) - cfg.T_OUT + 1, cfg.T_OUT))
         for s, t in enumerate(starts, 1):
-            # nu on every support; keep the DATASET_TOP smallest among the valid ones
+            # nu on every support, keep the DATASET_TOP smallest among the valid ones
             S_in = X[t - cfg.T_IN:t]
             nu, W = support_nu(fit_var1(S_in), covariance(S_in), subsets)
             valid = np.flatnonzero(np.isfinite(nu))
@@ -157,7 +157,7 @@ def part_b():
         print(f"  {family:<6} H={H}: " + "   ".join(out) + f"   ({len(g)} queries)")
 
 
-# ---------------------------------------------------------------- A
+# A
 def part_a(rng):
     """Recovery of the planted support over N x T_IN x half-life.
 
@@ -245,7 +245,7 @@ def part_a(rng):
     print("figure:", save_figure(fig, "planted_grid"))
 
 
-# ---------------------------------------------------------------- D
+# D
 def part_d():
     """exp03 with execution delay 0, against the default (delay 1).
 
@@ -253,7 +253,7 @@ def part_d():
     table reports medians across windows in %.
     Writes results/exp13_delay0.csv, one column per delay.
     """
-    # Rerun exp03 with delay 0; it writes exp03_trading_delay0.csv next to the default csv
+    # Rerun exp03 with delay 0 which writes exp03_trading_delay0.csv next to the default csv
     subprocess.run([sys.executable, str(ROOT / "experiments" / "exp03_trading.py"), "--exec-delay", "0"],
                    cwd=ROOT, check=True, stdout=subprocess.DEVNULL)
     rows = []
@@ -303,7 +303,7 @@ def main(parts="EBAD"):
     print(f"\ntotal time: {(time.perf_counter() - t0) / 60:.1f} min")
 
 
-# Command line: --parts picks the parts, all four by default
+# Command line: th parts picks the parts, all four by default
 if __name__ == "__main__":
     ap = argparse.ArgumentParser()
     ap.add_argument("--parts", default="EBAD", help="which parts to run, e.g. A or EB")

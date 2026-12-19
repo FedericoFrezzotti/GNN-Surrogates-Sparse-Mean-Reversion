@@ -2,7 +2,7 @@
 import numpy as np
 
 
-# The out-of-sample criterion of the whole thesis (labels, tables): phi^2 of the basket value.
+# The out-of-sample criterion of the entire thesis (labels, tables): phi^2 of the basket value.
 def phi2(series):
     """Squared lag-1 autocorrelation of a basket's value: the out-of-sample
     analogue of nu. Low = mean-reverting, close to 1 = random walk."""
@@ -23,7 +23,7 @@ def half_life(phi_squared):
     return float(np.log(2) / abs(np.log(phi)))
 
 
-# (T, N) block, asset indices and weights -> (T,) basket value.
+# (T, N) block, asset indices and weights with (T,) basket value.
 def basket_series(prices_block, idx, weights):
     """Value path of a basket over a price block."""
     return prices_block[:, idx] @ weights
@@ -35,16 +35,16 @@ def condition_numbers(G, subsets):
     return np.array([np.linalg.cond(G[np.ix_(i, i)]) for i in subsets])
 
 
-# Share of the reference strictly below the median of `values`.
+# Find the percintile, share of the reference strictly below the median of `values.
 def percentile_of(values, reference):
     """Where `values` sit in the distribution of `reference`, in percent.
     Lower is better when the quantity is phi^2."""
-    # NaN in the reference (e.g. a degenerate basket) is dropped, so it counts neither above nor below.
+    # NaN in the reference (for example a degenerate basket) is dropped, so it counts neither above nor below.
     reference = reference[np.isfinite(reference)]
     return 100.0 * np.mean(reference < np.median(values))
 
 
-# The selection-bias yardstick: the max of n standard normals is about sqrt(2 ln n).
+# The selection-bias: the max of n standard normals is about sqrt(2 ln n).
 def expected_best_by_chance(n_trials):
     """sqrt(2 ln n): how many standard deviations the best of n noisy draws
     looks better than average, with zero real signal."""
@@ -59,5 +59,5 @@ def sign_test(x):
     x = np.asarray(x, float)
     x = x[np.isfinite(x) & (x != 0)]
     k = int((x > 0).sum())
-    # Under the null each nonzero value is positive with probability 1/2: k ~ Binomial(len(x), 1/2).
+    # Under the null each nonzero value is positive with probability 1/2: k as a  Binomial(len(x), 1/2).
     return k / len(x), float(binomtest(k, len(x), 0.5).pvalue)

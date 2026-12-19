@@ -42,7 +42,7 @@ from src.diagnostics import sign_test
 from src.reporting import Numbers, p_value
 
 
-# Import a sibling experiment script as a module, to reuse its functions
+# As always Import an experiment script as a module, to use again its functions
 def _load(name):
     """Import experiments/<name>.py as a module; its __main__ block does not run."""
     path = pathlib.Path(__file__).with_name(f"{name}.py")
@@ -52,17 +52,17 @@ def _load(name):
     return mod
 
 
-EXP01 = _load("exp01_premise")              # N_TOP: the draw replayed after every window
-EXP06 = _load("exp06_graph_stability")      # window: share of cointegrated pairs
-EXP08 = _load("exp08_dataset")              # universes (exp11's check)
-EXP11 = _load("exp11_target_reliability")   # full_length
-# K in the macro names (letters only); the reliability horizon is the whole out-of-sample window
+EXP01 = _load("exp01_premise") # N_TOP: the draw replayed after every window
+EXP06 = _load("exp06_graph_stability") # window: share of cointegrated pairs
+EXP08 = _load("exp08_dataset") # universes (exp11's check)
+EXP11 = _load("exp11_target_reliability") # full_length
+
 K_TAGS = {3: "three", 4: "four", 5: "five", 6: "six"}
 H = cfg.T_OUT
-HALF = H // 2                               # exp11: halves [t, t + H/2) and [t + H/2, t + H)
+HALF = H // 2 # exp11: halves [t, t + H/2) and [t + H/2, t + H)
 
 
-# ---------------------------------------------------------------- measures
+#  measures
 def enumerate_nu(S_in, subsets):
     """nu and weights of every support, in blocks of CARD_BLOCK."""
     # One VAR(1) and Gamma_0 on the whole window; the blocks only bound the memory of support_nu
@@ -144,7 +144,7 @@ def correlated_universe(px, start, rng):
     return [seed] + list(np.argsort(-c, kind="stable")[:cfg.N_ASSETS - 1]), seed
 
 
-# ---------------------------------------------------------------- checks
+## checks
 def exp11_check():
     """split_half on exp11's universes, steps and random supports (its seed):
     must give back exp11's phi2 at H = T_OUT, query by query.
@@ -170,7 +170,7 @@ def exp11_check():
     return dev, n
 
 
-# ---------------------------------------------------------------- run
+# run trial#
 # Every exp01 window: premise and reliability per K on real and noise panels, then the
 # correlated universe on the same dates. Returns (records, max gap to exp01, times)
 def run(n_windows, k6_windows, log=print):
@@ -181,13 +181,13 @@ def run(n_windows, k6_windows, log=print):
     """
     prices = load_prices()
     subsets = {K: np.array(list(combinations(range(cfg.N_ASSETS), K))) for K in cfg.CARD_KS}
-    rng01 = np.random.default_rng(cfg.SEED)                      # exp01's generator, replayed
+    rng01 = np.random.default_rng(cfg.SEED)# exp01's generator, replayed
     # Own streams: reliability per (source, K), noise, seed assets, part (b) reliability
     s_rel, s_noise, s_seed, s_clust = np.random.SeedSequence(cfg.CARD_SEED).spawn(4)
     rel = {(src, K): np.random.default_rng(c) for (src, K), c in
            zip([(src, K) for src in ("real", "noise") for K in cfg.CARD_KS], s_rel.spawn(2 * len(cfg.CARD_KS)))}
     noise_rng, seed_rng, clust_rng = (np.random.default_rng(x) for x in (s_noise, s_seed, s_clust))
-    # exp01's results, to check dates and Spearman; Engle-Granger 5% critical value
+    # exp01's results, to check dates and Spearman and Engle-Granger 5% critical value
     ex01 = pd.read_csv(cfg.RESULTS / "exp01_premise.csv")
     crit = eg_critical(cfg.T_IN)
     rows, dev01, times = [], 0.0, {}
@@ -251,7 +251,7 @@ def main(trial=False, short_k6=False):
     """Checks, then parts (a) and (b); writes results/exp20_robustness.csv and the card_* and
     clust_* macros. trial=True only times CARD_TRIAL_WINDOWS windows."""
     t0 = time.perf_counter()
-    # --trial: time a few windows, extrapolate to N_WINDOWS, write nothing
+    # trial: time a few windows, extrapolate to N_WINDOWS, write nothing
     if trial:
         n = cfg.CARD_TRIAL_WINDOWS
         df, dev01, times = run(n, n)
@@ -326,7 +326,7 @@ def main(trial=False, short_k6=False):
     print(f"  exp06 (exp04's universes, every step): cointegrated {ref['GraphCointShareReal']}% real, "
           f"{ref['GraphCointShareNoise']}% noise")
     print(f"  distinct seed assets: {a.seed_asset.nunique()} of {len(a)}")
-    # Macros for part (b)
+    # Macros, part (b)
     s = summ["correlated"]
     (numbers.set("clust_premise", s["premise"], 3).set("clust_premise_positive", 100 * s["positive"], 0)
      .set("clust_premise_sign_p", p_value(s["sign_p"])).set("clust_within", s["within"], 3)

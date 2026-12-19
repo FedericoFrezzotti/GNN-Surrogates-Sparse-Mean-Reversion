@@ -49,10 +49,10 @@ def thresholds(forecast_path, alpha=None):
     alpha = cfg.ALPHA_BAND if alpha is None else alpha
     p_min, p_max = float(np.min(forecast_path)), float(np.max(forecast_path))
     R = alpha * (p_max - p_min)
-    return p_min + R, p_max - R          # (b_min, b_max)
+    return p_min + R, p_max - R  # (b_min, b_max)
 
 
-# The cost formula of the module docstring in closed form (eq:cost in the manuscript).
+# The cost formula of the module docstring in closed form (eq:cost in the thesis).
 def round_trip_cost(k=None, capital=None):
     """Dollar cost of one full round trip (open + close) on k legs with gross
     notional `capital`: 2 (COST_BPS/1e4) capital + 2 k COST_FIXED_LEG.
@@ -62,7 +62,7 @@ def round_trip_cost(k=None, capital=None):
     return 2 * (cfg.COST_BPS / 1e4) * capital + 2 * k * cfg.COST_FIXED_LEG
 
 
-# z_t = (x_t - mean) / std over x_{t-L} .. x_{t-1}: day t is outside its own window, so |z| is unbounded.
+# z_t = (x_t - mean) / std over x_{t-L}     x_{t-1}: day t is outside its own window, so |z| is unbounded.
 def zscore(values, lookback=None):
     """Rolling z-score of x_t against the mean and (population) std of the
     `lookback` observations x_{t-lookback}, ..., x_{t-1}: day t is excluded,
@@ -78,7 +78,7 @@ def zscore(values, lookback=None):
     m, s = win.mean(axis=1), win.std(axis=1)
     # A flat window (zero std relative to the level) gives no z: left NaN.
     ok = s > 1e-12 * np.maximum(1.0, np.abs(m))
-    # tail is a view on z: filling it fills z from day `lookback` on.
+    # tail is a view on z: filling it fills z from day 'lookback' on.
     tail = z[lookback:]
     tail[ok] = (x[lookback:][ok] - m[ok]) / s[ok]
     return z
@@ -104,7 +104,7 @@ def _signal_states(z, z_entry, z_exit, z_stop):
     out = np.zeros(len(z), int)
     stop = np.zeros(len(z), bool)
     for t, zt in enumerate(z.tolist()):
-        if zt != zt:                      # NaN: no information, keep the state
+        if zt != zt:                      # NaN: if no information, keep the state
             out[t] = state
             continue
         # After a stop the same side waits until z is back inside the entry band: no re-entry into the move.
@@ -132,7 +132,7 @@ def _signal_states(z, z_entry, z_exit, z_stop):
     return out, stop
 
 
-# The one trading rule of the thesis: every selector's basket goes through this function.
+# The one trading rule of my thesis: every selector's basket goes through this function.
 def run(S_in, S_out, idx, weights, **overrides):
     """Trade one basket over one evaluation window with the z-score rule.
 
@@ -140,7 +140,7 @@ def run(S_in, S_out, idx, weights, **overrides):
     cfg.USE_LOG_PRICES). The last Z_LOOKBACK days of S_in are exactly the
     window behind the first day of S_out, so z is defined from the first
     trading day; they are not traded themselves. Overrides take the
-    lower-case name of a config parameter, e.g. run(..., z_entry=1.5).
+    lower-case name of a config parameter, e.g. run(  , z_entry=1.5).
 
     Returns gross_pnl, costs, net_pnl (dollars), net_return (net_pnl / CAPITAL),
     n_trades (round trips), n_stops, days_in_market, max_drawdown (dollars, on
@@ -175,7 +175,7 @@ def run(S_in, S_out, idx, weights, **overrides):
         held[D:] = signal[:n - D]
         stop_exec[D:] = stopped[:n - D]
     if n:
-        held[-1] = 0                              # liquidate at the last close
+        held[-1] = 0  # liquidate at the last close
 
     # Sizing: the |dollar| amounts of the legs add up to CAPITAL at entry; the signs come from w.
     unit = p["capital"] * w / np.abs(w).sum()     # dollars per asset, long side
@@ -193,19 +193,19 @@ def run(S_in, S_out, idx, weights, **overrides):
             daily[t] = shares @ (P[t] - P[t - 1])
         if held[t] == prev:
             continue
-        if prev != 0:                             # close
+        if prev != 0:  # close the position
             tr = trades[-1]
             gross += shares @ (P[t] - P[tr["entry"]])
             cost_t[t] += rate * np.abs(shares * P[t]).sum() + legs * fixed
             tr.update(exit=t, stop=bool(stop_exec[t]))
             shares = np.zeros(len(w))
-        if held[t] != 0:                          # open
+        if held[t] != 0:  # open the position
             shares = held[t] * unit / P[t]
             cost_t[t] += rate * np.abs(shares * P[t]).sum() + legs * fixed
             trades.append(dict(entry=t, side=int(held[t])))
         prev = held[t]
 
-    # Drawdown on the cumulative daily net P&L, the peak starting from 0.
+    # Drawdown on the cumulative daily net P&L, (the peak starting from 0).
     daily_net = daily - cost_t
     cum = np.cumsum(daily_net)
     peak = np.maximum.accumulate(np.concatenate([[0.0], cum]))[1:]
@@ -225,7 +225,7 @@ def run(S_in, S_out, idx, weights, **overrides):
     )
 
 
-# Used by self_test: an independent recomputation, so a bookkeeping bug in run() cannot hide.
+# Used by self_test: an independent recomputation, so that a bookkeeping bug in run() cannot hide.
 def _accounting_error(S_out, w, res):
     """Recompute every execution from the trade log, independently of run().
     Returns the largest discrepancy in dollars."""
@@ -267,7 +267,7 @@ def self_test(seed=73, n_sims=2000, k=5, vol=0.015, phi=0.8):
     err = 0.0
     out = {}
 
-    # noise: random weights on independent walks; signal: the last asset solved so that w's_t
+    # noise: random weights on independent walks. Signal is the last asset solved so that w's_t
     # is exactly the AR(1) u_t plus a constant.
     def simulate(kind):
         """One window of L + T days: log prices (L + T, k) and unit-norm weights (k,), kind "noise" or "signal"."""
@@ -285,7 +285,7 @@ def self_test(seed=73, n_sims=2000, k=5, vol=0.015, phi=0.8):
         w = w / np.linalg.norm(w)
         return S, w
 
-    # n_sims windows per kind: the mean gross P&L against its standard error.
+    # n_sims windows per type: the mean gross P&L against its standard error.
     for kind in ("noise", "signal"):
         gross, net, costs, trades = (np.empty(n_sims) for _ in range(4))
         for i in range(n_sims):
@@ -307,10 +307,10 @@ def self_test(seed=73, n_sims=2000, k=5, vol=0.015, phi=0.8):
     # set to mean + 5 std of its window. z goes from 0 to 5 and back.
     a = 0.01
     p = a * np.tile([0.0, 1.0, 0.0, -1.0], (L + T) // 4 + 1)[:L + T]
-    t0 = 4 * ((L + 30) // 4) + 1                 # out of sample; p[t0 - 1] = 0
+    t0 = 4 * ((L + 30) // 4) + 1  # out of sample; p[t0 - 1] = 0
     p[t0] = p[t0 - L:t0].mean() + 5 * p[t0 - L:t0].std()
     w = np.ones(k) / np.sqrt(k)
-    S = base + np.outer(p, w)                    # w's_t = constant + p_t
+    S = base + np.outer(p, w) # w's_t = constant + p_t
     z = zscore(S @ w, L)
     capped = run(S[:L], S[L:], idx, w, use_log_prices=True)
     uncapped = run(S[:L], S[L:], idx, w, use_log_prices=True, z_stop=np.inf)

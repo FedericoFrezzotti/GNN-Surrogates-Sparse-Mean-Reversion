@@ -1,4 +1,4 @@
-"""Features of candidate baskets, for the surrogate (M3).
+"""Features of candidate baskets, for the surrogate.
 
 Every function sees only the log prices BEFORE the decision date t: the caller
 passes X_past = X[:t] (rows up to t - 1, columns = the N assets of the
@@ -92,7 +92,7 @@ def phi2_rows(B):
         return np.where(den > 0, ((a * b).sum(axis=1) / den) ** 2, np.nan)
 
 
-# AR(1) half-life ln 2 / |ln phi|, with phi = sqrt(phi2) clipped inside (0, 1).
+# AR(1) half-life ln 2 / |ln phi|, with phi = sqrt(phi2) put inside (0, 1).
 def half_life_rows(p2):
     """diagnostics.half_life, element-wise (NaN stays NaN)."""
     phi = np.sqrt(np.clip(p2, 1e-12, 1 - 1e-12))
@@ -125,7 +125,7 @@ def variance_ratio(B, q):
         return (B[:, q:] - B[:, :-q]).var(axis=1, ddof=1) / (q * np.diff(B, axis=1).var(axis=1, ddof=1))
 
 
-# The surrogate's input: one row of FEATURES per candidate, all from data before t.
+# The surrogate's input: one row of features per candidate, all from data before t.
 def candidate_features(X_past, supports):
     """Every feature of every candidate support at the decision date
     t = len(X_past). Uses X_past only. Returns (dict of (m,) arrays, weights
@@ -160,7 +160,7 @@ def candidate_features(X_past, supports):
         V = F[k][sup]
         f[f"node_{k}_mean"], f[f"node_{k}_std"] = V.mean(1), V.std(1)
 
-    # Previous step: the in-sample window that ended T_OUT days ago and the phi2 its weights realised
+    # In the previous step the in-sample window that ended T_OUT days ago and the phi2 its weights realised
     # over the last T_OUT days, the only out-of-sample evidence available at t.
     if len(X_past) >= T_in + T_out:
         S_prev, O_prev = X_past[-(T_in + T_out):-T_out], X_past[-T_out:]

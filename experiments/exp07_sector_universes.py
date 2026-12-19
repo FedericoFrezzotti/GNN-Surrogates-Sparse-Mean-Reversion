@@ -28,9 +28,9 @@ from src.graph import edges, eg_critical, upper
 from src.simulate import random_walks
 from src.reporting import Numbers, use_thesis_style, save_figure, ACCENT, CLOUD, INK, MUTED
 
-TOP_SHARE = 0.10                     # as in exp06
+TOP_SHARE = 0.10 # as in exp06
 EDGE_TYPES = ("coint", "corr")
-SIGNED = ("corr",)                   # ranked by |weight|; coint by weight
+SIGNED = ("corr",) # ranked by |weight|; coint by weight
 LABELS = {"utilities": "Utilities", "banks": "Banks", "technology": "Technology",
           "energy": "Energy", "industrials": "Industrials", "eurostoxx": "Euro Stoxx 50"}
 
@@ -67,7 +67,7 @@ def walk(X, crit):
         E = edges(X[t - cfg.T_IN:t])
         wins.append({k: upper(E[k]) for k in EDGE_TYPES})
     # Cointegrated at 5%: coint weight = -t, so t < crit <=> weight > -crit
-    coint = np.array([w["coint"] > -crit for w in wins])      # (windows, pairs)
+    coint = np.array([w["coint"] > -crit for w in wins]) # (windows, pairs)
     share = coint.mean(axis=1)
     # Consecutive windows: Spearman and top-edge Jaccard per edge type, as in exp06
     rows = []
@@ -107,7 +107,7 @@ def main():
 
     # Each sheet: the real panel through the exp04 steps, then same-size random walks
     for sheet, key in cfg.SECTOR_SHEETS.items():
-        px = load_prices(universe=sheet)        # complete, no stale stretch
+        px = load_prices(universe=sheet) # complete, no stale stretch
         X, n = px.values, px.shape[1]
         starts = list(range(cfg.T_IN, len(X) - cfg.T_OUT + 1, cfg.T_OUT))
         tag = dict(sheet=sheet, n_assets=n)
@@ -117,7 +117,7 @@ def main():
         rows += [dict(source="real", panel=0, **tag, oos_start=str(px.index[starts[r["step"] - 1]].date()),
                       **r) for r in real]
         # Reference: random-walk panels with the same days and series, same steps
-        # noise_max: % of windows in which the panel's most-cointegrated pair is cointegrated
+        # noise_max: percentage of windows in which the panel's most-cointegrated pair is cointegrated
         noise_share, noise_max = [], []
         for panel in range(1, cfg.SECTOR_NOISE_PANELS + 1):
             noise, sh, cnt = walk(random_walks(len(X), n, rng), crit)
@@ -143,7 +143,7 @@ def main():
     df.to_csv(cfg.RESULTS / "exp07_sector_universes.csv", index=False)
     pd.DataFrame(pair_rows).to_csv(cfg.RESULTS / "exp07_top_pairs.csv", index=False)
 
-    # S&P 500 random universes, as exp06 computed them (every window once)
+    # S&P 500 random universes, as exp06 calculated them (every window once)
     # Real: the first window of every pair, plus the second window of each universe's last pair.
     # Noise: exp06 draws a fresh panel per pair, so both windows of every pair count
     e6 = pd.read_csv(cfg.RESULTS / "exp06_graph_stability.csv")
@@ -200,7 +200,7 @@ def main():
     fig, (ax1, ax2) = plt.subplots(2, 1, figsize=(5.4, 4.6), sharex=True)
     pos = np.arange(len(groups))
 
-    # Paired boxplots at each group's position: real in accent, noise in cloud
+    # Paired boxplots at each group's position
     def paired(ax, pairs):
         """Two boxes per group (real, noise; NaN dropped), whiskers at the 5th-95th percentiles."""
         for k, color in enumerate((ACCENT, CLOUD)):
@@ -225,7 +225,7 @@ def main():
     ticks = {"spx": "S&P 500,\nrandom 30", "eurostoxx": "Euro Stoxx\n50 ({n})"}
     ax2.set_xticks(pos, [ticks.get(g["key"], g["label"] + "\n({n})").format(n=g["n"])
                          for g in groups], fontsize=7)
-    # Dotted line between the Euro Stoxx sheets and the S&P 500 group, the last one
+    # Dotted line between the Euro Stoxx sheets and the S&P 500 group
     for ax in (ax1, ax2):
         ax.axvline(len(groups) - 1.5, color=MUTED, lw=0.6, ls=":")
     fig.legend([Patch(facecolor=ACCENT, edgecolor=MUTED), Patch(facecolor=CLOUD, edgecolor=MUTED)],

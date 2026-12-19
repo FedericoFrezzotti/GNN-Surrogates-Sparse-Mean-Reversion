@@ -9,7 +9,7 @@ import config as cfg
 from src.data_io import xlsx_to_pickle, load_prices
 
 if __name__ == "__main__":
-    # Cache every sheet of the workbook as a pickle; report raw vs gap-free columns
+    # Cache for every sheet of the workbook as a pickle: report raw vs gap-free columns
     panel = xlsx_to_pickle()
     print(f"sheets: {list(panel)}")
     for name, df in panel.items():
@@ -21,9 +21,7 @@ if __name__ == "__main__":
     print(f"\n{cfg.UNIVERSE}: {px.shape[1]} complete series, "
           f"{px.index[0].date()} to {px.index[-1].date()}")
 
-    # LaTeX macros that describe the data set in the manuscript
-    # (totals from the raw sheet; the complete count and the dates from the cleaned panel, which has
-    # the same rows: load_prices drops columns only)
+    # LaTeX macros that describe the data
     from src.reporting import Numbers
     (Numbers()
      .set("data_series_total", raw.shape[1], 0)

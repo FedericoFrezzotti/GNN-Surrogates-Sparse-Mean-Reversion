@@ -77,26 +77,26 @@ def qis(Y, k=None):
     if k is None or (isinstance(k, float) and math.isnan(k)):
         Y = Y - Y.mean(axis=0)
         k = 1
-    n = N - k                                            # effective sample size
-    c = p / n                                            # concentration ratio
+    n = N - k   # effective sample size
+    c = p / n   # concentration ratio
     sample = Y.T @ Y / n
     sample = (sample + sample.T) / 2
     lambda1, u = np.linalg.eigh(sample)
-    lambda1 = lambda1.clip(min=0)                        # negative eigenvalues from rounding set to 0
+    lambda1 = lambda1.clip(min=0)  # negative eigenvalues from rounding set to 0
     order = np.argsort(lambda1, kind="stable")
     lambda1, u = lambda1[order], u[:, order]
     h = (min(c ** 2, 1 / c ** 2) ** 0.35) / p ** 0.35    # smoothing parameter
-    invlambda = 1 / lambda1[max(1, p - n + 1) - 1:p]     # inverse of the non-null eigenvalues
+    invlambda = 1 / lambda1[max(1, p - n + 1) - 1:p]  # inverse of the non-null eigenvalues
     Lj = np.repeat(invlambda[:, None], min(p, n), axis=1)   # like 1/lambda_j (constant along a row)
-    Lj_i = Lj - Lj.T                                     # like (1/lambda_j) - (1/lambda_i)
+    Lj_i = Lj - Lj.T   # like (1/lambda_j) - (1/lambda_i)
     theta = (Lj * Lj_i / (Lj_i * Lj_i + Lj * Lj * h ** 2)).mean(axis=0)    # smoothed Stein shrinker
     Htheta = (Lj * (Lj * h) / (Lj_i * Lj_i + Lj * Lj * h ** 2)).mean(axis=0)   # its conjugate
-    Atheta2 = theta ** 2 + Htheta ** 2                   # its squared amplitude
+    Atheta2 = theta ** 2 + Htheta ** 2  # its squared amplitude
     # p <= n: every eigenvalue shrunk by the same formula; p > n: the p - n null eigenvalues share one value delta0
     if p <= n:
         delta = 1 / ((1 - c) ** 2 * invlambda + 2 * c * (1 - c) * invlambda * theta + c ** 2 * invlambda * Atheta2)
     else:
-        delta0 = 1 / ((c - 1) * np.mean(invlambda))      # shrinkage of the null eigenvalues
+        delta0 = 1 / ((c - 1) * np.mean(invlambda))    # shrinkage of the null eigenvalues
         delta = np.concatenate((np.repeat(delta0, p - n), 1 / (invlambda * Atheta2)))
-    deltaQIS = delta * (lambda1.sum() / delta.sum())     # trace preserved
+    deltaQIS = delta * (lambda1.sum() / delta.sum())    # trace preserved
     return (u * deltaQIS) @ u.T, deltaQIS, u

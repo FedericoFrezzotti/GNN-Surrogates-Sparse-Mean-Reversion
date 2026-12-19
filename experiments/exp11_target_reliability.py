@@ -46,7 +46,7 @@ def _exp08():
 
 
 EXP08 = _exp08()
-# Measures in table order; TAGS and H_TAGS build the LaTeX macro names
+# Measures
 MEASURES = ("phi2", "vr10", "crossings", "df_t", "sharpe", "vol")
 TAGS = {"phi2": "phi", "vr10": "vr", "crossings": "cross", "df_t": "df", "sharpe": "sharpe", "vol": "vol"}
 H_TAGS = {125: "halfyear", 250: "year", 500: "twoyears"}
@@ -68,7 +68,7 @@ def half_measures(S_warm, O, sup, W):
             "vol": np.diff(B, axis=1).std(axis=1, ddof=1)}
 
 
-# Spearman-Brown: reliability r of one half projected to the doubled (full) length
+# Spearman-Brown: reliability r of one half projected to the doubled (in this case the full) length
 def full_length(r):
     """Spearman-Brown prophecy for a doubled length: 2 r / (1 + r)."""
     return 2 * r / (1 + r)
@@ -87,7 +87,7 @@ def main():
     for family, name, px in EXP08.universes():
         t_u = time.perf_counter()
         X = px.values
-        # Every K-asset support; walk-forward steps of T_OUT days starting at t = T_IN
+        # Every K-asset support, walk-forward steps of T_OUT days starting at t = T_IN
         subsets = np.array(list(combinations(range(X.shape[1]), cfg.K)))
         starts = list(range(cfg.T_IN, len(X) - cfg.T_OUT + 1, cfg.T_OUT))
         for s, t in enumerate(starts, 1):
@@ -116,7 +116,7 @@ def main():
                                      median_h1=np.nanmedian(a), median_h2=np.nanmedian(b)))
         print(f"  {name:<10} {len(starts)} steps, {time.perf_counter() - t_u:.0f} s", flush=True)
 
-    # Per-query records; exp12, exp13, exp14 and exp20 read this csv
+    # Per-query records. Updated: exp12, exp13, exp14 and exp20 read this csv
     df = pd.DataFrame(recs)
     cfg.RESULTS.mkdir(parents=True, exist_ok=True)
     df.to_csv(cfg.RESULTS / "exp11_target_reliability.csv", index=False)
@@ -140,7 +140,7 @@ def main():
               f"(median [25%, 75%] over queries); between = over the queries")
         print(g.drop(columns="family").to_string(index=False, float_format=lambda x: f"{x:+.3f}"))
 
-    # LaTeX macros for the manuscript
+    # for latex
     numbers = Numbers()
     for r in summ.itertuples():
         key = f"rel_{r.family}_{TAGS[r.measure]}_{H_TAGS[r.horizon]}"

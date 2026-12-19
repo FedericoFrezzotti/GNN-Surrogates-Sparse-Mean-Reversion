@@ -56,7 +56,7 @@ from src.simulate import planted_regimes
 from src.reporting import Numbers, use_thesis_style, save_figure, p_value, ACCENT, CLOUD, INK, MUTED
 
 
-# Import a sibling experiment script as a module, to reuse its functions
+# Import an experiment script as a module, to reuse its functions
 def _load(name):
     """Import experiments/<name>.py as a module; its __main__ block does not run."""
     path = pathlib.Path(__file__).with_name(f"{name}.py")
@@ -66,7 +66,7 @@ def _load(name):
     return mod
 
 
-EXP10 = _load("exp10_baselines")             # PREDICTORS, fit_ridge, blocks, quintiles
+EXP10 = _load("exp10_baselines") # PREDICTORS, fit_ridge, blocks, quintiles
 # exp10's predictors; NOPREV drops the two that look at the previous window
 PRED = EXP10.PREDICTORS
 NOPREV = [f for f in PRED if not f.startswith("prev_")]
@@ -83,21 +83,19 @@ H_TAGS = {125: "halfyear", 250: "year", 500: "twoyears"}
 LEVEL_TAGS = {"250": "short", "1000": "long", "none": "permanent"}
 # Origins of the randomly drawn candidates: the Spearman and random medians use only these
 DRAWN = ("random", "random+top")
-# The dataset and the two caches used by --evaluate-only
 DATA = cfg.RESULTS / "exp17_sim_dataset.parquet"
 NU375 = cfg.RESULTS / "exp17_nu375.parquet"
 LABELS_LONG = cfg.RESULTS / "exp17_labels_long.parquet"
 PREV_WINDOW = cfg.T_IN + cfg.T_OUT                # the days the prev_ features see
 
 
-# Label of a persistence level: the regime length as a string, "none" for one regime
+# Label of a persistence level: the regime length as a string
 def level_name(L):
     """'250', '1000' or 'none' for the regime length L in days (None = one regime)."""
     return "none" if L is None else str(L)
 
 
-# Simulated dataset: every candidate of every step of every universe and level,
-# streamed to DATA one step at a time
+# Simulated dataset: every candidate of every step of every universe and level, streamed to DATA one step at a time
 def build():
     """Write results/exp17_sim_dataset.parquet: one row per candidate, with level, split,
     universe, step, regime, assets, origin, is_planted, the FEATURES (float32) and oos_phi2."""
@@ -151,7 +149,7 @@ def build():
     writer.close()
 
 
-# ---------------------------------------------------------------- nu on 375 days
+# nu on 375 days
 def regenerate(split):
     """The training or test universes regenerated from their seeds, exactly as
     build() draws them: per level, the first (train) or second (test) child of
@@ -265,8 +263,8 @@ def nu375_table():
     return out
 
 
-# ---------------------------------------------------------------- models
-# exp10.fit_lgbm with explicit feature names: lambdarank on within-query quintiles of y
+# models
+# exp10.fit_lgbm with explicit feature names: lambdarank within the query quintiles of y
 def fit_lgbm(X, y, keys, names):
     """LightGBM lambdarank on X (rows, features), relevance = quintile of y (higher = better)
     inside each query; keys mark the queries, rows of a query contiguous. Returns the Booster."""
@@ -293,7 +291,7 @@ def ridge_coefficients(X, y):
     return pd.Series(model.coef_, index=PRED), (lambda Z: model.predict(np.nan_to_num((Z - mu) / sd)))
 
 
-# Spearman on the pairs where both values are finite; NaN with fewer than 10 pairs
+# Spearman on the pairs where both values are finite
 def rho(a, b):
     """Spearman correlation of two (n,) arrays on the pairs where both are finite."""
     ok = np.isfinite(a) & np.isfinite(b)
@@ -304,7 +302,7 @@ def rho(a, b):
 # with -phi2 on the drawn candidates, and the phi2 of the first pick
 def query_metrics(sc, g):
     """Metrics of the scores sc (higher = better) on the candidates g of one query: a dict."""
-    sc = np.where(np.isfinite(sc), sc, -np.inf)              # missing scores rank last
+    sc = np.where(np.isfinite(sc), sc, -np.inf) # missing scores rank last
     phi = g.oos_phi2.to_numpy()
     pl = np.flatnonzero(g.is_planted.to_numpy())[0]
     # 1 + candidates scored strictly higher, plus half of the others tied with the planted support
@@ -316,7 +314,7 @@ def query_metrics(sc, g):
                 candidates=len(g))
 
 
-# Train every model on one level's training universes and score its test queries;
+# Train every model on one level's training universes and score its test queries.
 # returns per-query metrics, diagnostics, and the level's full dataset
 def evaluate(lvl, extra, labels):
     """Fit and score every model of MODELS on one persistence level.
@@ -349,7 +347,7 @@ def evaluate(lvl, extra, labels):
                        for _, g in drawn.groupby(["universe", "step"])])
     best = sp.mean().abs().idxmax()
     sign = np.sign(sp.mean()[best])
-    # Models on the T_OUT label; ridge_copy = same ridge, refit to read its coefficients
+    # Models on the T_OUT label. ridge_copy = same ridge, refit to read its coefficients
     ridge = EXP10.fit_ridge(Xtr[ok], y[ok])
     coef, ridge_copy = ridge_coefficients(Xtr[ok], y[ok])
     lgbm = fit_lgbm(Xtr[ok], y[ok], keys[ok], PRED)
@@ -363,10 +361,10 @@ def evaluate(lvl, extra, labels):
     # If lambdarank on 1/0 is constant inside most test queries, refit it as binary
     groups = list(te.groupby(["universe", "step"], sort=True))
     flat = np.mean([np.ptp(lgbm_truth.predict(g[PRED].to_numpy(np.float32))) == 0 for _, g in groups])
-    if flat > 0.5:                                         # degenerate: constant inside the queries
+    if flat > 0.5: # degenerate: constant inside the queries
         truth_obj = "binary"
         lgbm_truth = fit_lgbm_truth(Xtr, planted, keys, truth_obj)
-    long_models, lost = {}, {}                           # same models on the longer labels
+    long_models, lost = {}, {} # same models on the longer labels
     for H in cfg.SIMSUR_LONG_HORIZONS:
         col = f"oos_phi2_{H}"
         if col not in tr:
@@ -377,7 +375,7 @@ def evaluate(lvl, extra, labels):
         lost[H] = (int(ok.sum() - okH.sum()), int(ok.sum()))
         long_models[f"ridge_h{H}"] = EXP10.fit_ridge(Xtr[okH], yH[okH])
         long_models[f"lgbm_h{H}"] = fit_lgbm(Xtr[okH], yH[okH], keys[okH], PRED).predict
-    noise = {}                                           # label noise: how many beat the planted support
+    noise = {} # label noise: how many beat the planted support
     # Per horizon H: (median share of the other candidates with a lower realized phi2 than the planted
     # support, median rank of the planted support in that order, queries where its label exists)
     for H, col in ((cfg.T_OUT, "oos_phi2"), *((H, f"oos_phi2_{H}") for H in cfg.SIMSUR_LONG_HORIZONS)):
@@ -396,7 +394,7 @@ def evaluate(lvl, extra, labels):
         noise[H] = (np.median(share), np.median(rank), len(share))
     # Total gain per feature of the LightGBM on the T_OUT label, normalised to shares in info
     gain = pd.Series(lgbm.feature_importance("gain"), index=PRED)
-    # Score every test query with every model; a model not fitted gets NaN scores
+    # Score every test query with every mode (a model not fitted gets NaN scores)
     rows, prev_rho = [], []
     for (u, s), g in groups:
         Xg = g[PRED].to_numpy(np.float32)
@@ -474,7 +472,7 @@ def main(evaluate_only=False):
         res.append(r)
     res = pd.concat(res, ignore_index=True)
 
-    # Wilcoxon, paired by query, on the rank of the planted support: model vs nu, and vs nu375
+    # Wilcoxon test, paired by query, on the rank of the planted support: model vs nu, and vs nu375
     for ref, col in (("nu", "wilcoxon_rank_vs_nu_p"), ("nu375", "wilcoxon_rank_vs_nu375_p")):
         pv = {}
         for (lvl, m), g in res.groupby(["level", "model"], sort=False):
@@ -487,7 +485,7 @@ def main(evaluate_only=False):
         res[col] = [pv.get((l, m), np.nan) for l, m in zip(res.level, res.model)]
     res.to_csv(cfg.RESULTS / "exp17_sim_surrogate.csv", index=False)
 
-    # Main table and macros, per level and model
+    # Table
     print("\nper level and model (test universes, steps >= 2): planted support ranked first / in the "
           "top 10 among the candidates; Wilcoxon on its rank, paired by query, against nu and nu375")
     print(f"  {'level':<6}{'model':<13}{'top 1':>7}{'top 10':>8}{'median rank':>12}{'Spearman':>10}"
@@ -518,7 +516,7 @@ def main(evaluate_only=False):
               f"(found first in {100 * np.mean(g.planted_rank_all == 1):.0f}%)")
         numbers.set(f"simsur_{LEVEL_TAGS[lvl]}_nu_rank_all", g.planted_rank_all.median(), 0)
 
-    # Diagnostics per level: what the models lean on and how the regimes sit around t
+    # Diagnostics for each level: what the models lean on and how the regimes sit around t
     print("\nper level: missing values, ridge vs prev_oos_phi2, ridge coefficients, LightGBM on the truth")
     for lvl, inf in infos.items():
         top = inf["coef"].reindex(inf["coef"].abs().sort_values(ascending=False).index).head(5)
@@ -575,7 +573,7 @@ def main(evaluate_only=False):
         ax.set_xticks(xs, ["250", "1000", "whole"])
         ax.set_xlabel("regime length (days)")
         ax.set_title(title)
-    axes[0].set_ylim(bottom=0)                           # shared axis: after both panels are drawn
+    axes[0].set_ylim(bottom=0) # shared axis: after both panels are drawn
     axes[0].set_ylabel("planted ranked first (%)")
     fig.legend(*axes[0].get_legend_handles_labels(), loc="lower center", ncol=3, fontsize=7,
                bbox_to_anchor=(0.5, -0.02))

@@ -15,13 +15,13 @@ from statsmodels.tsa.adfvalues import mackinnoncrit
 DAYS_PER_YEAR = 252
 
 
-# Correlations and node features use returns (log-price levels are nonstationary); coint uses levels.
+# Correlations and node features use returns (log-price levels are nonstationary), while coint uses levels.
 def returns(S):
     """Daily log returns of a (T, N) block of log prices: (T - 1, N)."""
     return np.diff(np.asarray(S, float), axis=0)
 
 
-# Each unordered pair once (i < j), e.g. to correlate the edge matrices of two windows.
+# Each unordered pair once (i < j), e.g to correlate the edge matrices of two windows.
 def upper(M):
     """Strict upper triangle of an N x N matrix, as a flat vector."""
     return M[np.triu_indices(M.shape[0], k=1)]
@@ -57,10 +57,10 @@ def eg_tstats(S):
     trend="c", maxlag=1, autolag=None)[0]. Diagonal NaN.
     """
     Y = np.asarray(S, float)
-    # Demeaning plays the constant of the cointegrating regression; C holds the cross-products.
+    # Demeaning plays the constant of the cointegrating regression and C holds the cross-products.
     Yc = Y - Y.mean(axis=0)
     C = Yc.T @ Yc
-    b = C / np.diag(C)[None, :]                      # b[i, j]: slope of y_i on y_j
+    b = C / np.diag(C)[None, :] # b[i, j] is the slope of y_i on y_j
     # Residuals of y_i on y_j for all (i, j): N^2 T numbers in memory.
     e = Yc.T[:, None, :] - b[:, :, None] * Yc.T[None, :, :]   # (N, N, T)
     de = np.diff(e, axis=-1)
@@ -104,7 +104,7 @@ def edges(S):
     """
     R = returns(S)
     corr = np.corrcoef(R.T)
-    # Shrunk precision: invertible and more stable than the inverse of the sample covariance.
+    # Shrunk precision, invertible and more stable than the inverse of the sample covariance.
     P = LedoitWolf().fit(R).precision_
     dP = np.sqrt(np.diag(P))
     pcorr = -P / np.outer(dP, dP)
@@ -113,7 +113,7 @@ def edges(S):
     coint = -np.fmin(t, t.T)
     mantegna = np.sqrt(np.clip(2 * (1 - corr), 0, None))
     out = {"corr": corr, "pcorr": pcorr, "coint": coint, "mantegna": mantegna}
-    # No self-loops: zero diagonal in every edge matrix.
+    # No self-loops, meaning zero diagonal in every edge matrix.
     for M in out.values():
         np.fill_diagonal(M, 0.0)
     return out

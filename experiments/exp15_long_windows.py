@@ -33,7 +33,7 @@ from src.diagnostics import percentile_of, sign_test
 from src.reporting import Numbers, use_thesis_style, save_figure, p_value, ACCENT, INK, MUTED
 
 
-# Import a sibling experiment script as a module, to reuse its functions
+# As before, import a experiment script as a module, to reuse its functions
 def _load(name):
     """Import experiments/<name>.py as a module; its __main__ block does not run."""
     path = pathlib.Path(__file__).with_name(f"{name}.py")
@@ -43,7 +43,7 @@ def _load(name):
     return mod
 
 
-# Families in table order; FAM_TAGS and T_TAGS build the LaTeX macro names (letters only)
+# Families in table order. 
 FAMILIES = ("spx30", "sector", "spx10")
 FAM_TAGS = {"spx30": "spxthirty", "sector": "sector", "spx10": "spxten"}
 T_TAGS = {250: "oneyear", 500: "twoyears", 1000: "fouryears"}
@@ -73,7 +73,7 @@ def walk(family, name, px, T, rng):
     X = px.values
     subsets = np.array(list(combinations(range(X.shape[1]), cfg.K)))
     rows, prev = [], None
-    # Decision days from t = T forward by T_OUT; in sample the T days before t, out of sample the T_OUT after
+    # Decision days from t = T forward by T_OUT. in sample the T days before t, out of sample the T_OUT after
     for s, t in enumerate(range(T, len(X) - cfg.T_OUT + 1, cfg.T_OUT), 1):
         S_in = X[t - T:t]
         nu, W = support_nu(fit_var1(S_in), covariance(S_in), subsets)

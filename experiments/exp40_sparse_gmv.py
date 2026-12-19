@@ -28,7 +28,7 @@ for _v in ("OMP_NUM_THREADS", "MKL_NUM_THREADS", "OPENBLAS_NUM_THREADS"):
     os.environ[_v] = "1"
 sys.path.insert(0, str(pathlib.Path(__file__).resolve().parents[1]))
 # As in exp38: on this machine torch fails to load once numpy's MKL has run, so it is imported first
-import torch  # noqa: E402
+import torch  
 
 from concurrent.futures import ProcessPoolExecutor, as_completed
 import numpy as np
@@ -43,7 +43,7 @@ from src.data_io import load_prices
 from src.reporting import Numbers, p_value
 
 
-# Import a sibling experiment script by its path (experiments/ is not a package)
+# exp imp
 def _load(name):
     """Import experiments/<name>.py as a module and return it."""
     path = pathlib.Path(__file__).with_name(f"{name}.py")
@@ -53,29 +53,29 @@ def _load(name):
     return mod
 
 
-EXP38B = _load("exp38b_robustness")          # the GraphSAGE asset ranker (ranker_class, fit_ranker, ranker_scores)
-EXP38 = EXP38B.EXP38                         # ranker_labels, merge_tops, graph_batch, holm, wilcox
-EXP30 = EXP38.EXP30                          # gmv_eval, node_features, the classical ordering, LightGBM parameters
-EXP10 = EXP30.EXP10                          # quintiles: the relevance grades of exp30's lambdarank
+EXP38B = _load("exp38b_robustness")  # the GraphSAGE asset ranker (ranker_class, fit_ranker, ranker_scores)
+EXP38 = EXP38B.EXP38   # ranker_labels, merge_tops, graph_batch, holm, wilcox
+EXP30 = EXP38.EXP30  # gmv_eval, node_features, the classical ordering, LightGBM parameters
+EXP10 = EXP30.EXP10   # quintiles: the relevance grades of exp30's lambdarank
 
-# ---------------------------------------------------------------- parameters of exp40
-SEED40 = cfg.SEED + 35                       # 108, the first free stream after exp39's SEED + 34
+#  parameters of exp40
+SEED40 = cfg.SEED + 35  # 108, the first free stream after exp39's SEED + 34
 KS, K_MAIN = (10, 20), 10
 BUDGETS, B_RULE = (0.1, 0.3, 1.0, 3.0), 1.0  # seconds of wall clock per run, everything included
 TRAIN_STEPS = tuple(range(cfg.AMORT_TRAIN_STEPS[0], cfg.AMORT_TRAIN_STEPS[1] + 1))   # exp30's 1-20
-FIT_STEPS, VAL_STEPS = TRAIN_STEPS[:-4], TRAIN_STEPS[-4:]                            # 1-16 models, 17-20 tuning
-TEST_STEPS = tuple(range(cfg.AMORT_TEST_STEPS[0], cfg.AMORT_TEST_STEPS[1] + 1))      # 22-41
-SEEDS_TEST, SEEDS_TUNE = 3, 3               # test: 5 in the plan, 3 by the rule of the times (trial 4.1 h > 4 h)
-GRID_P, GRID_CHI0 = (30, 60, 120), (0.05, 0.3, 0.8)    # exp38's pre-selection sizes and Ben-Ameur targets
-GNN_K = (10, 30)                             # exp38's k of the asset graph, chosen on validation (model level)
+FIT_STEPS, VAL_STEPS = TRAIN_STEPS[:-4], TRAIN_STEPS[-4:]  # 1-16 models, 17-20 tuning
+TEST_STEPS = tuple(range(cfg.AMORT_TEST_STEPS[0], cfg.AMORT_TEST_STEPS[1] + 1))   # 22-41
+SEEDS_TEST, SEEDS_TUNE = 3, 3 # test: 5 in the plan, 3 by the rule of the times (trial 4.1 h > 4 h)
+GRID_P, GRID_CHI0 = (30, 60, 120), (0.05, 0.3, 0.8)  # exp38's pre-selection sizes and Ben-Ameur targets
+GNN_K = (10, 30)   # exp38's k of the asset graph, chosen on validation (model level)
 LONG_RESTARTS, LONG_SECONDS, LONG_CHI0 = 5, 60, 0.3
 LONG_MOVES = {10: 1_342_000, 20: 1_591_000}  # moves of 60 s of SA on one thread with the top supports kept (--trial)
 TOP_SUPPORTS, MEDIAN_RANDOM = 1000, 1000
-EVAL_CHECK = 20_000                          # the fixed number of evaluations of the double run's check
+EVAL_CHECK = 20_000   # the fixed number of evaluations of the double run's check
 REPRO_STEPS = (22, 23, 24)
 METHODS = ("C1", "C2", "C3", "C4", "C5r", "C5g", "L1", "L2")
 CLASSICAL, LEARNED, PRESEL = METHODS[:6], ("L1", "L2"), ("C1", "C3", "L1", "L2")
-DETERMINISTIC = ("C2", "C4")                 # one run per window: no random draw
+DETERMINISTIC = ("C2", "C4")   # one run per window: no random draw
 FEATS16 = [f for f in EXP30.FEATS if not f.startswith("eg_best")]   # exp30's node features but the Engle-Granger pair
 I16 = np.array([EXP30.FEATS.index(f) for f in FEATS16])
 WORKERS = EXP38.WORKERS
@@ -143,7 +143,7 @@ def window(s):
     return dict(s=s, S_in=S_in, S_out=S_out, R=R, Sig=np.cov(R.T), n=S_in.shape[1])
 
 
-# ---------------------------------------------------------------- the objective and the asset scores
+# the objective and the asset scores
 def gmv_one(Sig, s, one):
     """v(S) of one support (exp30's gmv_eval for a single row, without the batch)."""
     v = 1.0 / np.linalg.solve(Sig[np.ix_(s, s)], one).sum()
@@ -221,7 +221,7 @@ class Models:
         return EXP38B.ranker_scores(self.l2, {key: X}, {key: ctx}, key, self.k, self.stats)
 
 
-# ---------------------------------------------------------------- the search, on a clock of seconds or evaluations
+#  the search, on a clock of seconds or evaluations
 class Clock:
     """The budget of one run: seconds of wall clock from the start of the run (everything included) or a number
     of exact evaluations (the double run's check)."""
@@ -306,7 +306,7 @@ def anneal_in(Sig, K, group, start, f0, clock, rng, chi0, best):
         best.add(t, v)
         dE.append(np.log(v) - E)
     T0 = gs.ben_ameur(np.array(dE), chi0) or gs.T_FLAT
-    # T = T0 COOL_RATIO^x, x the share of the remaining budget used (seconds or evaluations); Metropolis on log v
+    # T = T0 COOL_RATIO^x, x the share of the remaining budget used (seconds or evaluations). Metropolis on log v
     u0 = clock.used()
     span = max(clock.budget - u0, 1e-12)
     with np.errstate(over="ignore", invalid="ignore", divide="ignore"):
@@ -350,7 +350,7 @@ def run(method, conf, c, K, mode, budget, rng, models):
             best.add(*g)
         if g is not None:
             anneal_in(Sig, K, allg, g[0], g[1], clock, rng, conf["chi0"], best)
-    # the pre-selections C1, C3, L1, L2: the P assets of highest score, then greedy + SA among them; the score
+    # the pre-selections C1, C3, L1, L2: the P assets of highest score, then greedy + SA among them. Score
     # (and L1's and L2's features) computed on the run's clock
     else:
         if method == "C1":
@@ -368,7 +368,7 @@ def run(method, conf, c, K, mode, budget, rng, models):
                 seconds=time.perf_counter() - clock.t0, complete=best.s is not None)
 
 
-# ---------------------------------------------------------------- the long SA (fixed moves, in parallel)
+# the long SA (fixed moves, in parallel)
 def long_task(task):
     """One restart of the long SA: from the greedy (restart 0) or a random support, LONG_MOVES[K] evaluations,
     the TOP_SUPPORTS best distinct supports kept."""
@@ -431,7 +431,7 @@ def stage_references(tag, steps, workers, log=print):
     return ref
 
 
-# ---------------------------------------------------------------- timed runs
+#  timed runs
 def timed_runs(stage, steps, methods_cfgs, n_seeds, store, modes, log, label):
     """Every (window, K, method, cfg, seed, budget) run, one after the other on this process. methods_cfgs:
     {(method, K): [(cfg id, conf)]}; modes: [("time", b) ...] or [("evals", EVAL_CHECK)]."""
@@ -473,7 +473,7 @@ def with_regret(D, ref, extra=()):
     return D, fstar
 
 
-# ---------------------------------------------------------------- stage: labels, models, tuning
+#  stage: labels, models, tuning
 def asset_data(steps):
     """exp30's 16 node features (and the correlation of the returns) of the given steps."""
     nodes, ctxs = {}, {}
@@ -519,7 +519,7 @@ def stage_train(tag, log=print):
         full = EXP30.fit_model([EXP30.node_features(dict(S_in=window(s)["S_in"], R=window(s)["R"], n=345)) for s in FIT_STEPS],
                                [labels[("spx", s)] for s in FIT_STEPS])
         # L2: exp38b's ranker, fitted on 1-16 with early stopping on 17-20 for each k, the k with the lower
-        # validation loss; refitted on 1-20 for its best epoch count
+        # validation loss, refitted on 1-20 for its best epoch count
         t0 = time.perf_counter()
         st1, st2 = EXP38B.node_stats(nodes, FIT_STEPS), EXP38B.node_stats(nodes, TRAIN_STEPS)
         fits = {}
@@ -560,7 +560,7 @@ def stage_train(tag, log=print):
     D = timed_runs("tune", VAL_STEPS, {(m, K): configs(m) for m in METHODS for K in KS}, SEEDS_TUNE, store,
                    [("time", b) for b in BUDGETS], log, "tuning")
     D, _ = with_regret(D, ref)
-    # per (method, K, budget) the configuration of lowest mean validation regret; ties: grid order
+    # per (method, K, budget) the configuration of lowest mean validation regret
     chosen, sel = {}, []
     for (m, K, b), g in D.groupby(["method", "K", "budget"], sort=False):
         T = pd.DataFrame([dict(method=m, K=K, budget=b, cfg=c_id, pos=i, regret=g[g.cfg == c_id].regret.mean(),
@@ -570,7 +570,7 @@ def stage_train(tag, log=print):
         sel.append(T.assign(chosen=T.cfg == T.cfg.iloc[0]))
     Sel = pd.concat(sel, ignore_index=True)
     ch = Sel[Sel.chosen].set_index(["method", "K", "budget"])
-    # the best classical (C1-C5g) and the best learned (L1, L2) by that regret; ties: the order of METHODS
+    # the best classical (C1-C5g) and the best learned (L1, L2) by that regret
     best_c = {(K, b): sorted((ch.regret[(m, K, b)], i, m) for i, m in enumerate(CLASSICAL))[0][2] for K in KS for b in BUDGETS}
     best_l = {(K, b): sorted((ch.regret[(m, K, b)], i, m) for i, m in enumerate(LEARNED))[0][2] for K in KS for b in BUDGETS}
     log("  validation mean regret at the chosen configurations:\n"
@@ -582,7 +582,7 @@ def stage_train(tag, log=print):
     log(f"  training stage: {(time.perf_counter() - t_all) / 60:.1f} min", flush=True)
 
 
-# ---------------------------------------------------------------- stage: the test windows
+#  the test windows
 def stage_test(tag, steps, n_seeds, log=print):
     """Test stage on `steps`, n_seeds seeds: the timed runs of every method at each budget with the configuration
     chosen for that budget; on the steps of REPRO_STEPS also the runs at EVAL_CHECK evaluations. The tags main and
@@ -611,7 +611,7 @@ def stage_test(tag, steps, n_seeds, log=print):
     log(f"  test stage: {(time.perf_counter() - t_all) / 60:.1f} min", flush=True)
 
 
-# ---------------------------------------------------------------- report
+# results
 def realised_vol(D, c_of):
     """Annualised volatility (%) of the daily returns over the T_OUT days after the window of each run's
     portfolio (exp30's gmv out-of-sample measure: the in-sample weights, the last in-sample day included)."""
@@ -677,7 +677,7 @@ def report(tag="main", log=print):
     c_of = lambda s: cs.setdefault(s, window(s))
     V = D[D.budget == B_RULE].copy()
     V["vol"] = realised_vol(V, c_of)
-    # per window the mean over the seeds with a portfolio (NaN skipped); a window with none drops out of the Wilcoxon
+    # per window the mean over the seeds with a portfolio (NaN skipped), a window with none drops out of the Wilcoxon
     Vw = V.groupby(["method", "K", "step"]).vol.mean()
     vol_rows = []
     for K in KS:
@@ -692,12 +692,12 @@ def report(tag="main", log=print):
         f"found at {B_RULE} s: median over windows of the mean over seeds; descriptive")
     log(Vm.to_string(float_format=lambda x: f"{x:.2f}"))
     log("  the best learned against the best classical (both chosen on 17-20), Wilcoxon:\n" + Tv.to_string(index=False, float_format=fmt))
-    # The double run's check is in --compare; the runs at a fixed number of evaluations here
+    # The double run's check is in --compare. The runs at a fixed number of evaluations here
     if te["E"] is not None:
         Ee, _ = with_regret(te["E"], ref, (te["D"],))
         log(f"\n  runs at {EVAL_CHECK} evaluations (steps {sorted(set(Ee.step))}): median regret by method\n"
             + Ee.groupby(["method", "K"]).regret.median().unstack("K").to_string(float_format=fmt))
-    # the preregistered predictions: 1 the rule; 2 C2 the best classical at 1 s; 3 the best learned with a lower
+    # the preregistered predictions: 1 the rule, 2 C2 the best classical at 1 s, 3 the best learned with a lower
     # realised volatility than the best classical at K = 10 (Wilcoxon p <= 0.05)
     pred = dict(p1=rule, p2=tr["best_c"][(K_MAIN, B_RULE)] == "C2",
                 p3=bool(Tv[Tv.K == K_MAIN].iloc[0].median_diff < 0 and Tv[Tv.K == K_MAIN].iloc[0].p <= 0.05))
@@ -758,7 +758,7 @@ def compare(log=print):
     return same
 
 
-# ---------------------------------------------------------------- checks and the trial
+#  checks and the trial
 def self_test(log=print):
     """gmv_one and greedy against exp30 (its greedy at its K = 5), features16 and lw_gmv against exp30's node_features."""
     c = window(TRAIN_STEPS[0])
@@ -812,7 +812,7 @@ def trial(log=print):
     log("SA evaluations per second: " + ", ".join(f"K = {K} {g} {v:,.0f}" for (K, g), v in rates.items()))
     long_moves = {K: int(round(LONG_SECONDS * rates[(K, "all")], -3)) for K in KS}
     log(f"long SA: {LONG_SECONDS} s = {long_moves} moves (with the top supports kept)")
-    # estimates in seconds: the runs one after the other at the sum of the budgets; the references on WORKERS processes
+    # estimates in seconds: the runs one after the other at the sum of the budgets 
     n_tune = sum(len(configs(m)) * (1 if m in DETERMINISTIC else SEEDS_TUNE) for m in METHODS if m not in DETERMINISTIC)
     n_test = sum(1 if m in DETERMINISTIC else SEEDS_TEST for m in METHODS if m not in DETERMINISTIC)
     est = {"references (14 workers, x2 under load)": 2 * LONG_RESTARTS * LONG_SECONDS * len(KS) * (len(TRAIN_STEPS) + len(TEST_STEPS)) / WORKERS,
@@ -826,7 +826,7 @@ def trial(log=print):
     log(f"trial: {(time.perf_counter() - t_all) / 60:.1f} min")
 
 
-# ---------------------------------------------------------------- command line
+# 
 if __name__ == "__main__":
     ap = argparse.ArgumentParser()
     for f in ("trial", "smoke", "references", "train", "test", "report", "compare"):

@@ -32,7 +32,7 @@ def _numerator(A, G, idx, M=None):
     return predictability_matrix(A[ix], G[ix])
 
 
-# nu(x) = x' M x / x' Gamma_0 x on the support; its minimum is the smallest generalised eigenvalue.
+# nu(x) = x' M x / x' Gamma_0 x on the support, and its minimum is the smallest generalised eigenvalue.
 def nu_weights(A, G, idx, M=None):
     """Plain Box-Tiao: minimise the Rayleigh quotient on the given support.
     Returns (nu, weights) with ||weights||_2 = 1. One generalised eigenproblem.
@@ -61,13 +61,13 @@ def nu_weights_floored(A, G, idx, floor, n_bisect=30, M=None):
     Gs = (Gs + Gs.T) / 2
 
     # Unconstrained minimum of x'Mx on the unit sphere: if its variance clears the floor, done.
-    w, V = eigh(M, subset_by_index=[0, 0])          # ordinary: ||x||_2 = 1
+    w, V = eigh(M, subset_by_index=[0, 0]) # ordinary: ||x||_2 = 1
     x = V[:, 0]
     if x @ Gs @ x >= floor:
         return float(x @ M @ x), x, False
 
     # Otherwise the floor binds: minimise x'(M - lam Gamma_0)x on the sphere (a larger lam favours
-    # higher variance); double hi until x'Gamma_0 x >= floor, then bisect lam in [lo, hi].
+    # higher variance). double hi until x'Gamma_0 x >= floor, then bisect lam in [lo, hi].
     lo, hi = 0.0, 1.0
     while eigh(M - hi * Gs, subset_by_index=[0, 0])[1][:, 0] @ Gs @ \
           eigh(M - hi * Gs, subset_by_index=[0, 0])[1][:, 0] < floor:
@@ -82,12 +82,12 @@ def nu_weights_floored(A, G, idx, floor, n_bisect=30, M=None):
             lo = mid
         else:
             hi = mid
-    # hi is the feasible end of the bracket: its minimiser meets the floor.
+    # hi is the feasible end of the bracket, and its minimiser meets the floor.
     x = eigh(M - hi * Gs, subset_by_index=[0, 0])[1][:, 0]
     return float(x @ M @ x), x, True
 
 
-# C(N, K) supports: 142,506 for N = 30, K = 5 (the exhaustive search).
+# C(N, K) supports: 142,506 for N = 30, K = 5 (exhaustive search).
 def all_subsets(n_assets=None, k=None):
     """Every k-subset of range(n_assets), as a list of lists."""
     n_assets = n_assets or cfg.N_ASSETS

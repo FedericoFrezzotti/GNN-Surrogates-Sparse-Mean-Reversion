@@ -45,7 +45,7 @@ from src.diagnostics import sign_test
 from src.reporting import Numbers, use_thesis_style, save_figure, p_value, ACCENT, CLOUD, INK, MUTED
 
 
-# Load a sibling experiment script by file path, to reuse its functions and constants
+# Load exp
 def _load(name):
     """Import experiments/<name>.py as a module (its main does not run)."""
     path = pathlib.Path(__file__).with_name(f"{name}.py")
@@ -55,13 +55,13 @@ def _load(name):
     return mod
 
 
-EXP04 = _load("exp04_walkforward")           # sharpe
-EXP11 = _load("exp11_target_reliability")    # full_length
-EXP14 = _load("exp14_treasury")              # walk, MEASURES
-# Commodity short names (wti, rbob, ho, ng); random supports per step, days of the z-score window
+EXP04 = _load("exp04_walkforward") # sharpe
+EXP11 = _load("exp11_target_reliability") # full_length
+EXP14 = _load("exp14_treasury") # walk, MEASURES
+# Commodity short names (wti, rbob, ho, ng), random supports per step, days of the z-score window
 COMMODITIES = tuple(cfg.FUT_SERIES)
 R, L = cfg.WF_RANDOM, cfg.Z_LOOKBACK
-# Macro-name tags, and the base costs passed to every backtest
+
 K_TAGS = {5: "five", 3: "three"}
 H_TAGS = {125: "halfyear", 250: "year"}
 BASE = dict(cost_bps=cfg.ENERGY_COST_BPS, cost_fixed_leg=cfg.ENERGY_COST_FIXED)
@@ -85,8 +85,8 @@ def q3(x):
     return np.nanpercentile(x, [50, 25, 75])
 
 
-# ---------------------------------------------------------------- 0
-# Part 0: load the futures and report the data checks; returns corrected, raw, roll days
+# base 0
+#  load the futures and report the data checks; returns corrected, raw, roll days
 def part0(numbers):
     """Part 0: load the futures, print the data checks and set their macros.
 
@@ -137,7 +137,7 @@ def part0(numbers):
     return X, raw, rolls
 
 
-# ---------------------------------------------------------------- A
+# first part,  A
 def composition(X, cols, K, source):
     """The minimum-nu basket of every step."""
     subsets = np.array(list(combinations(range(X.shape[1]), K)))
@@ -163,7 +163,7 @@ def composition(X, cols, K, source):
 
 
 # Part A: exp14's walk on corrected, raw and noise panels, then the composition of the
-# minimum-nu basket; prints, stores macros, returns all the rows
+# minimum-nu basket
 def persistence(Xc, Xr, rng, numbers):
     """Part A on the corrected (Xc) and raw (Xr) log prices, (days x 16) DataFrames, and on noise
     panels drawn from rng. Returns one DataFrame: exp14's walk records (part "walk": premise and
@@ -236,7 +236,7 @@ def persistence(Xc, Xr, rng, numbers):
     return pd.concat([df, C], ignore_index=True)
 
 
-# ---------------------------------------------------------------- B
+# part2,  B
 def trade_one(S_in, S_out, idx, w, RM, ov):
     """backtest.run plus the rolls: per round trip, every roll day d with
     entry < d <= exit of a commodity of the basket costs one more round trip
@@ -333,7 +333,7 @@ def trading_summary(df, daily, nets):
     return out
 
 
-# Part B: base walk and variants (costs, delay 0, oil only); accounting check, table, macros
+# Part B: base walk and variants (costs, delay 0, oil only)
 def trading(X, rolls, rng_all, rng_oil, numbers, n_steps=None):
     """Part B on the corrected log prices X (days x 16) with the roll days rolls (days x commodities):
     the base walk, the cost and delay variants (16 series, stream rng_all) and oil only (rng_oil),
@@ -343,7 +343,7 @@ def trading(X, rolls, rng_all, rng_oil, numbers, n_steps=None):
     RM = np.column_stack([rolls[commodity(c)].values for c in cols])
     oil = [c for c in cols if commodity(c) != "ng"]
     RMo = np.column_stack([rolls[commodity(c)].values for c in oil])
-    seq_all = rng_all.bit_generator.state                  # the same random supports for base, costs, delay
+    seq_all = rng_all.bit_generator.state # the same random supports for base, costs, delay
     variants, err = {}, 0.0
     # Base, costs and delay 0: the stream restarts from the saved state before each walk
     for name, ov in (("base", {}), *((f"cost {c:g} bp", dict(cost_bps=c)) for c in cfg.ENERGY_COST_GRID),
@@ -360,9 +360,9 @@ def trading(X, rolls, rng_all, rng_oil, numbers, n_steps=None):
           f"over the {R} baskets of the step; p = Wilcoxon per step, best vs median random, on the net P&L (and Sharpe)")
     print(f"  {'variant':<12}{'basket':<8}{'Sharpe':>8}{'per step':>9}{'net $':>10}{'ann. %':>8}{'trades':>8}{'days':>6}"
           f"{'win':>6}{'rolls':>7}{'roll cost':>10}   p vs random")
-    # Letters-only tags of the variants, for the macro names
+
     tags = {"base": "base", "cost 1 bp": "costlow", "cost 5 bp": "costhigh", "delay 0": "delayzero", "oil only": "oil"}
-    # One line per variant and basket (best, median random), with the macros
+    # One line per variant and basket (best, median random)
     rows = []
     for name, (df, daily, nets, _) in variants.items():
         S = trading_summary(df, daily, nets)
@@ -384,7 +384,7 @@ def trading(X, rolls, rng_all, rng_oil, numbers, n_steps=None):
     return variants, pd.concat(rows, ignore_index=True)
 
 
-# ---------------------------------------------------------------- figures
+# figures
 # Figure: split-half Spearman per measure (median and IQR) at K = cfg.K, per horizon;
 # energy corrected and raw, Treasury from exp14's CSV, noise
 def figure_reliability(P):
@@ -438,7 +438,7 @@ def figure_equity(X, variants):
     return save_figure(fig, "energy_equity")
 
 
-# Part 0, then A and B (or a timed trial); CSVs, macros and the two figures
+# Part 0, then A and B (or a timed trial)
 def main(trial=False):
     """Run part 0, then A and B, and write the two CSVs, the macros and the two figures. With
     trial=True, time A and B on a few steps, print an estimate for the full run and write nothing."""

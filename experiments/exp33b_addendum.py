@@ -32,7 +32,7 @@ import config as cfg
 from src.reporting import Numbers, p_value
 
 
-# Import a sibling experiment script by its path (experiments/ is not a package)
+# Import exper
 def _load(name):
     """The module experiments/<name>.py, executed and returned."""
     path = pathlib.Path(__file__).with_name(f"{name}.py")
@@ -42,14 +42,14 @@ def _load(name):
     return mod
 
 
-EXP33 = _load("exp33_gpz_replication")       # residuals, OU, stock weights, perf
-EXP32 = EXP33.EXP32                          # lw_sharpe_test
+EXP33 = _load("exp33_gpz_replication") # residuals, OU, stock weights, perf
+EXP32 = EXP33.EXP32   # lw_sharpe_test
 TIMINGS = EXP33.TIMINGS
 SEED_TAGS = EXP33.SEED_TAGS
 YEAR = EXP33.YEAR
 # The reversal rules by name, with their window in days
 RULES = {f"rev{L}": L for L in cfg.REPL_REV_DAYS}
-# Names and numbers spelt in letters for the LaTeX macros (letters only)
+
 TAGS = {"ou": "ou", "fourier": "fourier", "cnn": "cnn", "rev5": "revfive", "rev20": "revtwenty"}
 COST_TAGS = {0.0: "zero", 0.5: "half", 1.0: "one", 2.0: "two", 5.0: "five"}
 N_TAGS = {100: "hundred", 200: "twohundred"}
@@ -101,26 +101,26 @@ def main():
     D, N = X.shape
     assert dates.max() <= pd.Timestamp(cfg.REPL_END)
     T0 = spec.first_test
-    days = np.arange(T0 - 1, D)                            # decisions; returns on T0 + 1 .. D - 1
+    days = np.arange(T0 - 1, D) # decisions; returns on T0 + 1 ... D - 1
     ret_days = dates[days[2:]]
     log(f"{N} stocks, test returns {ret_days[0].date()} to {ret_days[-1].date()} ({len(ret_days)} days)", flush=True)
     Q, B, eps = EXP33.residual_pass(X, spec)
     x = EXP33.signal_inputs(eps, spec)
     log(f"residuals: {(time.perf_counter() - t0) / 60:.1f} min", flush=True)
 
-    # ---- daily returns and turnover: OU and the two rules recomputed, networks from exp33
+    #  daily returns and turnover: OU and the two rules recomputed, networks from exp33
     ex = {"ou": rule_returns(EXP33.ou_weights(x[days]), Q, B, X, days)}
     for k, L in RULES.items():
         ex[k] = rule_returns(reversal_weights(x[days], L, cfg.RESID_DECILE), Q, B, X, days)
     # exp33 saved the networks' daily returns and, in its summary, their mean turnover only
     saved = pd.read_parquet(cfg.RESULTS / "exp33_daily.parquet")
     summ = pd.read_csv(cfg.RESULTS / "exp33_summary.csv")
-    for tm in TIMINGS:                                     # OU recomputed here = OU of exp33
+    for tm in TIMINGS:  # OU recomputed here = OU of exp33
         old = saved[(saved.model == "ou") & (saved.timing == tm)].sort_values("date")
         assert np.array_equal(old.date.values, ret_days.values)
         gap = float(np.max(np.abs(old.ret.values - ex["ou"][tm][0])))
         assert gap < 1e-12, gap
-    # nets[(model, timing, seed)] = (daily returns on the test days, mean turnover); the turnover is that of the
+    # nets[(model, timing, seed)] = (daily returns on the test days, mean turnover). The turnover is that of the
     # weights, the same in both timings (exp33's timing (a) row)
     nets = {}
     for k in ("fourier", "cnn"):
@@ -132,7 +132,7 @@ def main():
                 to = float(summ[(summ.model == k) & (summ.timing == "paper") & (summ.seed == str(s + 1))].turnover.iloc[0])
                 nets[(k, tm, s)] = (r.ret.values, to)
 
-    # ---- 1. simple rules and Ledoit-Wolf
+    #  1) simple rules and Ledoit-Wolf
     rows = []
     for k in ("ou", *RULES):
         for tm in TIMINGS:
@@ -140,7 +140,7 @@ def main():
             rows.append(dict(model=k, timing=tm, **EXP33.perf(r), turnover=float(to.mean()),
                              breakeven_bp=r.mean() / to.mean() * 1e4))
     R = pd.DataFrame(rows)
-    # The better of the two reversals by gross Sharpe, per timing; the CNN against it, each seed and the mean of the
+    # The better of the two reversals by gross Sharpe, per timing: the CNN against it, each seed and the mean of the
     # seeds' daily returns
     best = {tm: max(RULES, key=lambda k: float(R[(R.model == k) & (R.timing == tm)].sharpe.iloc[0])) for tm in TIMINGS}
     lw = []
@@ -153,7 +153,7 @@ def main():
                            sharpe_rule=EXP33.perf(rule)["sharpe"], diff=t["diff"] * math.sqrt(YEAR), p=t["p"]))
     LW = pd.DataFrame(lw)
 
-    # ---- 2. cost curves (networks: exact mean, sd of the gross; the error measured on OU and the rules)
+    #  2) cost curves (networks: exact mean, sd of the gross; the error measured on OU and the rules)
     crow, approx_err = [], 0.0
     for k in ("ou", *RULES):
         for tm in TIMINGS:
@@ -175,8 +175,8 @@ def main():
                 crow.append(dict(model=k, timing=tm, seed="mean", cost_bp=c, sharpe=float(np.mean(per)), exact=False))
     C = pd.DataFrame(crow)
 
-    # ---- 3. scale
-    pre = np.arange(spec.first_residual, T0)               # residuals before the test period (2006-01 .. 2010-02)
+    #  3) scale
+    pre = np.arange(spec.first_residual, T0)  # residuals before the test period (2006-01 .. to ... 2010-02)
     test = days[2:]
     sc = {}
     for tag, dd in (("pre", pre), ("test", test)):
@@ -212,7 +212,7 @@ def main():
             flush=True)
     SC = pd.DataFrame([dict(item=k, value=v) for k, v in sc.items()])
 
-    # ---- 4. correlations of the daily P&L
+    #4) correlations of the daily P&L
     corr = {}
     # The networks enter with the mean of the daily returns of their 3 seeds
     for tm in TIMINGS:
@@ -222,7 +222,7 @@ def main():
         corr[tm] = pd.DataFrame(series).corr()
     CR = pd.concat({tm: c for tm, c in corr.items()}, names=["timing", "model"]).reset_index()
 
-    # ---- outputs
+    #  outputs
     R.to_csv(cfg.RESULTS / "exp33b_rules.csv", index=False)
     LW.to_csv(cfg.RESULTS / "exp33b_lw.csv", index=False)
     C.to_csv(cfg.RESULTS / "exp33b_costs.csv", index=False)
@@ -245,7 +245,7 @@ def main():
     for tm in TIMINGS:
         log(f"  timing {tm}:\n{corr[tm].round(2).to_string()}")
 
-    # ---- macros
+    #  Macros
     for _, r in R.iterrows():
         if r.model == "ou":
             continue
@@ -262,8 +262,8 @@ def main():
         sfx = "" if r.exact else "_approx"
         numbers.set(f"repl_cost_{TAGS[r.model]}_{r.timing}_{COST_TAGS[r.cost_bp]}{sfx}", r.sharpe, 2)
     numbers.set("repl_cost_approx_error", approx_err, 3)
-    # Scale items: mu, sigma and volatilities in percent with one decimal, the others with two; digits in the
-    # names spelt in letters
+    # Scale items: mu, sigma and volatilities in percent with one decimal, the others with two
+    # 
     pct = ("mu", "sigma", "vol")
     for k, v in sc.items():
         if isinstance(v, str):

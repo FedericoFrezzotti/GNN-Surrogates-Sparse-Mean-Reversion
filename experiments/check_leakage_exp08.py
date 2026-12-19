@@ -25,7 +25,7 @@ from src.features import candidate_features, FEATURES, no_leakage
 from src.reporting import Numbers
 
 
-# Import a sibling experiment script by its path (experiments/ is not a package)
+# Import an experiment script by its path 
 def _load(name):
     path = pathlib.Path(__file__).with_name(f"{name}.py")
     spec = importlib.util.spec_from_file_location(name, path)
@@ -34,9 +34,9 @@ def _load(name):
     return mod
 
 
-EXP08 = _load("exp08_dataset")               # universes, step_frame
+EXP08 = _load("exp08_dataset")  # universes, step_frame
 SEED_FUTURE, SEED_STEP, SEED_NOLEAK = 1, 7, 3     # the replaced future, step_frame's draws (the same in both runs), no_leakage
-N_LEAK = 500                                  # candidates of the positive control (as exp08's no_leakage call)
+N_LEAK = 500    # candidates of the positive control (as exp08's no_leakage call)
 
 _LOG = []
 
@@ -73,10 +73,10 @@ def main():
     unis = EXP08.universes()
     rows = []
     log(f"exp08's features against a replaced future: {len(FEATURES)} features, exact equality")
-    for family, name, px in [unis[0], unis[3], unis[cfg.WF_UNIVERSES]]:     # spx1, spx4, the first sector sheet
+    for family, name, px in [unis[0], unis[3], unis[cfg.WF_UNIVERSES]]:  # spx1, spx4, the first sector sheet
         X = px.values
         subsets = np.array(list(combinations(range(X.shape[1]), cfg.K)))
-        starts = list(range(cfg.T_IN, len(X) - cfg.T_OUT + 1, cfg.T_OUT))     # exp08's decision dates
+        starts = list(range(cfg.T_IN, len(X) - cfg.T_OUT + 1, cfg.T_OUT)) # exp08's decision dates
         for t in (starts[1], starts[len(starts) // 2], starts[-1]):
             r = check_step(X, t, subsets)
             rows.append(r)

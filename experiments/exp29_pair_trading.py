@@ -34,7 +34,7 @@ from src.features import support_nu, basket, phi2_rows
 from src.reporting import Numbers, p_value
 
 
-# Import a sibling experiment script by its path (experiments/ is not a package)
+# exp
 def _load(name):
     """The module experiments/<name>.py, executed once (its main does not run)."""
     path = pathlib.Path(__file__).with_name(f"{name}.py")
@@ -44,9 +44,9 @@ def _load(name):
     return mod
 
 
-EXP28 = _load("exp28_dual_class")            # exp01_windows, assign, check_prereg
-EXP08 = EXP28.EXP08                          # sharpe
-# Two weightings of the pair; three trading variants (base, no execution delay, 1 bp cost)
+EXP28 = _load("exp28_dual_class") # exp01_windows, assign, check_prereg
+EXP08 = EXP28.EXP08 # sharpe
+# Two weightings of the pair and three trading variants (base, no execution delay, 1 bp cost)
 WEIGHTS = {"unit": "+1 / -1", "nu": "minimum-nu eigenvector"}
 VARIANTS = {"base": {}, "delay0": dict(exec_delay=0), "cost1": dict(cost_bps=1.0)}
 # Versions: the pair always held, or only where that selector's exp28 support holds it
@@ -191,7 +191,7 @@ def main():
         rows_out = []
         for wn in WEIGHTS:
             for ver in VERSIONS:
-                # lgbm and the GNN only on the test windows; where the support lacks the pair,
+                # lgbm and the GNN only on the test windows, where the support lacks the pair,
                 # no position: zero P&L, costs and trades
                 sel = [(a, out, daily) for a, out, daily in res if ver in ("all", "min_var", "nu_min") or a["split"] == "test"]
                 act = [has[a["window"]].get(ver, False) for a, _, _ in sel]
@@ -210,7 +210,7 @@ def main():
                       f"{100 * S['profit']:9.0f}%{S['p']:12.4f}")
                 rows_out.append(dict(variant=vn, version=ver, weights=wn, **S))
             # the random pairs, all 40 windows
-            series = np.stack([daily[("random", wn, vn)] for _, _, daily in res], axis=1)   # R x windows x days
+            series = np.stack([daily[("random", wn, vn)] for _, _, daily in res], axis=1) # R x windows x days
             # Sharpe of each random pair over all windows put together, then the median
             sh = np.median([EXP08.sharpe(s.ravel()) for s in series])
             med = R[(R.basket == "random_median") & (R.weights == wn) & (R.variant == vn)]
@@ -286,7 +286,7 @@ def main():
     # zeros, are a candidate on every support that holds it); phi2 out of sample tells them apart
     print("\ndilution: in-sample nu and out-of-sample phi2 of the pair (2 assets) and of the best 5-asset support that "
           "holds it (minimum-nu weights), medians over the windows")
-    # Share of windows where 5 assets reach a lower or equal nu; paired test on the phi2 gap
+    # Share of windows where 5 assets reach a lower or equal nu. Paired test on the phi2 gap
     lower = float((D.nu_five <= D.nu_pair + 1e-12).mean())
     dphi = D.phi2_oos_five - D.phi2_oos_pair
     p_d = wilcoxon(dphi).pvalue
@@ -316,7 +316,7 @@ def main():
               f"({', '.join(ok_t) or 'none'})")
     print("  3. no prediction on the sign of the overall net")
 
-    # One CSV with every table, then the LaTeX macros
+    # for latex
     out = pd.concat([R.assign(part="window"), T.assign(part="summary"), *(t.assign(part="robustness") for t in Tr),
                      D.assign(part="dilution"), PP.reset_index().assign(part="per_pair")], ignore_index=True)
     out.to_csv(cfg.RESULTS / "exp29_pair_trading.csv", index=False)

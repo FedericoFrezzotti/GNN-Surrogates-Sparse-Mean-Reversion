@@ -30,7 +30,7 @@ from src.reporting import Numbers, use_thesis_style, save_figure, ACCENT, CLOUD,
 # Share of the N(N-1)/2 edges taken as the strongest; the edge types and node features of src/graph.py compared
 TOP_SHARE = 0.10
 EDGE_TYPES = ("corr", "pcorr", "coint")
-SIGNED = ("corr", "pcorr")                 # ranked by |weight|; coint by weight
+SIGNED = ("corr", "pcorr") # ranked by |weight|; coint by weight
 FEATURES = ("vol", "beta", "avg_corr")
 
 
@@ -81,12 +81,12 @@ def compare(g0, g1):
     return out
 
 
-# "median [q1, q3]" text for the console table, NaN ignored
+# "median [q1, q3]" text for the console table
 def iqr_text(x):
     """Median and quartiles of x as "q2 [q1, q3]", three decimals."""
     q1, q2, q3 = np.nanpercentile(x, [25, 50, 75])
     return f"{q2:.3f} [{q1:.3f}, {q3:.3f}]"
-
+# in case of Nan they are ignored
 
 def main():
     """Compare the graphs and the baskets of consecutive exp04 steps, real data vs random walks.
@@ -104,7 +104,7 @@ def main():
     universes = [rng.choice(prices.columns, cfg.N_ASSETS, replace=False)
                  for _ in range(cfg.WF_UNIVERSES)]
     starts = list(range(cfg.T_IN, len(prices) - cfg.T_OUT + 1, cfg.T_OUT))
-    # EG 5% critical value at T_IN; a separate stream generates the random-walk reference
+    # EG 5% critical value at T_IN and a separate stream generates the random-walk reference
     crit = eg_critical(cfg.T_IN)
     noise_rng = np.random.default_rng(cfg.GRAPH_SEED)
     best = wf[wf.basket == "best"].set_index(["universe", "step"])
@@ -169,7 +169,7 @@ def main():
           f"random {iqr_text(jac_random)}")
     print(f"EG 5% critical value (T = {cfg.T_IN}): {crit:.4f}")
 
-    # LaTeX macros: medians, real vs noise
+    # LaTeX stuff
     numbers = Numbers()
     for m in measures:
         numbers.set(f"graph_{m}_real", real[m].median(), 2)
@@ -187,7 +187,7 @@ def main():
     gs = fig.add_gridspec(2, 4, hspace=0.55, wspace=0.9)
     ax_a, ax_b, ax_c = fig.add_subplot(gs[0, :]), fig.add_subplot(gs[1, :3]), fig.add_subplot(gs[1, 3])
 
-    # Paired boxplots per group: first series in accent, the reference in cloud
+    # Paired boxplots per group
     def paired(ax, groups, labels):
         """Two boxes per group (pairs of series, NaN dropped), whiskers at the 5th-95th percentiles."""
         pos = np.arange(len(groups))

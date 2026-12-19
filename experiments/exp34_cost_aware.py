@@ -31,7 +31,7 @@ from src.data_io import load_prices
 from src.reporting import Numbers, p_value
 
 
-# Import a sibling experiment script by its path (experiments/ is not a package)
+# Imp exp
 def _load(name):
     """The module experiments/<name>.py, executed and returned."""
     path = pathlib.Path(__file__).with_name(f"{name}.py")
@@ -41,9 +41,9 @@ def _load(name):
     return mod
 
 
-EXP33 = _load("exp33_gpz_replication")       # residuals, inputs, models, train, stock weights, perf, workers' files
-EXP33B = _load("exp33b_addendum")            # reversal_weights
-EXP32 = EXP33.EXP32                          # trading_panel, lw_sharpe_test
+EXP33 = _load("exp33_gpz_replication") # residuals, inputs, models, train, stock weights, perf, workers' files
+EXP33B = _load("exp33b_addendum") # reversal_weights
+EXP32 = EXP33.EXP32  # trading_panel, lw_sharpe_test
 YEAR = EXP33.YEAR
 TIMINGS = EXP33.TIMINGS
 SEED_TAGS = EXP33.SEED_TAGS
@@ -51,12 +51,12 @@ SEED_TAGS = EXP33.SEED_TAGS
 RULES = {"rev20": 20, "rev5": 5, "ou": None}
 # The 5 strategies (x 2 timings = the 10 configurations): CNN with costs, CNN without costs, the three rules
 CONFIGS = ("cnncost", "cnn", *RULES)
-# Names and numbers spelt in letters for the LaTeX macros (letters only)
+
 TAGS = {"cnncost": "cnnwith", "cnn": "cnnwithout", "rev20": "revtwenty", "rev5": "revfive", "ou": "ou"}
 COST_TAGS = {0.0: "zero", 0.5: "half", 1.0: "one", 2.0: "two", 5.0: "five"}
 
 
-# ---------------------------------------------------------------- data
+#  data
 def full_data():
     """exp33's excess returns on the whole panel (to 2025-11-20)."""
     # No cut at REPL_END: the test days after 2016 are separated later by COST_TEST_START
@@ -64,7 +64,7 @@ def full_data():
     return dates, R - EXP33.risk_free(dates)[:, None], names, holidays
 
 
-# ---------------------------------------------------------------- cost-aware training
+# cost-aware training
 def torch_weights(model, inp, Q, B):
     """Stock weights Phi' w / ||Phi' w||_1 of a block of consecutive days."""
     n, N = inp.shape[0], inp.shape[1]
@@ -134,18 +134,18 @@ class CNNTransformerPrev(EXP33.CNNTransformer):
         super().__init__()
         self.out = torch.nn.Linear(cfg.REPL_CNN_FILTERS + 1, 1)
 
-    def features(self, x):                                # x (B, L) -> the transformer's output at L (B, D)
+    def features(self, x): # x (B, L) -> the transformer's output at L (B, D)
         """exp33's forward up to the transformer: the part that does not depend on the previous allocation."""
         x0 = x.unsqueeze(1)
         z = torch.relu(self.n0(self.c0(torch.nn.functional.pad(x0, (self.pad, 0)))))
         z = torch.relu(self.n1(self.c1(torch.nn.functional.pad(z, (self.pad, 0)))))
         return self.tr((z + x0).transpose(1, 2))
 
-    def allocate(self, h, a):                             # the allocation function: (B, D), (B,) -> (B,)
+    def allocate(self, h, a):  # the allocation function: (B, D), (B,) -> (B,)
         """Residual weights from the features h and the previous allocations a."""
         return self.out(torch.cat([h, a.unsqueeze(-1)], dim=-1)).squeeze(-1)
 
-    def forward(self, x, a):                              # x (B, L), a (B,) -> (B,)
+    def forward(self, x, a):    # x (B, L), a (B,) -> (B,)
         """Residual weights from the cumulative residuals x and the previous allocations a."""
         return self.allocate(self.features(x), a)
 
@@ -244,9 +244,9 @@ def train_prev(seed, arrs, first_day, spec, tc, sc):
     lo = first_day - 1 if np.isfinite(np.asarray(arrs[0][first_day - 1])).all() else first_day
     spans = [(lo if a == first_day else a - 1, min(a + spec.batch, end)) for a in range(first_day, end, spec.batch)]
     blocks = [EXP33._block(arrs, b0, b1) for b0, b1 in spans]
-    A = np.zeros((end - lo, N), np.float32)               # allocations of the days lo .. end - 1
+    A = np.zeros((end - lo, N), np.float32)  # allocations of the days lo .. end - 1
 
-    def prev_of(b0, b1, A):                               # a_{t-1} for t = b0 .. b1 - 1
+    def prev_of(b0, b1, A): # a_{t-1} for t = b0 ... b1 - 1
         """The previous allocations of the days b0 .. b1 - 1 read from A (zero for the day lo), (n, N)."""
         p = np.zeros((b1 - b0, N), np.float32)
         p[1:] = A[b0 - lo:b1 - 1 - lo]
@@ -317,11 +317,11 @@ def run_refits(cost, s, arrs, spec, D, refits, tc=None, sc=None, log=None, prev=
     N = arrs[3].shape[1]
     w = np.full((D, N), np.nan)
     fits, a_last = [], None
-    # Refit i: trained on days T - train_days .. T - 1, weights of days T .. T + refit - 1, as in exp33
+    # Refit i: trained on days T - train_days ... T - 1, weights of days T ... T + refit - 1, as in exp33
     for i in refits:
         T = spec.first_test + spec.refit * i
         t = time.perf_counter()
-        seed = EXP33.net_seed("cnn", s, i)                 # exp33's initialisation, with and without costs
+        seed = EXP33.net_seed("cnn", s, i)   # exp33's initialisation, with and without costs
         hi = min(T + spec.refit, D)
         if prev:
             fit = train_prev_sequential if sequential else train_prev
@@ -346,7 +346,7 @@ def run_refits(cost, s, arrs, spec, D, refits, tc=None, sc=None, log=None, prev=
     return w, fits
 
 
-# ---------------------------------------------------------------- worker processes
+# worker processes
 # The arrays of a worker process, memory-mapped by _init_worker
 _ARRS = {}
 
@@ -379,7 +379,7 @@ def run_jobs(jobs, x, Q, B, X, log=print):
             paths[k] = str(tmp / f"{k}.npy")
             np.save(paths[k], a.astype(np.float32))
         out = {}
-        # Fresh interpreters (spawn); the results arrive in any order and are keyed by (tag, seed)
+        # Fresh interpreters (spawn): the results arrive in any order and are keyed by (tag, seed)
         ctx = mp.get_context("spawn")
         with ctx.Pool(cfg.REPL_WORKERS, initializer=_init_worker, initargs=(paths,)) as pool:
             for tag, cost, s, w, fits, secs in pool.imap_unordered(_job, jobs, chunksize=1):
@@ -391,7 +391,7 @@ def run_jobs(jobs, x, Q, B, X, log=print):
         shutil.rmtree(tmp, ignore_errors=True)
 
 
-# ---------------------------------------------------------------- weights, bands, returns
+#  weights, bands, returns
 def banded(WR, k):
     """Stock weights recomputed every k days (rows 0, k, 2k, ...) and held in between."""
     idx = (np.arange(len(WR)) // k) * k
@@ -417,7 +417,7 @@ def series(H, X, days, lo, hi, short=True):
     to = np.r_[np.nan, np.abs(np.diff(H, axis=0)).sum(1)]
     sh = np.clip(-H, 0, None).sum(1)
     out = {}
-    # lag 0: H of day d on the return of d (decided at the close of d-1); lag 1: on the return of d+1
+    # lag 0: H of day d on the return of d (decided at the close of d-1). lag 1: on the return of d+1
     for tm, lag in (("paper", 0), ("delay", 1)):
         j = np.flatnonzero((days + lag >= lo) & (days + lag <= hi))
         r = (H[j] * X[days[j] + lag]).sum(1)
@@ -430,7 +430,7 @@ def net(s, c_bp, short_bp=0.0):
     return s["gross"] - c_bp / 1e4 * s["turnover"] - short_bp / 1e4 * s["short"]
 
 
-# ---------------------------------------------------------------- checks
+# checks
 def self_test(seed=0):
     """exp33's self_test, plus, on a synthetic panel with planted mean reversion
     and costs of 20 bp (so that they matter at a gross Sharpe of ~25): the
@@ -447,7 +447,7 @@ def self_test(seed=0):
     x = EXP33.signal_inputs(eps, small)
     arrs = [x, Q, B, X]
     res = {}
-    # The out-of-sample days of the first 3 refits; each version trained at the check's cost, no short cost
+    # The out-of-sample days of the first 3 refits: each version trained at the check's cost, no short cost
     days = np.arange(small.first_test, small.first_test + 3 * small.refit)
     for name, cost, prev in (("no_cost", False, False), ("cost", True, False), ("cost_prev", True, True)):
         w, _ = run_refits(cost, 0, arrs, small, D, [0, 1, 2], tc=cfg.COST_CHECK_TC, sc=0.0, prev=prev,
@@ -475,7 +475,7 @@ def _trial_job(args):
     arrs = [_ARRS["cnn_in"], _ARRS["phi_q"], _ARRS["phi_b"], _ARRS["excess"]]
     spec = EXP33.Spec()
     t = time.perf_counter()
-    w, fits = run_refits(cost, s, arrs, spec, len(arrs[3]), [0], prev=cost,   # with costs: the previous allocation
+    w, fits = run_refits(cost, s, arrs, spec, len(arrs[3]), [0], prev=cost, # with costs: the previous allocation
                          sequential=cfg.COST_SEQUENTIAL)
     T = spec.first_test
     return cost, s, time.perf_counter() - t, w[T:T + spec.refit], fits[0]
@@ -515,11 +515,11 @@ def trial():
               f"{fit['sharpe_before']:+.2f} -> {fit['sharpe_after']:+.2f}")
     t_cost = max(secs for cost, _, secs, _, _ in res if cost)
     t_free = max(secs for cost, _, secs, _, _ in res if not cost)
-    D_full = 5256                                          # trading days to 2025-11-20 (exp32), no data loaded
-    # Refits per seed: all from 2010 with costs; without costs from refit 13, the one that covers 2017-01-03
+    D_full = 5256  # trading days to 2025-11-20 (exp32), no data loaded
+    # Refits per seed: all from 2010 with costs. Without costs from refit 13, the one that covers 2017-01-03
     n_all = len(range(spec.first_test, D_full, spec.refit))
     n_test = len(range(spec.first_test + spec.refit * 13, D_full, spec.refit))
-    # each worker: one cost-aware chain (all refits from 2010), one CNN without costs (test refits); then the repeat
+    # each worker: one cost-aware chain (all refits from 2010), one CNN without costs (test refits). Then the repeat
     est = t_res * D_full / len(X) + n_all * t_cost + n_test * t_free + cfg.COST_REPRO_REFITS * t_cost
     print(f"residuals {t_res / 60:.1f} min on 2005-2016; per refit {t_cost / 60:.1f} min with costs "
           f"({'sequential' if cfg.COST_SEQUENTIAL else 'epoch-lag'}), {t_free / 60:.1f} min without; {n_all} refits "
@@ -527,7 +527,7 @@ def trial():
           f"(limit {cfg.COST_MAX_HOURS} h)")
 
 
-# ---------------------------------------------------------------- the whole experiment
+# the entire experiment
 def main():
     """The whole run: residuals and inputs on the panel to 2025, the network jobs on the workers, then analyze
     (choices on 2010-2016, test on 2017-2025, outputs and Cost macros)."""
@@ -539,10 +539,10 @@ def main():
     dates, X, names, holidays = full_data()
     D, N = X.shape
     T0 = spec.first_test
-    # Choices (k, lambda) on the return days T0 + 1 .. test_lo - 1 (2010-02-09 .. 2016-12-30); test test_lo .. D - 1
+    # Choices (k, lambda) on the return days T0 + 1 .. test_lo - 1 (2010-02-09 .. 2016-12-30) 
     test_lo = int(np.flatnonzero(dates >= pd.Timestamp(cfg.COST_TEST_START))[0])
     sel_lo, sel_hi, test_hi = T0 + 1, test_lo - 1, D - 1
-    first_refit = (test_lo - T0) // spec.refit                 # the refit that covers the first test day
+    first_refit = (test_lo - T0) // spec.refit  # the refit that covers the first test day
     all_refits = list(range(len(range(T0, D, spec.refit))))
     refits = all_refits[first_refit:]
     log(f"{N} stocks, {D} days to {dates[-1].date()}; choices on {dates[sel_lo].date()} .. {dates[sel_hi].date()}; "
@@ -555,10 +555,10 @@ def main():
     x = EXP33.signal_inputs(eps, spec)
     t_res = time.perf_counter() - t
 
-    # ---- networks: the cost-aware chain from 2010 (lambda is chosen on 2010-2016), the CNN without costs on the
+    #  networks: the cost-aware chain from 2010 (lambda is chosen on 2010-2016), the CNN without costs on the
     # test refits, and the first refits of the cost-aware chain of seed 1 repeated
     t = time.perf_counter()
-    jobs = [("cnncost", True, True, s, D, all_refits) for s in range(cfg.REPL_SEEDS)]   # costs + previous allocation
+    jobs = [("cnncost", True, True, s, D, all_refits) for s in range(cfg.REPL_SEEDS)] # costs + previous allocation
     jobs += [("cnn", False, False, s, D, refits) for s in range(cfg.REPL_SEEDS)]
     jobs += [("repro", True, True, 0, D, all_refits[:cfg.COST_REPRO_REFITS])]
     out = run_jobs(jobs, x, Q, B, X, log)
@@ -585,12 +585,12 @@ def analyze(c, write=True):
     refits, repro_gap, fits = c["refits"], c["repro_gap"], c["fits"]
     t_start, t_res, t_net = c["times"]
 
-    # ---- stock weights of every configuration on the decision days T0 - 1 .. D - 1
+    # stock weights of every configuration on the decision days T0 - 1 .. D - 1
     days = np.arange(T0 - 1, D)
-    xs = x[T0 - 1:]                                        # a view, the rows of `days`
+    xs = x[T0 - 1:]  # a view, the rows of `days`
     S, chosen, band_rows = {}, {}, []
     for k, L in RULES.items():
-        if L is None:                                      # OU in blocks of days, to keep the memory low
+        if L is None:  # OU in blocks of days, to keep the memory low
             w_eps = np.concatenate([EXP33.ou_weights(xs[a:a + 1000]) for a in range(0, len(xs), 1000)])
         else:
             w_eps = EXP33B.reversal_weights(xs, L, cfg.RESID_DECILE)
@@ -604,7 +604,7 @@ def analyze(c, write=True):
         chosen[k] = max(bk, key=lambda r: (r["sharpe_net_two"], -r["k"]))["k"]
         S[(k, 0)] = series(banded(WR, chosen[k]), X, days, test_lo, test_hi)
     # cost-aware network: traded weights smoothed with lambda chosen on 2010-2016 (mean over the seeds of the net
-    # Sharpe at 2 bp, timing a; ties: the larger lambda, i.e. less smoothing); the chain starts at T0 with w = w_hat
+    # Sharpe at 2 bp, timing a; ties: the larger lambda, i.e. less smoothing). The chain starts at T0 with w = w_hat
     hdays = np.arange(T0, D)
     W_hat = {s: EXP33.stock_weights(out[("cnncost", s)][0][hdays], Q[hdays], B[hdays]) for s in range(cfg.REPL_SEEDS)}
     for lam in cfg.COST_LAMBDAS:
@@ -614,9 +614,9 @@ def analyze(c, write=True):
                               **{f"seed{s + 1}": v for s, v in enumerate(per)}))
     lam_rows = [r for r in band_rows if r["rule"] == "cnncost"]
     chosen["cnncost"] = max(lam_rows, key=lambda r: (r["sharpe_net_two"], r["k"]))["k"]
-    cdays = np.arange(test_lo - 2, D)                     # decisions the networks need: (b) from test_lo - 1, and its turnover
+    cdays = np.arange(test_lo - 2, D)  # decisions the networks need: (b) from test_lo - 1, and its turnover
     W_net = {}
-    # cnncost: the test series cut from the smoothing chain on hdays; cnn: its stock weights from the decisions cdays
+    # cnncost: the test series cut from the smoothing chain on hdays. CNN: its stock weights from the decisions cdays
     for s in range(cfg.REPL_SEEDS):
         W = smoothed(W_hat[s], chosen["cnncost"])
         W_net[("cnncost", s)] = W[cdays - T0]
@@ -625,7 +625,7 @@ def analyze(c, write=True):
         WR = EXP33.stock_weights(w[cdays], Q[cdays], B[cdays])
         W_net[("cnn", s)] = WR
         S[("cnn", s)] = series(WR, X, cdays, test_lo, test_hi)
-    # exp33's last refit given back by the CNN without costs (2016-07-22 .. 2016-12-30, timing a)
+    # exp33's last refit given back by the CNN without costs (2016-07-22 ... 2016-12-30, timing a)
     old = pd.read_parquet(cfg.RESULTS / "exp33_daily.parquet")
     chk_days = np.arange(T0 + spec.refit * refits[0], test_lo)
     exp33_gap = 0.0
@@ -635,11 +635,11 @@ def analyze(c, write=True):
         o = old[(old.model == "cnn") & (old.timing == "paper") & (old.seed == s + 1)].set_index("date").ret
         exp33_gap = max(exp33_gap, float(np.max(np.abs(o.loc[dates[chk_days]].values - mine))))
 
-    # ---- tables
+    # tables
     test_dates = dates[np.arange(test_lo, test_hi + 1)]
     years = test_dates.year
     rows, yrows, daily = [], [], []
-    # One row per configuration, timing, seed and cost level; every series covers exactly the test days
+    # One row per configuration, timing, seed and cost level: every series covers exactly the test days
     for (cfgk, s), ser in sorted(S.items()):
         seed = str(s + 1) if cfgk in ("cnncost", "cnn") else "-"
         for tm in TIMINGS:
@@ -683,7 +683,7 @@ def analyze(c, write=True):
         r = T[(T.config == cfgk) & (T.timing == tm) & (T.seed == seed) & (T.cost_bp == str(c))]
         return float(r[col].iloc[0])
 
-    # ---- rule, Ledoit-Wolf, predictions
+    # the rule, Ledoit-Wolf and predictions
     # The best banded rule on the test period itself (net at 2 bp, timing a): the strictest comparison
     best = max(RULES, key=lambda k: stat(k))
     cnn_net = stat("cnncost")
@@ -727,7 +727,7 @@ def analyze(c, write=True):
                             **{f"{tag}_seed{s + 1}": W_net[(tag, s)] for tag, s in W_net},
                             **{f"cnncost_hat_seed{s + 1}": W_hat[s] for s in range(cfg.REPL_SEEDS)})
 
-    # ---- printout
+    # summarry
     log(f"\nk chosen on 2010-2016 (net Sharpe at 2 bp, timing a): {chosen}")
     log("test 2017-2025, net Sharpe by cost (bp per side); networks: mean of 3 seeds")
     for c in CONFIGS:
@@ -746,7 +746,7 @@ def analyze(c, write=True):
         log(f"  prediction {p['item']}: {p['value']:+.3f} -> {p['holds']}")
     log(f"checks: repeated refits max weight gap {repro_gap:.1e}; CNN without costs vs exp33 {exp33_gap:.1e}")
 
-    # ---- macros
+    #  Macros
     numbers.set("cost_test_start", str(dates[test_lo].date())).set("cost_test_end", str(dates[test_hi].date()))
     numbers.set("cost_test_days", test_hi - test_lo + 1, 0).set("cost_refits", len(refits), 0)
     for k in RULES:

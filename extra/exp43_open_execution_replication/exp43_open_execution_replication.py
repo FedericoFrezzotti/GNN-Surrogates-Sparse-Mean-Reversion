@@ -21,7 +21,7 @@ main or Numbers.
     python -I -B extra/exp43_open_execution_replication/exp43_open_execution_replication.py --run    # step 2
 """
 import sys
-sys.dont_write_bytecode = True                         # no __pycache__ in experiments/, src/ or the root
+sys.dont_write_bytecode = True  # no __pycache__ in experiments/, src/ or the root
 
 import pathlib, time, argparse, hashlib, importlib.util, math, datetime, io, contextlib, re, tempfile, shutil
 
@@ -47,31 +47,31 @@ def _load(name):
     return mod
 
 
-EXP33 = _load("exp33_gpz_replication")       # data, residuals, inputs, OU, stock weights, network, trial, perf
-EXP33B = _load("exp33b_addendum")            # reversal_weights, rule_returns
-EXP32 = EXP33.EXP32                          # trading_panel, lw_sharpe_test
+EXP33 = _load("exp33_gpz_replication") # data, residuals, inputs, OU, stock weights, network, trial, perf
+EXP33B = _load("exp33b_addendum")   # reversal_weights, rule_returns
+EXP32 = EXP33.EXP32    # trading_panel, lw_sharpe_test
 cfg = EXP33.cfg
 
 RES_DIR = HERE / "results"
 YAHOO_PARQUET = ROOT / "extra" / "exp42_open_execution" / "data" / "yahoo_ohlc_2026-11-15.parquet"
 YAHOO_MD5 = "6c8fe42cad550ba3f37ab147eb415fa7"
-CHECK_FROM, CHECK_TO = "2010-01-01", "2016-12-30"     # window of the close-to-close check
+CHECK_FROM, CHECK_TO = "2010-01-01", "2016-12-30"  # window of the close-to-close check
 # accepted if >= 98% of the days are within TOL. exp42's 0.001 rejected 38 stocks on 2010-2016 (step 0, before any
 # strategy return): one-day differences of a few cents in the Nasdaq closes of 2010-2013 that reverse the next day.
 # Preregistered: 0.002 (13 rejected); exp42's 0.001 kept only for the descriptive (c) of TIM_SENS.
 TOL, MIN_SHARE = 2e-3, 0.98
 TOL_SENS = 1e-3
-MAX_REJECTED, MAX_BAD_OPEN_SHARE = 17, 0.005          # stop rule: > 17 stocks (5%) or > 0.5% of the stock-days
-MAX_HOURS = 4.0                                       # above this training estimate: stop and ask
-RULES = EXP33B.RULES                                  # {"rev5": 5, "rev20": 20}
+MAX_REJECTED, MAX_BAD_OPEN_SHARE = 17, 0.005  # stop rule: > 17 stocks (5%) or > 0.5% of the stock-days
+MAX_HOURS = 4.0    # above this training estimate: stop and ask
+RULES = EXP33B.RULES   # {"rev5": 5, "rev20": 20}
 CONFIGS = ("cnn", "ou", *RULES)
-TIM = ("paper", "delay", "open")                     # (a), (b), (c)
-TIM_SENS = "open_tol0.001"                           # (c) with the stocks accepted at 0.001 (descriptive, no test)
+TIM = ("paper", "delay", "open")  # (a), (b), (c)
+TIM_SENS = "open_tol0.001"   # (c) with the stocks accepted at 0.001 (descriptive, no test)
 TIM_LABEL = {"paper": "a", "delay": "b", "open": "c", TIM_SENS: "c_tol0.001"}
 SEEDS = cfg.REPL_SEEDS
 SEED_TAGS = EXP33.SEED_TAGS
 YEAR = EXP33.YEAR
-BP = 2.0                                              # descriptive net: 2 bp per side on the daily turnover
+BP = 2.0   # descriptive net: 2 bp per side on the daily turnover
 
 
 class Log:
@@ -105,7 +105,7 @@ def keep_awake():
     return False
 
 
-# ---------------------------------------------------------------- tickers (as exp42)
+#  tickers (as exp42)
 def bloomberg_tickers(names):
     """Bloomberg ticker (row 3 of the workbook's sheet) of each panel column (company name, row 4, as pandas read
     it with header=3 in exp00) and the Yahoo ticker: exchange suffix dropped, "/" -> "-"."""
@@ -120,7 +120,7 @@ def bloomberg_tickers(names):
     return bbg, yahoo
 
 
-# ---------------------------------------------------------------- step 0: data, residuals, rules
+#   step 0: data, residuals, rules
 def rebuild(log):
     """exp33's stage-1 data (cut at 2016-12-31), residuals and inputs; OU and the two reversals on the decision
     days of exp33b (T0 - 1 .. D - 1), with exp33b's rule_returns (returns on T0 + 1 .. D - 1)."""
@@ -135,7 +135,7 @@ def rebuild(log):
     assert names_r == names and np.array_equal(X[1:], R[1:] - rf[1:, None])
     D, N = X.shape
     T0 = spec.first_test
-    days = np.arange(T0 - 1, D)                            # decisions; returns on T0 + 1 .. D - 1
+    days = np.arange(T0 - 1, D)  # decisions; returns on T0 + 1 .. D - 1
     log(f"{N} stocks, {D} days {dates[0].date()} .. {dates[-1].date()} ({holidays} holidays dropped); decisions "
         f"{dates[T0 - 1].date()} .. {dates[D - 1].date()}, returns {dates[T0 + 1].date()} .. {dates[D - 1].date()} "
         f"({D - 1 - T0} days)")
@@ -184,7 +184,7 @@ def check_rules(ctx, log):
     return rows, bool(ok)
 
 
-# ---------------------------------------------------------------- Yahoo data and the check of exp42's rule
+# Yahoo data and the check of exp42's rule
 def load_yahoo(log):
     """exp42's Yahoo table, read only: md5 verified, then cut at 2016-12-31 before anything else."""
     h = md5(YAHOO_PARQUET)
@@ -306,7 +306,7 @@ def trial_estimate(ctx, log):
     return est
 
 
-# ---------------------------------------------------------------- the CNN on the workers (spawn)
+# the CNN on the workers (spawn)
 # The arrays of a worker process, memory-mapped by _init_worker, and the log file of the progress
 _ARRS = {}
 _WLOG = {}
@@ -365,7 +365,7 @@ def train_cnn(ctx, log):
         shutil.rmtree(tmp, ignore_errors=True)
 
 
-# ---------------------------------------------------------------- step 2: the three timings
+# second step : the three timings
 def lw_rows(cnn_series, rule_series, tm, rule, part):
     """Ledoit-Wolf as in exp33b: each seed and the mean of the seeds' daily returns against the rule (gross)."""
     out = []
@@ -383,15 +383,15 @@ def results(ctx, dc, dcs, nets, fits, chk_rows, log):
     the descriptive (c) of TIM_SENS (same weights and turnover, no test)."""
     dates, X, Q, B, eps, T0, D = ctx["dates"], ctx["X"], ctx["Q"], ctx["B"], ctx["eps"], ctx["T0"], ctx["D"]
     Xo, Xs, days = dc["Xo"], dcs["Xo"], ctx["days"]
-    rd = np.arange(T0 + 1, D)                                # the common return days
-    S = {}                                                   # S[(config, seed)][timing] = (gross, turnover)
-    # ---- rules: exp33b's rule_returns, (c) with Xo in place of X (its timing b: the weights of the day before)
+    rd = np.arange(T0 + 1, D)  # the common return days
+    S = {}   # S[(config, seed)][timing] = (gross, turnover)
+    # rules: exp33b's rule_returns, (c) with Xo in place of X (its timing b: the weights of the day before)
     for k, w in ctx["W"].items():
         ex, exo, exs = ctx["ex"][k], EXP33B.rule_returns(w, Q, B, Xo, days), EXP33B.rule_returns(w, Q, B, Xs, days)
         assert np.array_equal(exo["delay"][1], ex["delay"][1], equal_nan=True)
         assert np.array_equal(exs["delay"][1], ex["delay"][1], equal_nan=True)
         S[(k, 0)] = {"paper": ex["paper"], "delay": ex["delay"], "open": exo["delay"], TIM_SENS: exs["delay"]}
-    # ---- CNN: exp33's evaluate on the decisions T0 .. D - 1; (c) the weights of d on Xo[d + 1]
+    # CNN: exp33's evaluate on the decisions T0 .. D - 1; (c) the weights of d on Xo[d + 1]
     WRs, pnl_gap, rep = {}, 0.0, []
     saved = pd.read_parquet(cfg.RESULTS / "exp33_daily.parquet")
     for s in range(SEEDS):
@@ -426,11 +426,11 @@ def results(ctx, dc, dcs, nets, fits, chk_rows, log):
     log(f"reproducibility: CNN daily returns (a), (b) vs exp33_daily.parquet, max gap {gap:.2e} (<= 1e-8: "
         f"{gap <= 1e-8}); in-sample Sharpe after training vs exp33_fits.csv, max gap {fgap:.2e}; P&L residual vs "
         f"stocks {pnl_gap:.1e}")
-    # ---- the CNN's stock weights on the decision days T0 .. D - 1
+    #  the CNN's stock weights on the decision days T0 .. D - 1
     dd = np.arange(T0, D)
     np.savez_compressed(RES_DIR / "cnn_weights.npz", days=dd, dates=np.array([str(d.date()) for d in dates[dd]]),
                         **{f"cnn_seed{s + 1}": WRs[s] for s in range(SEEDS)})
-    # ---- summary
+    # summary
     rows, daily = [], []
     for (c, s), ser in sorted(S.items()):
         seed = str(s + 1) if c == "cnn" else "-"
@@ -455,7 +455,7 @@ def results(ctx, dc, dcs, nets, fits, chk_rows, log):
         assert len(r) == 1
         return float(r[col].iloc[0])
 
-    # ---- main test: the CNN (mean of the seeds' daily returns) against the better reversal by gross Sharpe in (c)
+    # main test: the CNN (mean of the seeds' daily returns) against the better reversal by gross Sharpe in (c)
     best = {tm: max(RULES, key=lambda k: stat(k, tm)) for tm in TIM}
     tests = []
     for tm in TIM:
@@ -471,7 +471,7 @@ def results(ctx, dc, dcs, nets, fits, chk_rows, log):
             tag = r["item"].split("_")[1]
             o = old_lw[(old_lw.timing == r["timing"]) & (old_lw.cnn == tag)]
             r["exp33b_value"], r["exp33b_p"] = float(o["diff"].iloc[0]), float(o.p.iloc[0])
-    # ---- predictions
+    # predictions and forecasts
     cc = stat("cnn", "open")
     preds = [dict(part="prediction", item="cnn_open_0.84_2.33", value=cc, holds=bool(0.84 <= cc <= 2.33)),
              dict(part="prediction", item="cnn_open_below_1.6", value=cc, holds=bool(cc < 1.6)),
@@ -487,7 +487,7 @@ def results(ctx, dc, dcs, nets, fits, chk_rows, log):
                  dict(part="data_tol0.001", item="stocks_not_accepted", value=dcs["n_rej"]),
                  dict(part="data_tol0.001", item="opens_replaced_stock_days", value=dcs["n_bad"]),
                  dict(part="data_tol0.001", item="stock_days_on_b_return_no_open", value=dcs["n_fall"])]
-    # ---- descriptive: (c) with the stocks accepted at 0.001 (the others on the (b) return), no test
+    # descriptive: c) with the stocks accepted at 0.001 (the others on the (b) return), no test
     sens = [dict(part="descriptive_tol0.001", timing=TIM_SENS, item=f"{c}_{col}_minus_open",
                  value=stat(c, TIM_SENS, col) - stat(c, "open", col))
             for c in CONFIGS for col in ("sharpe_gross", "sharpe_net_two")]
@@ -523,7 +523,7 @@ def results(ctx, dc, dcs, nets, fits, chk_rows, log):
     return T, out
 
 
-# ---------------------------------------------------------------- entry points
+# entry points
 def main():
     ap = argparse.ArgumentParser()
     g = ap.add_mutually_exclusive_group(required=True)
@@ -558,7 +558,7 @@ def main():
     log(f"training the CNN+Transformer, {SEEDS} seeds (exp33's run_network, Spec(), net_seed)")
     nets, fits = train_cnn(ctx, log)
     log(f"training done: {(time.perf_counter() - t) / 60:.1f} min")
-    # the networks' residual weights kept until results() has finished (no retraining if it fails); removed after
+    # the networks' residual weights kept until results() has finished (no retraining if it fails) (removed after)
     backup = RES_DIR / "_cnn_w_eps_backup.npz"
     np.savez_compressed(backup, **{f"seed{s + 1}": nets[s] for s in range(SEEDS)})
     pd.DataFrame(fits).to_csv(RES_DIR / "_fits_backup.csv", index=False)

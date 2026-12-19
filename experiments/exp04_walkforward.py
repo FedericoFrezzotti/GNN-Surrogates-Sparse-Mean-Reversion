@@ -63,7 +63,7 @@ def main():
     # Fixed random universes (own seed); out-of-sample blocks of T_OUT days tile the panel
     # One stream (WF_SEED): the universes first, then the random supports step by step; alt_labels and
     # later experiments rebuild the universes from the first WF_UNIVERSES draws.
-    # Decision days t = T_IN, T_IN + T_OUT, ...: the last step ends on or before the last day of the panel
+    # Decision days t = T_IN, T_IN + T_OUT, etc... The last step ends on or before the last day of the panel
     prices = load_prices()
     subsets = all_subsets()
     rng = np.random.default_rng(cfg.WF_SEED)
@@ -128,7 +128,7 @@ def main():
     print("\nmedians over universes x steps (random: every random basket)")
     print(medians.to_string(float_format=lambda x: f"{x:.3f}"))
 
-    # Per step: does the best beat the median random basket out of sample?
+    # For each step does the best beat the median random basket out of sample?
     rnd_med = rnd.groupby(["universe", "step"]).oos_sharpe.median()
     beats = best.set_index(["universe", "step"]).oos_sharpe > rnd_med
     print(f"\nsteps where the best beats the median random out of sample: "
@@ -155,7 +155,7 @@ def main():
     common = best.common_prev.median()
     print(f"\nassets in common with the previous step (best): median {common:g} of {cfg.K}")
 
-    # LaTeX macros for the manuscript
+    # For latex 
     (Numbers()
      .set("wf_universes", U, 0)
      .set("wf_steps", n_steps, 0)
@@ -190,7 +190,7 @@ def main():
               loc="upper left")
     print("\nfigure:", save_figure(fig, "walkforward_is_vs_oos"))
 
-    # Figure 2: cumulative out-of-sample P&L, best per universe vs the random-basket band
+    # Figure 2: cumulative out-of-sample P&L, best for each universe against the random-basket band
     dates = prices.index[starts[0]:starts[0] + n_steps * cfg.T_OUT]
     cum_rand = np.cumsum(oos_rand.reshape(U * R, -1), axis=1)
     lo, mid, hi = np.percentile(cum_rand, [5, 50, 95], axis=0)
@@ -203,7 +203,7 @@ def main():
         ax.plot(dates, cum_best[u], color=ACCENT, lw=0.9,
                 label=r"best by in-sample $\nu$, one line per universe" if u == 0 else None)
     ax.axhline(0, color=INK, lw=0.5)
-    ends = cum_best[:, -1].copy()                  # end labels, pushed apart if too close
+    ends = cum_best[:, -1].copy() # end labels, pushed apart if too close
     gap = 0.045 * np.ptp(ax.get_ylim())
     order = np.argsort(ends)
     for lo_u, hi_u in zip(order[:-1], order[1:]):
@@ -247,8 +247,8 @@ def alt_measures(S_in, S_out, sups):
     prev = np.vstack([S_in[-1:], S_out[:-1]])
     Y, P = S_out @ X.T, (c + prev @ A.T) @ X.T
     r2 = 1 - ((Y - P) ** 2).mean(0) / Y.var(0)
-    Y0 = prev @ X.T                                    # x's_{t-1}
-    dY, dP = Y - Y0, P - Y0                            # the changes and their prediction
+    Y0 = prev @ X.T  # x's_{t-1}
+    dY, dP = Y - Y0, P - Y0  # the changes and their prediction
     r2d = 1 - ((dY - dP) ** 2).sum(0) / ((dY - dY.mean(0)) ** 2).sum(0)
     # Weights re-estimated on the out-of-sample days themselves, same supports
     W_re = support_nu(fit_var1(S_out), covariance(S_out), sups)[1]
@@ -269,7 +269,7 @@ def alt_labels():
     t0 = time.perf_counter()
     prices = load_prices()
     wf = pd.read_csv(cfg.RESULTS / "exp04_walkforward.csv")
-    # Rebuild exp04's universes and steps (same seed); the baskets come from its CSV
+    # Rebuild exp04's universes and steps 
     rng = np.random.default_rng(cfg.WF_SEED)
     universes = [rng.choice(prices.columns, cfg.N_ASSETS, replace=False) for _ in range(cfg.WF_UNIVERSES)]
     starts = list(range(cfg.T_IN, len(prices) - cfg.T_OUT + 1, cfg.T_OUT))
@@ -301,7 +301,7 @@ def alt_labels():
     df = pd.DataFrame(rows)
     df.to_csv(cfg.RESULTS / "exp04_alt_labels.csv", index=False)
 
-    # Per dataset and label: min-nu basket vs the median random of each step, Wilcoxon
+    # For each  dataset and label the min-nu basket vs the median random of each step, by Wilcoxon
     numbers = Numbers()
     print("alternative labels: medians over the steps (random: median over the random baskets of each step, then over "
           "the steps); 'better' = share of steps where the minimum-nu basket beats the median random basket of its "
@@ -314,13 +314,13 @@ def alt_labels():
     for ds, g in df.groupby("dataset", sort=False):
         best = g[g.basket == "best"].set_index(["universe", "step"])
         rnd = g[g.basket != "best"].groupby(["universe", "step"]).median(numeric_only=True)
-        # sign -1: lower is better; +1: higher is better. Wilcoxon needs a nonzero difference, else p = 1
+        # sign -1, lower is better.instead with +1 higher is better. Wilcoxon needs a nonzero difference, else p = 1
         for col, label, sign, tag in (("r2_oos", "R^2 out of sample", -1, "rtwo"),
                                       ("phi2_re", "phi2, weights re-estimated", -1, "phi"),
                                       ("half_life_re", "half-life, re-estimated", -1, "hl"),
                                       ("r2_delta", "R^2 of the changes", 1, "rdelta")):
             d = (best[col] - rnd[col]).dropna()
-            better = float((sign * d > 0).mean())          # lower R^2, lower phi2, shorter half-life
+            better = float((sign * d > 0).mean()) # lower R^2, lower phi2, shorter half-life
             p = wilcoxon(d).pvalue if (d != 0).any() else 1.0
             print(f"  {ds:<9}{label:<26}{best[col].median():9.3f}{rnd[col].median():9.3f}{100 * better:7.0f}%{p:9.4f}")
             key = f"wf_alt_{ds}_{tag}"

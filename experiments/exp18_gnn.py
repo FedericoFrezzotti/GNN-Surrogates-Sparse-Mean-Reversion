@@ -59,10 +59,10 @@ def _load(name):
     return mod
 
 
-EXP17 = _load("exp17_sim_surrogate")         # regenerate, query_metrics, DATA, level tags
-FEATS = EXP17.PRED                           # the candidate features LightGBM uses in exp17
+EXP17 = _load("exp17_sim_surrogate") # regenerate, query_metrics, DATA, level tags
+FEATS = EXP17.PRED # the candidate features LightGBM uses in exp17
 P = cfg.GNN_PARAMS
-# Architectures; spec names are "<arch>_<graph|feat>_<truth|realized>"
+# Architectures (spec names are "<arch>_<graph|feat>_<truth|realized>")
 ARCHS = ("gcn", "sage", "gat")
 # Nine specs: each architecture x (graph only, truth), (+feat, truth), (+feat, realized)
 SPECS = [(f"{a}_{f}_{t}", a, f == "feat", t) for a in ARCHS
@@ -70,11 +70,11 @@ SPECS = [(f"{a}_{f}_{t}", a, f == "feat", t) for a in ARCHS
 # exp17's models shown next to the GNNs, and the three references of the Wilcoxon tests (p-value columns)
 REFS = ("nu", "nu375", "ridge_truth", "lgbm_truth")
 COMPARE = (("nu", "vs_nu_p"), ("nu375", "vs_nu375_p"), ("lgbm_truth", "vs_lgbm_truth_p"))
-PERM_OK = 0.15                               # permutation: median rank within 50% +- this of the candidates
-COINT_CENTER = -eg_critical(cfg.T_IN)        # |EG 5% critical value|
+PERM_OK = 0.15 # permutation: median rank within 50% +- this of the candidates
+COINT_CENTER = -eg_critical(cfg.T_IN) # |EG 5% critical value|
 
 
-# ---------------------------------------------------------------- data
+# data
 def raw_queries(lvl, unis):
     """Per query: graph of the in-sample window, candidates, targets, metric rows.
 
@@ -137,10 +137,10 @@ def standardise(queries):
         W = np.stack([np.abs(c[..., 0]), np.abs(c[..., 1]),
                       1 / (1 + np.exp(-(c[..., 2] - COINT_CENTER) / cfg.GNN_COINT_SCALE))])
         W[:, eye.astype(bool)] = 0.0
-        Wl = W + eye                                         # GCN: self loops, symmetric normalisation
+        Wl = W + eye # GCN: self loops, symmetric normalisation
         # d = D^(-1/2) per relation, D the row sums of W + I: the GCN operator is D^(-1/2) (W + I) D^(-1/2)
         d = 1 / np.sqrt(Wl.sum(-1))
-        rs = W.sum(-1, keepdims=True)                        # SAGE: weighted mean of the neighbours
+        rs = W.sum(-1, keepdims=True) # SAGE: weighted mean of the neighbours
         # GAT edge features: the signed values standardised with the training statistics
         Eg = (c - e_mu) / e_sd
         Eg[eye.astype(bool)] = 0.0
@@ -172,7 +172,7 @@ def collate(qs, perm=False):
     return b
 
 
-# ---------------------------------------------------------------- models
+# models
 class Relational(nn.Module):
     """GCN or GraphSAGE (mean): one propagation per edge channel, then a mix."""
     def __init__(self, kind, d_in, d_out, n_rel=3):
@@ -211,8 +211,8 @@ class EdgeGAT(nn.Module):
         B, N, _ = H.shape
         Wh = self.W(H).view(B, N, self.h, self.dh)
         e = ((Wh * self.a_src).sum(-1)[:, :, None, :] + (Wh * self.a_dst).sum(-1)[:, None, :, :]
-             + self.We(b["edge"]))                          # (B, N, N, heads)
-        alpha = torch.softmax(F.leaky_relu(e, 0.2), dim=2)  # over the neighbours j
+             + self.We(b["edge"])) # (B, N, N, heads)
+        alpha = torch.softmax(F.leaky_relu(e, 0.2), dim=2) # over the neighbours j
         return torch.einsum("bijh,bjhd->bihd", alpha, Wh).reshape(B, N, -1)
 
 
@@ -237,14 +237,14 @@ class GNN(nn.Module):
         for layer in self.layers:
             H = self.drop(F.elu(layer(H, b)) if self.arch == "gat" else F.relu(layer(H, b)))
         B = H.shape[0]
-        Z = H[torch.arange(B)[:, None, None], b["cand"]]     # (B, M, K, h)
+        Z = H[torch.arange(B)[:, None, None], b["cand"]] # (B, M, K, h)
         R = torch.cat([Z.sum(2), Z.max(2).values], dim=-1)
         if self.use_feat:
             R = torch.cat([R, b["feat"]], dim=-1)
-        return self.head(R).squeeze(-1)                     # (B, M)
+        return self.head(R).squeeze(-1) # (B, M)
 
 
-# Truth: cross-entropy of the planted one over the query's candidates; realized: masked MSE
+# The truth: cross-entropy of the planted one over the query's candidates. The realized: masked MSE
 def loss_fn(out, b, target):
     """Mean loss of the scores out (B, M) on batch b; target 'truth' or 'realized'."""
     # Padding gets -inf before the softmax, so it takes no probability
@@ -255,7 +255,7 @@ def loss_fn(out, b, target):
     return err.sum() / b["mask"].sum()
 
 
-# Train one model (Adam, shuffled batches), early stopping on the validation loss;
+# Train one model (Adam, shuffled batches), early stopping on the validation loss.
 # returns the model at its best epoch and a training log
 def fit(arch, use_feat, target, train_q, val_q, seed, epochs, perm=False):
     """Fit one GNN on the queries train_q, early-stopped on val_q, for at most `epochs` epochs.
@@ -312,15 +312,15 @@ def metrics(lvl, name, test_q, sc):
                  **EXP17.query_metrics(s, q["g"])) for q, s in zip(test_q, sc)]
 
 
-# ---------------------------------------------------------------- run
+#  run trial
 # Queries of one level: regenerate exp17's universes, build the graphs, split into
-# fitting, validation and test queries; also the NaN-edge counts
+# fitting, validation and test queries (also the NaN-edge counts)
 def level_queries(lvl, trial):
     """(fitting, validation, test queries, (NaN edges, queries with NaN, queries)) of level lvl.
 
     Stops the run if the regenerated universes do not give back exp17's nu in float32.
     """
-    # --trial: 3 training universes (2 to fit, 1 to validate) and 1 test universe
+    # the trial: 3 training universes (2 to fit, 1 to validate) and 1 test universe
     n_tr = 3 if trial else cfg.SIMSUR_TRAIN
     n_te = 1 if trial else cfg.SIMSUR_TEST
     unis = {}
@@ -365,12 +365,12 @@ def lambdarank_grades():
     return rows
 
 
-# Permutation test, then every spec at every level; CSVs, tables, macros and the figure
+# Permutation test, and then every spec at every level 
 def main(trial=False):
     """Run the permutation test, then every spec at every level; trial=True stops before writing."""
     t0 = time.perf_counter()
     torch.set_num_threads(8)
-    # Seeds of the fits (the evaluated score is their mean); trial: one seed, 5 epochs
+    # Seeds of the fits (the evaluated score is their mean). In the trial there uis one seed, 5 epochs
     seeds = [int(x) for x in np.random.SeedSequence(cfg.GNN_SEED).generate_state(1 if trial else P["seeds"])]
     epochs = 5 if trial else P["max_epochs"]
     levels = ["none"] if trial else [EXP17.level_name(L) for L in cfg.SIMSUR_LEVELS]
@@ -402,7 +402,7 @@ def main(trial=False):
     if abs(pm["rank"].median() / pm.candidates.median() - 0.5) > PERM_OK:
         raise SystemExit("permutation test failed: the planted support is found without information. Stopping.")
 
-    # Main runs: per level, every spec fitted once per seed; per-seed metrics go to the log
+    # Main runs: per level, every spec fitted once per seed, per-seed metrics go to the log
     res, logs, nan_tot = [pm], [dict(level="none", model="gcn_feat_truth_permuted", seed=s, **l)
                                  for s, l in zip(seeds, perm_logs)], {}
     for lvl in levels:
@@ -451,7 +451,7 @@ def main(trial=False):
         cfg.RESULTS / "exp18_gnn.csv", index=False)
     logs.to_csv(cfg.RESULTS / "exp18_gnn_training.csv", index=False)
 
-    # Per-level table; LaTeX macros for the GNN specs only (references are printed)
+    # Table for each level 
     numbers = Numbers()
     order = list(REFS) + [n for n, *_ in SPECS]
     print("\nper level (184 test queries): planted ranked first / top 10, median rank, phi2 of the first "
@@ -467,7 +467,7 @@ def main(trial=False):
                   f"{r['vs_nu_p']:8.4f}{r['vs_nu375_p']:9.4f}{r['vs_lgbm_truth_p']:10.4f}")
             if m in REFS:
                 continue
-            # Macro names take letters only: the underscores of the spec name are dropped
+            
             key = f"gnn_{EXP17.LEVEL_TAGS[lvl]}_{m.replace('_', '')}"
             (numbers.set(f"{key}_topone", 100 * r["top1"], 0).set(f"{key}_topten", 100 * r["top10"], 0)
              .set(f"{key}_rank", r["rank"], 0).set(f"{key}_first_phi", r["first"], 3)
@@ -539,7 +539,7 @@ def plot_only():
 
 
 if __name__ == "__main__":
-    # --plot-only redraws the figure from the CSVs; otherwise the full run (or --trial)
+    # plot-only redraws the figure from the CSVs; otherwise the full run (or trial)
     ap = argparse.ArgumentParser()
     ap.add_argument("--trial", action="store_true", help="time a small run; writes nothing")
     ap.add_argument("--plot-only", action="store_true", help="redraw the figure from the csv files")

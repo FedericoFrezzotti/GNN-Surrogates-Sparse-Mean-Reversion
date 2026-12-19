@@ -42,8 +42,8 @@ def _load(name):
     return mod
 
 
-EXP08 = _load("exp08_dataset")                  # universes
-EXP09 = _load("exp09_dataset_diagnostics")      # rank_corr, summaries (the honest null)
+EXP08 = _load("exp08_dataset")# universes
+EXP09 = _load("exp09_dataset_diagnostics") # rank_corr, summaries (the honest null)
 HORIZONS = (250, 500)
 H_TAGS = {250: "year", 500: "twoyears"}
 # The three VR parts and the in-sample predictors; the tags build the macro names
@@ -57,7 +57,7 @@ def vr_parts(Xb, sup, W):
     """On a block of log prices: VR(REL_VR_LAG) of every basket, the VR its
     assets would give if independent, and the cross-asset part."""
     vr_b = variance_ratio(basket(Xb, sup, W), cfg.REL_VR_LAG)
-    # Per asset (rows of Xb.T): VR and the variance of daily log returns; weights w_i^2 sigma_i^2, (m, K)
+    # Per asset (rows of Xb.T): VR and the variance of daily log returns. Weights w_i^2 sigma_i^2, (m, K)
     vr_a = variance_ratio(Xb.T, cfg.REL_VR_LAG)
     s2 = np.diff(Xb, axis=0).var(axis=0, ddof=1)
     wt = W ** 2 * s2[sup]
@@ -72,7 +72,7 @@ def rho(a, b):
     return spearmanr(a[ok], b[ok]).statistic if ok.sum() >= 10 else np.nan
 
 
-# "median [q25, q75]" of x as a string, for the printed tables
+# "median [q25, q75]" of x as a string, again for the printed tables
 def iqr(x):
     """Median and quartiles of x as "q2 [q1, q3]", signed, three decimals."""
     q1, q2, q3 = np.nanpercentile(x, [25, 50, 75])
@@ -95,7 +95,7 @@ def main():
     """
     t_start = time.perf_counter()
     # Two streams: exp11's candidates (same seed, same order of draws) and the null, its own
-    rng = np.random.default_rng(cfg.REL_SEED)                 # exp11's candidate stream
+    rng = np.random.default_rng(cfg.REL_SEED) # exp11's candidate stream
     null_rng = np.random.default_rng([cfg.REL_SEED, 12])
     # exp11's VR(10) half medians, to check that the candidates are the same
     ref = pd.read_csv(cfg.RESULTS / "exp11_target_reliability.csv")
@@ -156,7 +156,7 @@ def main():
         for k in PARTS:
             numbers.set(f"vr_{family}_{H_TAGS[H]}_{k}", g[f"r_{k}"].median(), 3)
 
-    # 2. In-sample predictors of out-of-sample VR; "*" = beyond both 95th pcts of the null
+    # 2. In-sample predictors of out-of-sample VR. "*" = beyond both 95th pcts of the null
     print("\n2. in-sample feature vs out-of-sample VR(10) over H: Spearman per query")
     for (family, H), g in df.groupby(["family", "horizon"], sort=False):
         keys = list(zip(g.universe, g.step, g.horizon))

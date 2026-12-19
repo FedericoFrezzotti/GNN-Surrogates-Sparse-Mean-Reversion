@@ -33,7 +33,7 @@ import config as cfg
 from src.reporting import Numbers, p_value
 
 
-# Import a sibling experiment script by its path (experiments/ is not a package)
+# Import exp
 def _load(name):
     """Execute experiments/<name>.py as a module and return it."""
     path = pathlib.Path(__file__).with_name(f"{name}.py")
@@ -43,8 +43,8 @@ def _load(name):
     return mod
 
 
-EXP35 = _load("exp35_pairs_filter")          # the whole design
-EXP33, EXP32 = EXP35.EXP33, EXP35.EXP32      # perf, risk_free; lw_sharpe_test
+EXP35 = _load("exp35_pairs_filter") # the whole design
+EXP33, EXP32 = EXP35.EXP33, EXP35.EXP32 # perf, risk_free; lw_sharpe_test
 # exp35's constants: trading days a year (252), the timings (a: execution on the signal day, b: the day after) and
 # their macro tags, the 11 features of the filter, the macro tags of the costs and of the borrowing fees
 YEAR, TIMINGS, T_TAGS, FEATURES = EXP35.YEAR, EXP35.TIMINGS, EXP35.T_TAGS, EXP35.FEATURES
@@ -53,15 +53,15 @@ COST_TAGS, BORROW_TAGS = EXP35.COST_TAGS, EXP35.BORROW_TAGS
 EXP35.SPEC.update(volatility=("top", "base", "volatility"), transfer=("top", "base", "transfer"))
 VARIANTS = (*EXP35.VARIANTS, "volatility", "transfer")
 REPORTED = (*VARIANTS, "logit")
-D_SIMPLE = ("crossings", "correlation", "coint", "volatility")              # the competitors of D: variants 2, 3, 4, 9
-RULE_SIMPLE = ("base", "crossings", "correlation", "coint", "volatility")   # exp35's rule: variants 1-4, and 9
+D_SIMPLE = ("crossings", "correlation", "coint", "volatility") # the competitors of D: variants 2, 3, 4, 9
+RULE_SIMPLE = ("base", "crossings", "correlation", "coint", "volatility") # exp35's rule: variants 1-4, and 9
 # The six European sheets of the Bloomberg file and the index each holds (not used in this file: europe_panel
 # reads cfg.PAIRSEU_SHEETS)
 SHEETS = {"SX5E_last": "eurostoxx", "SX6E_last": "utilities", "SX7E_last": "banks", "SX8E_last": "technology",
           "SXEE_last": "energy", "SXNE_last": "industrials"}
 
 
-# ---------------------------------------------------------------- data
+#   data
 def holidays_mask(P, share=None):
     """A day (row) on which at least `share` of the stocks with a price on it
     and on the day before have a zero return: the exchanges were closed and the
@@ -100,17 +100,17 @@ def europe_panel(path=None):
     return px.index, v, list(px.columns), int(hol.sum()), sum(p.shape[1] for p in parts)
 
 
-# ---------------------------------------------------------------- variants 9 and 10
+# variants 9 and 10
 def vol_filter(mvol, t_sig, days=None):
     """Variant 9: at the signal day t, the 20-day volatility of the equally
     weighted portfolio (exp35.market_vol) above its median over the `days`
     days before t (the values available). False where either is missing."""
     days = days or cfg.PAIRSEU_VOL_DAYS
-    t_sig = np.asarray(t_sig, np.int64)                    # float if a cohort had no opening (empty frames concatenated)
+    t_sig = np.asarray(t_sig, np.int64) # float if a cohort had no opening (empty frames concatenated)
     med = np.full(len(mvol), np.nan)
-    # med[t]: median of the volatility on days t - days .. t - 1, so day t itself and later days never enter
+    # med[t]: median of the volatility on days t - days ... t - 1, so day t itself and later days never enter
     with warnings.catch_warnings():
-        warnings.simplefilter("ignore")                    # all-NaN windows at the start of the data
+        warnings.simplefilter("ignore") # all-NaN windows at the start of the data
         for t in range(1, len(mvol)):
             med[t] = np.nanmedian(mvol[max(0, t - days):t])
     # A comparison with NaN is False: no entry where either value is missing
@@ -133,7 +133,7 @@ def transfer(EV, first, dates, M, EVus, dates_us, rounds=None, log=None):
     F, month = EV[list(FEATURES)].values.astype(float), EV.month_index.values
     out = {k: np.full(len(EV), np.nan) for k in ("p_transfer", "thr_transfer")}
     recs = []
-    # One refit per European month from M (the months with no opening skipped); the two calendars differ, so the
+    # One refit per European month from M (the months with no opening skipped). The two calendars differ, so the
     # cut is a date: the European day R - PAIRSML_EMBARGO, R = first[i] the month's first trading day
     for i in range(M, len(first)):
         score = np.flatnonzero(month == i)
@@ -162,7 +162,7 @@ def acceptance(B, wf, tr=None):
     return acc
 
 
-# ---------------------------------------------------------------- tables of one market
+# tables of one market
 def tables(B, acc, M, variants):
     """exp35's tables for one market and a list of variants, from the first month
     M on the cohorts that start from M: Sharpe, mu, sigma by timing, capital
@@ -182,7 +182,7 @@ def tables(B, acc, M, variants):
              + [(f"2+borrow{f}", cfg.PAIRSML_COST_MAIN, f) for f in cfg.PAIRSML_BORROW])
     S = {(v, tm): EXP35.variant_series(B, acc, v, tm, eval_c) for v in variants for tm in TIMINGS}
     rows, yrows, daily, tstats = [], [], [], {}
-    # One row per variant x timing x capital measure x cost x period; the years and the daily series on committed
+    # One row per variant x timing x capital measure x cost x period: the years and the daily series on committed
     # capital only
     for (v, tm), s in S.items():
         ts = tstats[(v, tm)] = EXP35.trade_stats(s["trades"])
@@ -234,7 +234,7 @@ def d_measure(tb, target, competitors):
 
 def combine(a, b):
     """Inverse-variance combination of two estimates (independent by assumption)."""
-    # Weights 1 / se^2; combined se = 1 / sqrt(sum of the weights); p two-sided from the normal
+    # Weights 1 / se^2; combined se = 1 / sqrt(sum of the weights), p two-sided from the normal
     w = np.array([1 / a["se"] ** 2, 1 / b["se"] ** 2])
     est = float((w[0] * a["D"] + w[1] * b["D"]) / w.sum())
     se = float(1 / math.sqrt(w.sum()))
@@ -242,7 +242,7 @@ def combine(a, b):
                 p=float(2 * norm.sf(abs(est) / se)), weight_eu=float(w[0] / w.sum()))
 
 
-# ---------------------------------------------------------------- the US side (exp35 recomputed)
+#  US side (exp35 computed again)
 def us_side(log=None):
     """exp35's run on the US panel (the same code and data), with variant 9's
     acceptance added: its D needs variant 9, variant 10 needs its openings."""
@@ -254,7 +254,7 @@ def us_side(log=None):
     return B, wf, M, acceptance(B, wf)
 
 
-# ---------------------------------------------------------------- checks
+#  checks & contorls
 def holiday_check(rng):
     """holidays_mask on a synthetic panel of 20 stocks (one listed on day 50):
     a day with every return zero is dropped, one with 50% zero returns is not;
@@ -280,7 +280,7 @@ def no_future_eu(rng, t_day="2008-06-16"):
     features, leg shares, the filter's, the transfer's and the volatility
     filter's decisions (1e-9 relative); the labels resolved by t. Then the
     deliberate one-day leak on the European signals, which must be seen."""
-    # The European panel up to mid-2009; t = the index of t_day, the last day whose decisions must not change
+    # The European panel up to mid-2009, t = the index of t_day, the last day whose decisions must not change
     dates, P, _, _, _ = europe_panel()
     end = int(np.searchsorted(dates, pd.Timestamp("2009-07-01")))
     d, Pe = dates[:end], P[:end]
@@ -291,7 +291,7 @@ def no_future_eu(rng, t_day="2008-06-16"):
     cols = np.sort(rng.choice(Pu_all.shape[1], 60, replace=False))
     du, Pu = du_all[:endu], Pu_all[:endu][:, cols]
     rfu = EXP33.risk_free(du_all)[:endu]
-    tu = int(np.searchsorted(du, d[t], side="right"))      # the first US day after the date of t
+    tu = int(np.searchsorted(du, d[t], side="right")) # the first US day after the date of t
     # The perturbed copies: every price after t (Europe) and after the date of t (US) multiplied by an independent
     # geometric random walk (3% daily)
     Pe_m, Pu_m = Pe.copy(), Pu.copy()
@@ -331,7 +331,7 @@ def no_future_eu(rng, t_day="2008-06-16"):
                                 suffixes=("_a", "_b"), indicator=True)
     out["eu_events_up_to_t"] = len(m)
     out["eu_events_unmatched"] = int((m._merge != "both").sum())
-    # Largest relative gap of features, leg shares and decisions over the matched openings; a value missing in one
+    # Largest relative gap of features, leg shares and decisions over the matched openings. A value missing in one
     # run and not in the other is an infinite gap
     gap = 0.0
     for f in (*FEATURES, "share_long", "p_lgbm", "p_logit", "thr", "p_transfer", "thr_transfer", "take_vol"):
@@ -374,7 +374,7 @@ def self_test(seed=0, real=True):
     return out
 
 
-# ---------------------------------------------------------------- analysis
+#   analysis
 US_VARIANTS = ("base", "crossings", "correlation", "coint", "volatility", "learned", "both")
 
 
@@ -391,7 +391,7 @@ def analyze(Be, wf, M, acc, tr, fits, tr_fits, n_train, holidays, n_cols, us, nu
     for k in ("p_lgbm", "p_logit"):
         assert np.isfinite(wf[k][sel]).all()
     assert np.isfinite(tr["p_transfer"][sel]).all()
-    # AUC on the evaluated openings with a label; share of the evaluated openings each filter skips
+    # AUC on the evaluated openings with a label. share of the evaluated openings each filter skips
     lab = sel & EV.label.notna().values
     y = EV.label.values[lab]
     auc = {k: float(roc_auc_score(y, p[lab])) for k, p in
@@ -399,7 +399,7 @@ def analyze(Be, wf, M, acc, tr, fits, tr_fits, n_train, holidays, n_cols, us, nu
     rej = {k: float(1 - acc[a][sel].mean()) for k, a in
            (("lgbm", "learned"), ("logit", "logit"), ("transfer", "transfer"), ("volatility", "volatility"))}
 
-    # ---- D, its combination with the US, D for variant 7, exp35's rule on Europe
+    # part D, its combination with the US, D for variant 7, exp35's rule on Europe
     tu = us["tables"]
     d = {("eu", "learned"): d_measure(tb, "learned", D_SIMPLE), ("eu", "both"): d_measure(tb, "both", D_SIMPLE),
          ("us", "learned"): d_measure(tu, "learned", D_SIMPLE), ("us", "both"): d_measure(tu, "both", D_SIMPLE)}
@@ -481,7 +481,7 @@ def analyze(Be, wf, M, acc, tr, fits, tr_fits, n_train, holidays, n_cols, us, nu
         pd.concat([tb["daily"].assign(market="eu"), tu["daily"].assign(market="us")], ignore_index=True).to_parquet(
             cfg.RESULTS / "exp36_daily.parquet", index=False)
 
-    # ---- printout
+    # summary
     st = CO[CO.evaluated].stocks
     log(f"\nEurope: {n_cols} columns in the six sheets, {Be['P'].shape[1]} stocks once merged, {holidays} closed days dropped; "
         f"evaluation {tb['dates'][0].date()} .. {tb['dates'][-1].date()} ({len(tb['days'])} days), {len(tb['eval_c'])} "
@@ -517,7 +517,7 @@ def analyze(Be, wf, M, acc, tr, fits, tr_fits, n_train, holidays, n_cols, us, nu
         log(f"  prediction {p['item']}: {p['value']:+.3f} -> {p['holds']}")
     log(f"checks: P&L trade by trade {times['pnl_gap']:.1e}; US side against exp35 {us_gap:.1e}")
 
-    # ---- macros
+    # Macro
     numbers.set("pairseu_columns", n_cols, 0).set("pairseu_series", Be["P"].shape[1], 0)
     numbers.set("pairseu_holidays", holidays, 0).set("pairseu_trading_days", len(dates), 0)
     numbers.set("pairseu_stocks_min", int(st.min()), 0).set("pairseu_stocks_median", int(st.median()), 0)
@@ -573,7 +573,7 @@ def analyze(Be, wf, M, acc, tr, fits, tr_fits, n_train, holidays, n_cols, us, nu
         f"min, check {times['check'] / 60:.1f} min, total {(time.perf_counter() - times['start']) / 60:.1f} min")
 
 
-# ---------------------------------------------------------------- trial
+# trial
 def trial():
     """Times: the European panel, its residual pass, 6 European cohorts spread
     over the sample (residuals replaced by zeros), extrapolated; exp35's trial
@@ -588,7 +588,7 @@ def trial():
     t = time.perf_counter()
     EXP35.residuals(EXP35.simple_returns(P))
     t_res = time.perf_counter() - t
-    # 6 cohorts evenly spread over the sample, residuals replaced by zeros; their time scaled to every cohort
+    # 6 cohorts evenly spread over the sample, residuals replaced by zeros: their time scaled to every cohort
     pick = [cohorts[i] for i in np.linspace(0, len(cohorts) - 1, 6).astype(int)]
     R = EXP35.simple_returns(P)
     B = EXP35.build(dates, P, R, cohorts=pick, eps=np.zeros_like(R), seed=cfg.PAIRSEU_SEED)
@@ -601,7 +601,7 @@ def trial():
     EXP35.fit_lgbm(X, y)
     EXP35.fit_logit(X, y)
     n_months = len(first) - cfg.PAIRSML_FORM_MONTHS - 12
-    t_fit = (time.perf_counter() - t) * n_months * 1.5            # the European filter, plus the transfer (LightGBM only)
+    t_fit = (time.perf_counter() - t) * n_months * 1.5 # the European filter, plus the transfer (LightGBM only)
     print(f"Europe: {n_cols} columns, {P.shape[1]} stocks, {len(dates)} days {dates[0].date()} to {dates[-1].date()} "
           f"({holidays} closed days dropped); {len(cohorts)} cohorts, stocks per cohort {min(sizes)} - "
           f"{int(np.median(sizes))} - {max(sizes)}; openings in the 6 cohorts timed: {len(B['events'])}")
@@ -610,7 +610,7 @@ def trial():
     EXP35.trial()
 
 
-# ---------------------------------------------------------------- the whole experiment
+#  the entire experiment
 def main():
     """The full run: the European panel; exp35's build (simple returns, exp36's seed) and walk-forward filter on it;
     exp35's US run recomputed with variant 9; the transfer; the acceptance of every variant; the trade-by-trade
@@ -621,7 +621,7 @@ def main():
     log(f"Europe: {n_cols} columns, {P.shape[1]} stocks once merged, {len(dates)} trading days {dates[0].date()} to "
         f"{dates[-1].date()} ({holidays} closed days dropped)", flush=True)
     t = time.perf_counter()
-    Be = EXP35.build(dates, P, EXP35.simple_returns(P), log=log, seed=cfg.PAIRSEU_SEED)   # no euro risk-free in our data
+    Be = EXP35.build(dates, P, EXP35.simple_returns(P), log=log, seed=cfg.PAIRSEU_SEED) # no euro risk-free in our data
     wf, M, fits, n_train = EXP35.walk_forward(Be["events"], Be["first"], log=log)
     t_eu = time.perf_counter() - t
     log(f"Europe: {len(Be['cohorts'])} cohorts, {len(Be['events'])} openings; filter from "

@@ -29,7 +29,7 @@ def main():
     rng = np.random.default_rng(cfg.SEED)
     subsets = all_subsets()
     rows = []
-    # Each rep: fresh independent random walks, the size of an exp01 in-sample window
+    # Each rep is composed by fresh independent random walks, with the size of an exp01 in-sample window
     for rep in range(N_REPS):
         S = random_walks(cfg.T_IN, cfg.N_ASSETS, rng)
         A, G = fit_var1(S), covariance(S)

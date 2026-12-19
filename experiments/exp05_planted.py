@@ -22,8 +22,8 @@ from src.diagnostics import phi2, basket_series
 from src.simulate import planted_universe, self_test
 from src.reporting import Numbers, use_thesis_style, save_figure, ACCENT, INK, MUTED
 
-MIN_RECOVERY_FASTEST = 0.9      # at the shortest half-life the planted support must come first
-SPELLED = {1: "one", 2: "two", 5: "five", 10: "ten"}   # LaTeX macro names take letters only
+MIN_RECOVERY_FASTEST = 0.9 # at the shortest half-life the planted support must come first
+SPELLED = {1: "one", 2: "two", 5: "five", 10: "ten"} 
 
 
 def threshold(half_lives, share, level=0.5):
@@ -55,7 +55,6 @@ def main():
     for k, v in st.items():
         print(f"  {k:20s} {v}")
 
-    # Own seed stream; `position` maps a sorted support to its index in the enumeration
     # The replicas draw from it in loop order (half-life, then replica): exp25 and exp27 replay the
     # same loop to get the same universes
     rng = np.random.default_rng(cfg.PLANTED_SEED)

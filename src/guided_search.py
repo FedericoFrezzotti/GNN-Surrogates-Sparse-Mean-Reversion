@@ -48,7 +48,7 @@ T_FLAT = 1e-9                                # temperature when the calibration 
 N_FEATURES = 32                              # length of a row of move_features
 
 
-# ---------------------------------------------------------------- context and evaluation
+# context and evaluation
 class Context:
     """Matrices of one estimation window, shared by every evaluation:
     Gamma_0 (G), the demeaned lag-lag and lead-lag cross products of the VAR
@@ -69,8 +69,8 @@ class Context:
         self.Cr = self.Sr / np.outer(sd, sd)
         self.absCr = np.abs(self.Cr)
         self.Gd, self.Srd = np.diag(self.G).copy(), np.diag(self.Sr).copy()
-        self.node = node                     # (N, 9) node features of the learned filters, or None
-        self.stack = self._stack()           # the matrices the analytical filter projects
+        self.node = node # (N, 9) node features of the learned filters, or None
+        self.stack = self._stack() # the matrices the analytical filter projects
 
     def _stack(self):
         """The objective's matrices as one (q, N, N) array: G for the spread (q = 1); C00, C10, G for nu."""
@@ -95,7 +95,7 @@ def evaluate(c, sup):
     (+inf where the problem is degenerate) and the unit-norm eigenvectors of the
     two smallest eigenvalues (m, k, min(k, 2))."""
     sup = np.asarray(sup, dtype=np.int64)
-    # spread: smallest eigenvalue of Gamma_0[S, S]; +inf when it is not positive relative to the largest
+    # spread, the smallest eigenvalue of Gamma_0[S, S]. Has a value +inf when it is not positive relative to the largest
     if c.obj == "spread":
         vals, V = np.linalg.eigh(_blocks(c.G, sup))
         f = vals[:, 0].copy()
@@ -132,7 +132,7 @@ def energy(obj, f):
     """SA energy: nu, or log lambda for the spread."""
     if obj == "nu":
         return f
-    # One value (a move of the annealing): scalar math, faster than numpy; +inf for a non-positive or infinite f
+    # One value (a move of the annealing): scalar math, faster than numpy. Again +inf for a non-positive or infinite f
     if len(f) == 1:
         x = float(f[0])
         return np.array([math.log(x) if (x > 0 and math.isfinite(x)) else math.inf])
@@ -246,11 +246,11 @@ class State:
 
     def comp(self, allowed):
         """The allowed assets outside the support."""
-        # Keyed by id(allowed): one search passes the same array object at every call
+        # Keyed by id(allowed), and one search passes the same array object at every call
         return self.get(("comp", id(allowed)), lambda: np.setdiff1d(allowed, self.s, assume_unique=True))
 
 
-# ---------------------------------------------------------------- analytical filter
+# analytical filter
 def _proj(c, st, js, ps):
     """For each proposal (asset in js[i], position out ps[i], -1 = an addition),
     the (r + 1) x (r + 1) matrices of the objective's matrices (spread: G; nu:
@@ -259,13 +259,13 @@ def _proj(c, st, js, ps):
     s, r = st.s, min(2, st.W.shape[1])
     U = st.W[:, :r]
     Qs = c.stack
-    # Per state: U' Q_SS U, Q[:, S] U and (U' Q[S, :])' for the q matrices at once
+    # For each state: U' Q_SS U, Q[:, S] U and (U' Q[S, :])' for the q matrices at once
     UQU, col, row = st.get("proj", lambda: (np.einsum("ka,qkl,lb->qab", U, Qs[:, s][:, :, s], U),
                                             Qs[:, :, s] @ U, np.einsum("ka,qkn->qna", U, Qs[:, s, :])))
     swap = ps >= 0
     p = np.where(swap, ps, 0)
     o = s[p]
-    Up = U[p] * swap[:, None]                               # the out asset's row of U (0 for an addition)
+    Up = U[p] * swap[:, None] # the out asset's row of U (0 for an addition)
     q, m = len(Qs), len(js)
     out = np.empty((q, m, r + 1, r + 1))
     # U_m = U with row p set to 0: U_m' Q U_m = UQU - row_o Up' - Up col_o' + Q_oo Up Up'
@@ -314,11 +314,11 @@ def estimates(c, st, js, ps, ds=(2, 3)):
     VAR(1) of two variables for d = 2). d = 3 falls back to d = 2 on a support
     of one asset. Returns {d: estimates}."""
     P, Up, r = _proj(c, st, js, ps)
-    two = [0, r]                                            # the first portfolio and the asset in
+    two = [0, r] # the first portfolio and the asset in
     out = {}
     if c.obj == "spread":
         P = P[0]
-        Bd = 1.0 - Up * Up                                   # Gram of the basis (U orthonormal), diagonal part
+        Bd = 1.0 - Up * Up # Gram of the basis (U orthonormal), diagonal part
         if 2 in ds:
             # 2 x 2 Rayleigh-Ritz: rescale the portfolio's row and column by 1 / sqrt(1 - u_p^2)
             sc = 1.0 / np.sqrt(np.maximum(Bd[:, 0], 1e-12))
@@ -361,7 +361,7 @@ def estimate(c, st, js, ps, d):
     return estimates(c, st, js, ps, (d,))[d]
 
 
-# ---------------------------------------------------------------- features of a move (learned filters)
+# features of a move (learned filters)
 # Columns of move_features: the 9 node features of the asset in and of the asset out (0 for an addition), then
 # the 14 scalars of the move
 FEATURE_NAMES = ([f"in_{i}" for i in range(9)] + [f"out_{i}" for i in range(9)]
@@ -382,7 +382,7 @@ def move_features(c, st, js, ps):
     o = s[p]
     wp = w[p] * sw
     rows = np.arange(m)
-    # |corr| of returns with the members (the asset out masked)
+    # the |corr| of returns with the members (the asset out masked)
     Ab = c.absCr[js[:, None], s[None, :]]
     keep = np.ones_like(Ab, dtype=bool)
     keep[rows[swap], p[swap]] = False
@@ -411,7 +411,7 @@ def move_features(c, st, js, ps):
     return np.where(np.isfinite(X), X, np.nan)
 
 
-# ---------------------------------------------------------------- filters (higher score = better move)
+# filters (higher score = better move)
 class Analytic:
     """The analytical filter as a scorer: minus the estimated energy of the move (estimates, one d)."""
 
@@ -466,7 +466,7 @@ def gnn_head_scores(emb, s, js, ps, X, weights, hsum):
     return (np.maximum(Z @ W1.T + b1, 0.0) @ W2.T + b2)[:, 0]
 
 
-# ---------------------------------------------------------------- the search
+# the search
 def ben_ameur(dE, chi0, tol=1e-4, iters=200):
     """Ben-Ameur (2004): the temperature at which the mean acceptance
     probability of the positive transitions is chi0, by his iteration
@@ -588,7 +588,7 @@ def random_search(c, K, budget, rng, batch=1000):
     return run.result(launched=False, start_f=np.nan)
 
 
-# ---------------------------------------------------------------- training records
+# training records
 def record_runs(c, K, rng, chi0, sa_moves, every, group, starts=("greedy", "random"), top=None):
     """Moves recorded for the learned filters on one window: a full greedy
     (every candidate evaluated at every addition after the first: one group per
@@ -680,7 +680,7 @@ def elm_predict(P, Z):
         return (1 / (1 + np.exp(-(((Z - P["mu"]) / P["sd"]) @ P["Win"] + P["b"])))) @ P["beta"]
 
 
-# ---------------------------------------------------------------- the workers of the process pool
+# The workers of the process pool
 # State of one worker process, filled by worker_init: the shared payload, the price panel, the caches
 _W = {}
 

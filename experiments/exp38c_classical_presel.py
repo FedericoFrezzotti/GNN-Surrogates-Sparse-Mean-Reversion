@@ -51,23 +51,23 @@ EXP38B = _load("exp38b_robustness")
 EXP38 = EXP38B.EXP38
 EXP30 = EXP38.EXP30
 
-# ---------------------------------------------------------------- parameters of exp38c
+#  parameters of exp38c
 # exp38's design: K = 10, the objectives local nu and spread (both minimised on the estimation window); exp30's steps,
 # step s with decision day t = T_IN + (s - 1) T_OUT: training 1-20 (validation 17-20), step 21 a buffer, test 22-41
 K, OBJS = EXP38.K_MAIN, EXP38.OBJS
 TRAIN_STEPS, VAL_STEPS, TEST_STEPS = EXP38.TRAIN_STEPS, EXP38.VAL_STEPS, EXP38.TEST_STEPS
 # budgets in exact evaluations of the objective (the unit of cost of exp38), not in seconds
-BUDGETS = EXP38.BUDGETS[:2]                  # 1,000 and 4,000
-KEEPS = EXP38B.KEEPS                         # method 9's grid P x phi, in its order
+BUDGETS = EXP38.BUDGETS[:2]  # 1,000 and 4,000
+KEEPS = EXP38B.KEEPS  # method 9's grid P x phi, in its order
 # seeds per window: 5 on the test, exp38's 3 on the tuning; the double run repeats the first 5 test steps
 SEEDS, TUNE_SEEDS, REPRO_FIRST = 5, EXP38.SEEDS_TUNE, 5
 RULES = {"presel_corr": 14, "presel_lw": 15, "presel_pair": 16, "presel_random": 17}   # method -> code (exp38: 1-12, exp38b: 13)
-CLASSIC = ("presel_corr", "presel_lw", "presel_pair")                                   # candidates of the best classical
+CLASSIC = ("presel_corr", "presel_lw", "presel_pair")  # candidates of the best classical
 LEARNED = {"presel": EXP38.CODE["presel"], "presel_sage": EXP38B.CODE_RSAGE}
 PRESELS = ("presel", "presel_sage", *RULES)
 NOPRESEL = ("random", "sa_random", "greedy_sa", "sa_elm", "warm", "filter_an", "filter_lgbm", "filter_sage")  # exp38's 1-8
-NOPRESEL_ALL = NOPRESEL + ("filter_gcn", "filter_gat")                                  # prediction 2 (no control)
-S_RANDOM = 21                                # stream of C4's random assets (exp38: 0-9, exp38b: 20)
+NOPRESEL_ALL = NOPRESEL + ("filter_gcn", "filter_gat")  # prediction 2 (no control)
+S_RANDOM = 21  # stream of C4's random assets (exp38: 0-9, exp38b: 20)
 NAME = {"presel": "L1", "presel_sage": "L2", "presel_corr": "C1", "presel_lw": "C2", "presel_pair": "C3",
         "presel_random": "C4"}
 TAGS = {"presel": "learnedlgbm", "presel_sage": "learnedsage", "presel_corr": "corr", "presel_lw": "lw",
@@ -101,7 +101,7 @@ def load(tag, name):
         return pickle.load(fh)
 
 
-# ---------------------------------------------------------------- the scores of the assets
+#  scores of the assets
 class _NoModel:
     """exp30's orderings() also ranks by its learned model; only its correlation and classical orderings are used here."""
 
@@ -178,7 +178,7 @@ def scores(steps, nodes, ctxs, t_node, tr, P3, log=print):
     for s in steps:
         key = ("spx", s)
         F, c = nodes[key], ctxs[key]
-        # C1, C2: the orderings by exp30's code; each score recomputed alone to time it, asserted equal to the feature
+        # C1, C2: the orderings by exp30's code. Each score recomputed alone to time it, asserted equal to the feature
         oc, ol = exp30_orders(F)
         t0 = time.perf_counter()
         v = corr_score(c.S_in)
@@ -235,7 +235,7 @@ def tasks_for(method, stage, keys, budgets, n_seeds, chi_star, stream, chosen=No
                     for sd_i in range(n_seeds):
                         sp = dict(method=method, phi=p, chi0=chi_star[(obj, budget)], keep=P,
                                   ranker=ranker_key(method, obj, stage, sd_i))
-                        # one task per run; exp38's merge_run_tasks joins those of a (window, objective, method, cfg)
+                        # one task per run, exp38's merge_run_tasks joins those of a (window, objective, method, cfg)
                         for key in keys:
                             tasks.append(dict(
                                 id=(stage, key, obj, K, method, c_id, budget, sd_i), kind="runs", key=key, obj=obj, K=K,
@@ -263,7 +263,7 @@ def same_runs(D, E):
     return int(((M.f_ref == M.f) & (M.support_ref == M.support) & (M.evals_ref == M.evals)).sum()), len(M)
 
 
-# ---------------------------------------------------------------- the run: scores, tuning, test
+#  the run: scores, tuning, test
 def run(tag, workers, tune_steps, test_steps, tune_seeds, test_seeds, log=print):
     """The whole run of exp38c, cached under tag: the scores of every pre-selection, C3's version, the tuning of C1-C4
     on tune_steps, the test runs of C1-C4, L1 and L2 on test_steps (exp30's step numbers), with tune_seeds and
@@ -357,7 +357,7 @@ def run(tag, workers, tune_steps, test_steps, tune_seeds, test_seeds, log=print)
     log("  validation mean regret at the chosen configurations:\n" + ch.unstack(["obj", "budget"]).to_string(float_format=lambda x: f"{x:.4f}"))
     log(f"  best classical (C1-C3, validation): {best_c}; best search method without pre-selection (exp38's 1-8, "
         f"validation): {best_np}", flush=True)
-    # Test: C1-C4 at their chosen configurations; L1 and L2 at theirs, with their seeds (their runs repeated)
+    # Test: C1-C4 at their chosen configurations. L1 and L2 at theirs, with their seeds (their runs repeated)
     xkeys = [("spx", s) for s in test_steps]
     xt = [t for m in RULES for t in tasks_for(m, "final", xkeys, BUDGETS, test_seeds, tr["chi_star"], EXP38.S_TEST,
                                                {(o, b): chosen[(m, o, b)] for o in OBJS for b in BUDGETS})]
@@ -383,7 +383,7 @@ def run(tag, workers, tune_steps, test_steps, tune_seeds, test_seeds, log=print)
     log(f"  run: {minutes:.1f} min", flush=True)
 
 
-# ---------------------------------------------------------------- report
+# for report
 def compare_pair(W, a, b, obj, budget):
     """a - b, per window (mean over seeds), paired Wilcoxon."""
     d = W.loc[(a, obj, budget)] - W.loc[(b, obj, budget)]
@@ -427,7 +427,7 @@ def report(tag="main", log=print):
     E = EXP38B.exp38_runs(tr, te, set(keys))
     E = E[E.method.isin(NOPRESEL_ALL) & E.budget.isin(BUDGETS)]
     A = EXP38B.with_regret(pd.concat([Dx, E], ignore_index=True), f38c, med)
-    # per window the mean regret over the seeds (exp38's convention); the tests pair the windows
+    # for aech window the mean regret over the seeds (exp38's convention). the tests pair the windows
     W = A.groupby(["method", "obj", "budget", "key"]).regret.mean()
     # The table of the regrets
     rows = []
@@ -586,7 +586,7 @@ def compare(log=print):
     return same
 
 
-# ---------------------------------------------------------------- trial (training windows only)
+#  trial (training windows only)
 def trial(workers, log=print):
     """The whole run at a small size on training windows (tuning on 17-18, 'test' on 19-20, one seed), the report."""
     t0 = time.perf_counter()
@@ -595,7 +595,7 @@ def trial(workers, log=print):
     log(f"trial: {(time.perf_counter() - t0) / 60:.1f} min")
 
 
-# ---------------------------------------------------------------- command line
+# command line
 if __name__ == "__main__":
     ap = argparse.ArgumentParser()
     ap.add_argument("--trial", action="store_true")

@@ -51,16 +51,16 @@ YAHOO_PARQUET = DATA_DIR / "yahoo_ohlc_2026-11-15.parquet"
 YAHOO_XLSX = DATA_DIR / "yahoo_ohlc_2026-11-15.xlsx"
 FIELDS = ("Open", "High", "Low", "Close", "Adj Close", "Volume")
 YAHOO_START, YAHOO_END_INCL = "2005-01-01", "2025-11-21"
-CHECK_FROM, CHECK_TO = "2016-12-01", "2025-11-20"     # window of the close-to-close check
-TOL, MIN_SHARE = 1e-3, 0.98                           # a stock is accepted if >= 98% of the days are within 0.001
-MAX_REJECTED, MAX_BAD_OPEN_SHARE = 17, 0.005          # stop rule: > 17 stocks (5%) or > 0.5% of the stock-days
-BLOCK, PAUSE = 50, 5.0                                # tickers per Yahoo request, seconds between requests
+CHECK_FROM, CHECK_TO = "2016-12-01", "2025-11-20"  # window of the close-to-close check
+TOL, MIN_SHARE = 1e-3, 0.98   # a stock is accepted if >= 98% of the days are within 0.001
+MAX_REJECTED, MAX_BAD_OPEN_SHARE = 17, 0.005  # stop rule: > 17 stocks (5%) or > 0.5% of the stock-days
+BLOCK, PAUSE = 50, 5.0   # tickers per Yahoo request, seconds between requests
 
 NETS = ("cnncost", "cnn")
-TIM = ("paper", "delay", "open")                     # (a), (b), (c)
+TIM = ("paper", "delay", "open")   # (a), (b), (c)
 TIM_LABEL = {"paper": "a", "delay": "b", "open": "c"}
 SEEDS = cfg.REPL_SEEDS
-BP = cfg.COST_RULE_BP                                 # 2 bp per side
+BP = cfg.COST_RULE_BP   # 2 bp per side
 
 
 class Log:
@@ -85,7 +85,7 @@ def md5(path):
     return h.hexdigest()
 
 
-# ---------------------------------------------------------------- tickers
+#  tickers
 def bloomberg_tickers(names):
     """Bloomberg ticker (row 3 of the workbook's sheet) of each panel column (company name, row 4, as pandas read
     it with header=3 in exp00) and the Yahoo ticker: exchange suffix dropped, "/" -> "-"."""
@@ -101,7 +101,7 @@ def bloomberg_tickers(names):
     return bbg, yahoo
 
 
-# ---------------------------------------------------------------- step 0: timings (a) and (b) rebuilt
+# step 0: timings (a) and (b) rebuilt
 def rebuild(log):
     """exp34's data, residuals and inputs; the banded rules with the k chosen on 2010-2016 (analyze's code); the
     networks' traded weights from the npz. Holdings H[(config, seed)] = (weights, decision days) and the series of
@@ -126,7 +126,7 @@ def rebuild(log):
     t_res = time.perf_counter() - t0
     log(f"residuals and inputs: {t_res / 60:.1f} min")
 
-    # ---- the banded rules, as in exp34's analyze
+    #  banded rules, as in exp34's analyze
     days = np.arange(T0 - 1, D)
     xs = x[T0 - 1:]
     H, S, chosen, band_rows = {}, {}, {}, []
@@ -147,7 +147,7 @@ def rebuild(log):
         S[(k, 0)] = EXP34.series(Hk, X, days, test_lo, test_hi)
     del x, xs
 
-    # ---- the networks: the traded weights saved by exp34 (cnncost already smoothed with the chosen lambda)
+    # the networks: the traded weights saved by exp34 (cnncost already smoothed with the chosen lambda)
     z = np.load(cfg.RESULTS / "exp34_weights.npz", allow_pickle=True)   # `dates` is a string object array
     ndays = z["days"]
     assert np.array_equal(ndays, np.arange(test_lo - 2, D))
@@ -302,7 +302,7 @@ def check_exp34(ctx, log):
     return rows, bool(ok), T
 
 
-# ---------------------------------------------------------------- step 2: Yahoo data
+# step 2: Yahoo data
 def download(names, log):
     """Daily OHLC + Adj Close + Volume from Yahoo (auto_adjust=False), blocks of 50 tickers with a pause; one
     retry for the tickers that return nothing. Long table: date, bbg, yahoo, the six fields."""
@@ -482,7 +482,7 @@ def data_check(ctx, Y, log, write=True):
                 n_fall=n_fall, stop=stop)
 
 
-# ---------------------------------------------------------------- step 3: timing (c)
+# step 3: timing (c
 def results(ctx, dc, chk_rows, log):
     """Series (c) of every configuration and seed, the summary, the main test, the predictions and the outputs."""
     S, H, dates, test_lo, test_hi = ctx["S"], ctx["H"], ctx["dates"], ctx["test_lo"], ctx["test_hi"]
@@ -551,7 +551,7 @@ def results(ctx, dc, chk_rows, log):
     return T, out
 
 
-# ---------------------------------------------------------------- entry points
+# entry points
 def main():
     ap = argparse.ArgumentParser()
     g = ap.add_mutually_exclusive_group(required=True)

@@ -34,8 +34,8 @@ import config as cfg
 from src.reporting import Numbers
 
 YEAR = 252
-COSTS34 = (0.0, 2.0)                         # bp per side for exp34
-TOL = 0.01                                   # the check on the Sharpe ratio
+COSTS34 = (0.0, 2.0)  # bp per side for exp34
+TOL = 0.01   # the check on the Sharpe ratio
 TIMINGS = {"paper": "(a)", "delay": "(b)"}
 # Names in the tables and letters for the macros
 NAMES33 = {"cnn": "CNN+Transformer", "fourier": "Fourier+FFN", "ou": "OU+threshold"}
@@ -54,11 +54,11 @@ def sharpe(r):
 
 def stats(dates, net, gross, cost):
     """The deck's statistics of one series of daily net returns (fractions), with its gross returns and costs."""
-    C = np.concatenate([[0.0], np.cumsum(net)])          # the cumulative sum, 0 before the first day
+    C = np.concatenate([[0.0], np.cumsum(net)])  # the cumulative sum, 0 before the first day
     peak = np.maximum.accumulate(C)
     dd = peak - C
-    t = int(np.argmax(dd))                                # the trough of the largest drawdown
-    p = int(np.argmax(C[:t + 1]))                         # its earlier maximum (the first, if several)
+    t = int(np.argmax(dd))   # the trough of the largest drawdown
+    p = int(np.argmax(C[:t + 1]))    # its earlier maximum (the first, if several)
     # Days under water: C below its earlier maximum; the longest run (rows 1.. are the trading days)
     under = dd[1:] > 0
     longest, run_, open_end = 0, 0, False
@@ -122,7 +122,7 @@ def one_row(exp, strat, tm, cost, seeds, frames, ref, log):
 def main(log=print):
     t0 = time.perf_counter()
     rows = []
-    # exp33: gross, timings (a) and (b); the summary's Sharpe per seed and their mean ("-" for OU)
+    # exp33: gross, timings (a) and (b). The summary's Sharpe per seed and their mean ("-" for OU)
     F = series33()
     S33 = pd.read_csv(cfg.RESULTS / "exp33_summary.csv", dtype={"seed": str})
     for m in NAMES33:
@@ -131,7 +131,7 @@ def main(log=print):
             frames = {s: F[(m, tm, s)] for s in seeds}
             sel = S33[(S33.model == m) & (S33.timing == tm)]
             ref = dict(zip(sel.seed, sel.sharpe))
-            if m == "ou":                                     # one series, stored with seed 1; its summary row is "-"
+            if m == "ou":   # one series, stored with seed 1; its summary row is "-"
                 ref = {seeds[0]: ref["-"]}
             rows += one_row("exp33", m, tm, 0.0, seeds, frames, ref, log)
     # exp34: timings (a) and (b), net at 0 and 2 bp per side
