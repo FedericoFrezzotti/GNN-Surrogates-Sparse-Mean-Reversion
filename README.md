@@ -32,7 +32,7 @@ the years after 2016 the advantage shrinks until it cannot be told apart from re
 | `figures/` | the figures of the thesis (PDF) |
 | `notebooks/` | `thesis_notebook.ipynb` and its HTML export, a guided tour of the results built from `notebooks/build/` |
 | `manuscript/` | only `numbers.tex` and `numbers.json`: every number quoted in the thesis as a LaTeX macro, written by the experiments (the thesis source is not included) |
-| `morini_XY/` | two standalone scripts that rebuild the surrogate dataset of exp08 (X, Y) and its LightGBM cross-validation without the rest of the code |
+| `standalone_XY/` | two standalone scripts that rebuild the surrogate dataset of exp08 (X, Y) and its LightGBM cross-validation without the rest of the code |
 | `data/` | empty: the input files go here (see [Data](#data)) |
 
 Every parameter and seed is in `config.py` (master seed 73; each experiment draws from its own stream).
